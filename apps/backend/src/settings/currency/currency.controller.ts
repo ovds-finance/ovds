@@ -36,6 +36,7 @@ export class CurrencyController {
   }
 
   @Post('rates')
+  @Permissions('ovds:write')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create an FX rate entry' })
   async createRate(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Body() body: Record<string, unknown>) {
@@ -49,6 +50,7 @@ export class CurrencyController {
   }
 
   @Patch('rates/:id')
+  @Permissions('ovds:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update an FX rate entry' })
   async updateRate(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Param('id') id: string, @Body() body: Record<string, unknown>) {
@@ -60,6 +62,7 @@ export class CurrencyController {
   }
 
   @Delete('rates/:id')
+  @Permissions('ovds:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete an FX rate entry' })
   async deleteRate(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Param('id') id: string) {

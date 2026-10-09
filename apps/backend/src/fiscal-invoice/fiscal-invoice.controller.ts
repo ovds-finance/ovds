@@ -7,10 +7,14 @@ import {
   Post,
   Query,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import {
   GenerateInvoiceRequestDto,
   GenerateInvoiceResponseDto,
@@ -19,13 +23,34 @@ import {
 } from './dto/fiscal-invoice.dto';
 import { FiscalInvoiceService } from './fiscal-invoice.service';
 
+/**
+ * Roles permitted to render a fiscal invoice.
+ *
+ * A fiscal invoice exposes seller identity, buyer identity, every line item and
+ * the payable total, so rendering is a tenant-scoped read. The public
+ * `/verify` routes below are the deliberately unauthenticated surface: they
+ * return only the verification verdict and headline totals needed by a QR scan,
+ * and they require the invoice verification code.
+ */
+const FISCAL_INVOICE_ROLES = [
+  'SPURADMIN',
+  'SUPERADMIN',
+  'ADMIN',
+  'FINANCE',
+  'ACCOUNTING',
+  'SALES',
+  'TAXPAYER',
+];
+
 @ApiTags('Fiscal Invoice')
-@ApiBearerAuth()
 @Controller('fiscal-invoices')
 export class FiscalInvoiceController {
   constructor(private readonly fiscalInvoiceService: FiscalInvoiceService) {}
 
   @Post('generate')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...FISCAL_INVOICE_ROLES)
   @ApiOperation({ summary: 'Generate a fiscal invoice PDF for an existing invoice' })
   @ApiResponse({ status: HttpStatus.OK, type: GenerateInvoiceResponseDto })
   async generate(@Body() request: GenerateInvoiceRequestDto): Promise<GenerateInvoiceResponseDto> {
@@ -33,6 +58,9 @@ export class FiscalInvoiceController {
   }
 
   @Get(':id/pdf')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...FISCAL_INVOICE_ROLES)
   @ApiOperation({ summary: 'Download a generated fiscal invoice PDF' })
   @ApiResponse({ status: HttpStatus.OK, description: 'application/pdf binary' })
   async downloadPdf(@Param('id') id: string, @Res() response: Response): Promise<void> {
@@ -42,6 +70,11 @@ export class FiscalInvoiceController {
     response.setHeader('Cache-Control', 'private, no-store');
     response.status(HttpStatus.OK).send(result.pdf);
   }
+
+  // ─── Public QR verification surface ─────────────────────────────────────────
+  // Intentionally unauthenticated: this is the taxpayer-facing "is this invoice
+  // genuine?" link. It exposes a verification verdict only, and the invoice must
+  // still be matched by its verification code.
 
   @Post('verify')
   @ApiOperation({ summary: 'Verify a fiscal invoice using its invoice number and verification code' })

@@ -16,9 +16,8 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  BadRequestException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@ovds/database';
 
 import { PrismaService } from '../common/prisma.service';
 
@@ -249,7 +248,7 @@ export class TradeService {
     return { success: true };
   }
 
-  async trackShipment(id: string, mode?: string, force?: string) {
+  async trackShipment(id: string, _mode?: string, _force?: string) {
     const shipment = await this.prisma.tradeShipment.findUnique({
       where: { id },
       select: {
@@ -371,7 +370,7 @@ export class TradeService {
 
   // ── Proformas ──────────────────────────────────────────────────────────────
 
-  async listProformas(companyId?: string) {
+  async listProformas(_companyId?: string) {
     // ProformaInvoice is not scoped per company in the schema (no companyId FK)
     // — filter via the linked shipment's companyId if needed.
     const proformas = await this.prisma.proformaInvoice.findMany({
@@ -436,7 +435,7 @@ export class TradeService {
     const original = await this.prisma.proformaInvoice.findUnique({ where: { id } });
     if (!original) throw new NotFoundException(`Proforma ${id} not found`);
 
-    const { id: _id, proformaNumber, createdAt, updatedAt, ...rest } = original as any;
+    const { id: _id, proformaNumber: _proformaNumber, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = original as any;
     const copy = await this.prisma.proformaInvoice.create({
       data: { ...rest, proformaNumber: generateRef('PF'), status: 'DRAFT' },
     });

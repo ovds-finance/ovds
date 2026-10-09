@@ -62,6 +62,7 @@ export class CustomFieldsController {
   }
 
   @Post()
+  @Permissions('settings:write')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a custom field' })
   async createCustomField(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Body() body: Record<string, unknown>) {
@@ -74,6 +75,7 @@ export class CustomFieldsController {
   }
 
   @Patch(':id')
+  @Permissions('settings:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a custom field' })
   async updateCustomField(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Param('id') id: string, @Body() body: Record<string, unknown>) {
@@ -85,6 +87,7 @@ export class CustomFieldsController {
   }
 
   @Delete(':id')
+  @Permissions('settings:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a custom field and all its values' })
   async deleteCustomField(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Param('id') id: string) {

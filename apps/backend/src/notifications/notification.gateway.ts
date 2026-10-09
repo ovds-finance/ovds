@@ -21,9 +21,14 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
+import { SOCKET_CORS } from '../common/socket-cors';
+
 @WebSocketGateway({
   namespace: '/notifications',
-  cors: { origin: '*', credentials: true },
+  // Origin is validated against the same allow-list the HTTP layer uses. A
+  // wildcard origin combined with `credentials: true` both violates the CORS
+  // spec and lets any site open an authenticated socket against this backend.
+  cors: SOCKET_CORS,
 })
 export class NotificationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect

@@ -27,7 +27,7 @@ function cid(h: Record<string, string | undefined>, req: any): string | undefine
 
 @ApiTags('attendance')
 @ApiHeader({ name: 'x-company-id', required: false })
-@Controller('attendance')
+@Controller('hr/attendance')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('attendance:read')
 export class AttendanceController {
@@ -38,8 +38,14 @@ export class AttendanceController {
   ) {}
 
   // ── Attendance ────────────────────────────────────────────────────────────
+  //
+  // These handlers are the single owner of the /hr/attendance routes (they were
+  // previously duplicated in HrController, which shadowed them). The
+  // per-action @Permissions below replace the fine-grained guards that lived on
+  // the shadowed copies; the class-level `attendance:read` remains the default.
 
   @Post('check-in')
+  @Permissions('attendance:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Biometric check-in' })
   checkIn(@Body() body: any) {
@@ -47,6 +53,7 @@ export class AttendanceController {
   }
 
   @Post('check-out')
+  @Permissions('attendance:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Biometric check-out' })
   checkOut(@Body() body: any) {
@@ -54,6 +61,7 @@ export class AttendanceController {
   }
 
   @Get()
+  @Permissions('attendance:read')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List attendance records' })
   getAttendance(@Query() query: Record<string, unknown>) {
@@ -70,8 +78,8 @@ export class AttendanceController {
   @Get('who-is-in')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Currently checked-in employees' })
-  getWhoIsIn() {
-    return this.attendanceService.findAll({ status: 'PRESENT' });
+  getWhoIsIn(@Query() query: Record<string, unknown>) {
+    return this.attendanceService.findAll({ ...query, status: 'PRESENT' });
   }
 
   @Get('reports-summary')
@@ -82,6 +90,7 @@ export class AttendanceController {
   }
 
   @Patch('verify/:id')
+  @Permissions('attendance:verify')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify attendance record' })
   verify(@Param('id') id: string) {
@@ -89,6 +98,7 @@ export class AttendanceController {
   }
 
   @Delete(':id')
+  @Permissions('attendance:delete')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete attendance record' })
   deleteAttendance(@Param('id') id: string) {

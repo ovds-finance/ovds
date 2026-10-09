@@ -7,11 +7,9 @@
  * Concurrency is deliberately low (2) so a spike doesn't overwhelm external APIs.
  * Increase per channel in production according to Twilio / FCM rate limits.
  */
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { InjectQueue } from '@nestjs/bullmq';
+import { Processor, WorkerHost, InjectQueue } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
-import { Queue } from 'bullmq';
+import { Job , Queue } from 'bullmq';
 
 import { PrismaService } from '../common/prisma.service';
 

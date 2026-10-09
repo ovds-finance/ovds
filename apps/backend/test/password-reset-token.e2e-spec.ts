@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
@@ -9,10 +9,9 @@ describe('Password Reset Token Validation (E2E)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let testUserId: string;
-  let resetToken: string;
 
   beforeAll(async () => {
-    const moduleFixture: Test.TestingModule = await Test.createTestingModule({
+    const moduleFixture: any = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 

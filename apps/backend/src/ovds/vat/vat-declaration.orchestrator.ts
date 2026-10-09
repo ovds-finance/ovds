@@ -32,8 +32,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { VatModuleRegistry }    from '@ovds/core/vat';
 import type { VatContext, ReportFormat } from '@ovds/core/vat';
-import { getVatReportEngine, VatReportEngine } from '@ovds/core/vat/report';
-import type { VatRenderContext } from '@ovds/core/vat/report';
+import { VatReportEngine, type VatRenderContext } from '@ovds/core/vat/report';
 import { aeVatModule, etVatModule } from '@ovds/modules/tax';
 
 import { PrismaService }        from '../../common/prisma.service';
@@ -185,7 +184,7 @@ export class VatDeclarationOrchestrator implements OnApplicationBootstrap {
       this.logger.log(
         `VatDeclarationOrchestrator: synced activations for ${map.size} tenant(s)`,
       );
-    } catch (err) {
+    } catch (_err) {
       // Table may not exist yet during first-run before migration
       this.logger.warn(
         'VatDeclarationOrchestrator: could not sync tenant activations from DB ' +
@@ -272,11 +271,11 @@ export class VatDeclarationOrchestrator implements OnApplicationBootstrap {
           currency:      dto.currency,
           returnDraft:   draft as unknown as Record<string, unknown>,
           outputVat:     draft.lines
-            .filter(l => l.boxCode?.startsWith('A') || l.boxCode === 'OUTPUT_VAT' || l.boxCode === '8')
-            .reduce((s, l) => s + (l.taxAmount ?? 0), 0),
+            .filter((l: any) => l.boxCode?.startsWith('A') || l.boxCode === 'OUTPUT_VAT' || l.boxCode === '8')
+            .reduce((s: any, l: any) => s + (l.taxAmount ?? 0), 0),
           inputVat:      draft.lines
-            .filter(l => l.boxCode?.startsWith('B') || l.boxCode === 'INPUT_VAT' || l.boxCode === '14')
-            .reduce((s, l) => s + (l.taxAmount ?? 0), 0),
+            .filter((l: any) => l.boxCode?.startsWith('B') || l.boxCode === 'INPUT_VAT' || l.boxCode === '14')
+            .reduce((s: any, l: any) => s + (l.taxAmount ?? 0), 0),
           netVatPayable: draft.netVatPayable,
         },
         actorId,
@@ -357,32 +356,37 @@ export class VatDeclarationOrchestrator implements OnApplicationBootstrap {
     periodKey:   string,
   ): Promise<{ inputVat: number; outputVat: number }> {
     try {
-      // Derive date range from period key (YYYY-MM or YYYY-Qn or YYYY)
       const { startDate, endDate } = this.periodKeyToDateRange(periodKey);
 
-      const inputRows: Array<{ total: bigint | string }> =
-        await this.prisma.$queryRaw`
-          SELECT COALESCE(SUM(vat_amount), 0) AS total
-          FROM vat_input_ledger
-          WHERE company_id = ${tenantId}
-            AND country_code = ${countryCode}
-            AND transaction_date BETWEEN ${startDate} AND ${endDate}
-        `;
+      const [inputAgg, outputAgg] = await Promise.all([
+        this.prisma.vatInputLedger.aggregate({
+          where: {
+            companyId:   tenantId,
+            countryCode: countryCode,
+            date: {
+              gte: new Date(startDate),
+              lte: new Date(endDate),
+            },
+          },
+          _sum: { vatAmount: true },
+        }),
+        this.prisma.vatOutputLedger.aggregate({
+          where: {
+            companyId:   tenantId,
+            countryCode: countryCode,
+            date: {
+              gte: new Date(startDate),
+              lte: new Date(endDate),
+            },
+          },
+          _sum: { vatAmount: true },
+        }),
+      ]);
 
-      const outputRows: Array<{ total: bigint | string }> =
-        await this.prisma.$queryRaw`
-          SELECT COALESCE(SUM(vat_amount), 0) AS total
-          FROM vat_output_ledger
-          WHERE company_id = ${tenantId}
-            AND country_code = ${countryCode}
-            AND transaction_date BETWEEN ${startDate} AND ${endDate}
-        `;
-
-      const inputVat  = Number(inputRows[0]?.total  ?? 0);
-      const outputVat = Number(outputRows[0]?.total ?? 0);
+      const inputVat  = Number(inputAgg._sum.vatAmount  ?? 0);
+      const outputVat = Number(outputAgg._sum.vatAmount ?? 0);
       return { inputVat, outputVat };
     } catch {
-      // Graceful fallback when tables don't exist yet in dev
       this.logger.warn(`aggregateVatLedger: could not query DB for ${tenantId}/${countryCode}/${periodKey} — returning zeros`);
       return { inputVat: 0, outputVat: 0 };
     }

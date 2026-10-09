@@ -1,13 +1,14 @@
 // Jest-compat bridge for legacy Jest-written specs running under Vitest.
 //
-// This repo’s backend specs were authored for Jest (global `jest`, `jest.spyOn`, etc.).
+// This repo's backend specs were authored for Jest (global `jest`, `jest.spyOn`, etc.).
 // Nx executes them via Vitest right now, so this file provides a minimal Jest-like
 // surface implemented using Vitest APIs.
 
 import { vi } from 'vitest';
+import * as bcrypt from 'bcrypt';
 
 // Minimal Jest-like global bridge.
-// NOTE: This repo’s backend tests were authored for Jest.
+// NOTE: This repo's backend tests were authored for Jest.
 // We keep this bridge intentionally small; some tests will be migrated
 // to Vitest APIs incrementally.
 const jestLike: any = {
@@ -26,8 +27,6 @@ const jestLike: any = {
 // Vitest runs in ESM-like mode where bcrypt exports may have non-writable bindings.
 // We patch them in a try/catch to avoid hard failures.
 try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const bcrypt: unknown = require('bcryptjs');
   const b: any = bcrypt;
 
   if (b.compare) {

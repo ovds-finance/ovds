@@ -22,8 +22,7 @@ import {
   type ModuleAppSetting,
   type ModuleAppPermission,
   type ModuleAppHealth,
-} from '@ovds/core';
-import type { Event } from '@ovds/core';
+ Event } from '@ovds/core';
 import {
   INVOICE_EVENTS,
   type PaymentReceivedPayload,

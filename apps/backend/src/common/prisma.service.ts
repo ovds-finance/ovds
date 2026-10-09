@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { buildTenantScopedExtension } from '@ovds/database';
+import { buildTenantScopedExtension , PrismaClient } from '@ovds/database';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
-import { PrismaClient } from '@prisma/client';
 
 import { getTenantContext } from './tenant-context.middleware';
 

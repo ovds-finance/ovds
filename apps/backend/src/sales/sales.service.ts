@@ -1,8 +1,17 @@
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DRRF_RATE, DEFAULT_DUE_DAYS_MS, PAGINATION_DEFAULT_LIMIT, DEFAULT_VAT_RATE, INVOICE_ACTIVITY_LIMIT, ETH_TAX } from '@ovds/shared';
+import { randomUUID } from 'crypto';
+import {
+  DEFAULT_DUE_DAYS_MS,
+  PAGINATION_DEFAULT_LIMIT,
+  INVOICE_ACTIVITY_LIMIT,
+  ETH_TAX,
+  applyWithholdingToInvoice,
+  computeWithholdingTax,
+} from '@ovds/shared';
 
 import { PrismaService } from '../common/prisma.service';
+import { EimsService } from '../eims/eims.service';
 
 import { CreateInvoiceDto, UpdateInvoiceDto, RecordPaymentDto } from './dto/invoice.dto';
 import { InvoiceDomainEventService } from './invoice-domain-event.service';
@@ -15,6 +24,7 @@ export class SalesService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly domainEvents: InvoiceDomainEventService,
+    private readonly eims: EimsService,
   ) {}
 
   private logAudit(action: string, data: Record<string, unknown>) {
@@ -30,7 +40,12 @@ export class SalesService {
 
     const where: Record<string, unknown> = {};
     if (query.companyId) where.companyId = query.companyId;
-    if (query.status) where.status = query.status;
+    if (query.status) {
+      // OA-005 fix: support comma-separated status values so callers can fetch
+      // multiple statuses in one request (e.g. status=PENDING,OVERDUE,PARTIAL).
+      const statuses = query.status.split(',').map((s) => s.trim()).filter(Boolean);
+      where.status = statuses.length === 1 ? statuses[0] : { in: statuses };
+    }
     if (query.customerId) where.customerId = query.customerId;
     if (query.search) {
       where.OR = [
@@ -98,6 +113,11 @@ export class SalesService {
       'ccEmails', 'bccEmails',
       // frontend-only flags
       '_convertedFromEstimate',
+      // withholding flags consumed by computeWithholdingFields() —
+      // they carry the Sales Order's partner classification onto the
+      // invoice computation but are not columns on the Invoice model
+      'isGovernmentEntity',
+      'customerType',
       // computed totals — overwritten server-side anyway
       'totalAmount', 'subtotal', 'vatAmount', 'drrfAmount',
       // settings object sometimes leaked from frontend state
@@ -145,7 +165,7 @@ export class SalesService {
       return acc + (item.showTax !== false ? this.calcLineTax(net, vatRate) : 0);
     }, 0);
 
-    const drrfAmount = Math.round(subtotalAfterDisc * DRRF_RATE * 100) / 100;
+    const drrfAmount = Math.round(subtotalAfterDisc * ETH_TAX.DRRF_RATE * 100) / 100;
     const grandTotal = Math.round((subtotalAfterDisc + vatAmount + drrfAmount) * 100) / 100;
 
     return { subtotal, subtotalAfterDisc, vatAmount, drrfAmount, grandTotal };
@@ -155,13 +175,19 @@ export class SalesService {
     const { items, ...rawRest } = data as any;
     const rest = this.sanitizeInvoicePayload(rawRest);
     const itemsData = items || [];
-    const vatRate = Number((data as any).vatRate || (data as any).settings?.ovds_default_vat_rate || DEFAULT_VAT_RATE);
+    const vatRate = Number((data as any).vatRate || (data as any).settings?.ovds_default_vat_rate || ETH_TAX.VAT_RATE);
     const totals = this.calculateInvoiceTotals(
       itemsData,
       vatRate,
       Number((data as any).discountValue || 0),
       ((data as any).discountType || 'FIXED') as 'PERCENT' | 'FIXED',
     );
+    // FR-WH-1/2/3 — statutory withholding tax. Computed from the line
+    // items (3% on goods ≥ ETB 20,000 and/or services ≥ ETB 10,000 for
+    // company customers; a configurable percentage for government
+    // entities) unless the payload already carries explicit withholding
+    // fields computed upstream on the Sales Order.
+    const wht = this.computeWithholdingFields(data, itemsData, totals.subtotalAfterDisc);
     // Serialize buyerDetails for storage if provided
     const buyerDetailsJson = (data as any).buyerDetails
       ? JSON.stringify((data as any).buyerDetails)
@@ -188,6 +214,9 @@ export class SalesService {
           subtotal: totals.subtotal,
           vatAmount: totals.vatAmount,
           drrfAmount: totals.drrfAmount,
+          whtAmount: wht.whtAmount,
+          whtRate: wht.whtRate,
+          whtType: wht.whtType,
           totalAmount: totals.grandTotal,
           vatRate,
           buyerDetails: buyerDetailsJson,
@@ -220,7 +249,89 @@ export class SalesService {
     // Dispatch domain event — decouples invoice creation from GL and notification side-effects.
     // LedgerObserver will react to INVOICE_EVENTS.CREATED if the invoice is non-DRAFT.
     await this.domainEvents.emitCreated(invoice as any, itemsData, userId);
+    // FR-REG-5 — auto-register posted invoices with the MoR EIMS when
+    // EIMS_AUTO_REGISTER is enabled. Fire-and-forget: a MoR outage must
+    // never break invoice creation; failures are logged here and the
+    // invoice can still be registered manually from the EIMS panel.
+    if (invoice.status !== 'DRAFT' && companyId) {
+      this.autoRegisterWithEims(companyId, invoice.id, userId).catch((err) => {
+        this.logger.warn(
+          `EIMS auto-registration failed for invoice ${invoice.id}: ${err?.message ?? err}`,
+        );
+      });
+    }
     return invoice;
+  }
+
+  /**
+   * FR-REG-5 — fire-and-forget MoR registration for a posted invoice.
+   * No-op unless the EIMS_AUTO_REGISTER flag is enabled.
+   */
+  private async autoRegisterWithEims(
+    companyId: string,
+    invoiceId: string,
+    performedBy?: string,
+  ) {
+    if (!this.config.get<boolean>('EIMS_AUTO_REGISTER')) return;
+    await this.eims.registerSalesInvoice(
+      companyId,
+      invoiceId,
+      undefined,
+      performedBy ?? null,
+      null,
+    );
+  }
+
+  /**
+   * FR-WH-1/2/3 — resolve the withholding fields for a new invoice.
+   * Explicit payload values win so a Sales Order's computed
+   * withholding is carried onto the invoice unchanged; otherwise the
+   * statutory rules are applied to the line items.
+   */
+  private computeWithholdingFields(data: any, items: any[], subtotal: number) {
+    const explicitAmount = Number((data as any).whtAmount);
+    if (Number.isFinite(explicitAmount) && explicitAmount > 0) {
+      return {
+        whtAmount: explicitAmount,
+        whtRate: Number((data as any).whtRate || 0),
+        whtType: (data as any).whtType || null,
+      };
+    }
+    const isGovernmentEntity =
+      (data as any).isGovernmentEntity === true ||
+      String((data as any).customerType || '').toUpperCase() === 'GOVERNMENT';
+    const isCompanyCustomer = isGovernmentEntity || !!(data as any).customerId;
+    const { goods, services } = this.splitGoodsServices(items);
+    const result = computeWithholdingTax({
+      goodsSubtotal: goods,
+      servicesSubtotal: services,
+      totalSubtotal: subtotal,
+      isGovernmentEntity,
+      isCompanyCustomer,
+    });
+    return applyWithholdingToInvoice(result);
+  }
+
+  /** Split line-item nets into goods vs services subtotals. */
+  private splitGoodsServices(items: any[]): { goods: number; services: number } {
+    let goods = 0;
+    let services = 0;
+    for (const item of items || []) {
+      const net = this.calcLineTotal(
+        Number(item.price || 0),
+        Number(item.quantity || 1),
+        Number(item.discountValue || 0),
+        !!item.showDiscount,
+        item.discountType || 'FIXED',
+      );
+      const type = String(item.itemType || item.category || item.type || '').toUpperCase();
+      if (type === 'SERVICE' || type === 'SERVICES' || item.isService === true) {
+        services += net;
+      } else {
+        goods += net;
+      }
+    }
+    return { goods, services };
   }
 
   /**
@@ -319,7 +430,7 @@ export class SalesService {
     const { items, ...rawRest } = data as any;
     const rest = this.sanitizeInvoicePayload(rawRest);
     const itemsData = items || [];
-    const vatRate = Number((data as any).vatRate || DEFAULT_VAT_RATE);
+    const vatRate = Number((data as any).vatRate || ETH_TAX.VAT_RATE);
     const totals = this.calculateInvoiceTotals(
       itemsData,
       vatRate,
@@ -371,7 +482,7 @@ export class SalesService {
       return invoice;
   }
 
-  async remove(id: string, userId?: string) {
+  async remove(id: string, _userId?: string) {
     const invoice = await this.prisma.invoice.findUnique({ where: { id } });
     if (!invoice) throw new NotFoundException('Invoice not found');
     if (invoice.status === 'PAID') {
@@ -430,7 +541,7 @@ export class SalesService {
 
     // Record the payment entry and determine the correct status.
     // Never overwrite the invoice's totalAmount — that is the contract value.
-    const payment = await this.prisma.invoicePayment.create({
+    const _payment = await this.prisma.invoicePayment.create({
       data: {
         invoiceId: id,
         companyId: invoice.companyId,
@@ -494,7 +605,7 @@ export class SalesService {
     return { cancelled: results.filter(r => r.status === 'fulfilled').length };
   }
 
-  async duplicate(id: string, userId?: string) {
+  async duplicate(id: string, _userId?: string) {
     const original = await this.findOne(id);
 
     // Re-parse line items from the stored JSON blob so totals are recalculated
@@ -504,7 +615,7 @@ export class SalesService {
     const itemsData: any[] = (() => {
       try { return JSON.parse(original.items as string ?? '[]'); } catch { return []; }
     })();
-    const vatRate = Number(original.vatRate ?? DEFAULT_VAT_RATE);
+    const vatRate = Number(original.vatRate ?? ETH_TAX.VAT_RATE);
     const totals = this.calculateInvoiceTotals(itemsData, vatRate);
 
     const duplicated = await this.prisma.invoice.create({
@@ -518,10 +629,13 @@ export class SalesService {
         currencyCode: original.currencyCode,
         currencyRate: original.currencyRate,
         vatRate,
-        subtotal: totals.subtotal,
-        vatAmount: totals.vatAmount,
-        drrfAmount: totals.drrfAmount,
-        totalAmount: totals.grandTotal,
+          subtotal: totals.subtotal,
+          vatAmount: totals.vatAmount,
+          drrfAmount: totals.drrfAmount,
+          whtAmount: original.whtAmount,
+          whtRate: original.whtRate,
+          whtType: original.whtType,
+          totalAmount: totals.grandTotal,
         items: original.items,
         invoiceItem: {
           create: (original.invoiceItem || []).map((item) => ({
@@ -556,7 +670,7 @@ export class SalesService {
     let nextSeq = 1;
     if (last?.invoiceNumber) {
       const match = last.invoiceNumber.match(/INV-\d{4}-(\d+)/);
-      if (match) nextSeq = parseInt(match[1]) + 1;
+      if (match) nextSeq = parseInt(match[1], 10) + 1;
     }
     return { nextNumber: `INV-${year}-${String(nextSeq).padStart(4, '0')}` };
   }
@@ -651,6 +765,7 @@ export class SalesService {
         if (cashAccount && arAccount) {
           await tx.journalEntry.create({
             data: {
+              entryNumber: randomUUID(),
               companyId: invoice.companyId,
               date: pmt.paidAt,
               description: `Payment received – Invoice ${invoice.invoiceNumber}`,

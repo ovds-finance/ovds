@@ -41,7 +41,7 @@ export class CrmService {
   async updateLead(id: string, data: Record<string, unknown>) {
     try {
       return await this.prisma.crmContact.update({ where: { id }, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Lead not found');
     }
   }
@@ -49,12 +49,12 @@ export class CrmService {
   async removeLead(id: string) {
     try {
       return await this.prisma.crmContact.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Lead not found');
     }
   }
 
-  async convertLead(id: string, customerId: string) {
+  async convertLead(id: string, _customerId: string) {
     const lead = await this.findLead(id);
     return this.prisma.crmDeal.create({
       data: {
@@ -98,7 +98,7 @@ export class CrmService {
   async updateOpportunity(id: string, data: Record<string, unknown>) {
     try {
       return await this.prisma.crmDeal.update({ where: { id }, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Opportunity not found');
     }
   }
@@ -106,7 +106,7 @@ export class CrmService {
   async removeOpportunity(id: string) {
     try {
       return await this.prisma.crmDeal.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Opportunity not found');
     }
   }
@@ -204,7 +204,7 @@ export class CrmService {
   async updateContact(id: string, data: Record<string, unknown>) {
     try {
       return await this.prisma.crmContact.update({ where: { id }, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Contact not found');
     }
   }
@@ -212,7 +212,7 @@ export class CrmService {
   async deleteContact(id: string) {
     try {
       return await this.prisma.crmContact.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Contact not found');
     }
   }
@@ -239,7 +239,7 @@ export class CrmService {
   async updateCompany(id: string, data: Record<string, unknown>) {
     try {
       return await this.prisma.company.update({ where: { id }, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Company not found');
     }
   }
@@ -247,7 +247,7 @@ export class CrmService {
   async deleteCompany(id: string) {
     try {
       return await this.prisma.company.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Company not found');
     }
   }
@@ -280,7 +280,7 @@ export class CrmService {
   async updateDeal(id: string, data: Record<string, unknown>) {
     try {
       return await this.prisma.crmDeal.update({ where: { id }, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Deal not found');
     }
   }
@@ -288,7 +288,7 @@ export class CrmService {
   async deleteDeal(id: string) {
     try {
       return await this.prisma.crmDeal.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Deal not found');
     }
   }
@@ -313,7 +313,7 @@ export class CrmService {
   async updatePipeline(id: string, data: Record<string, unknown>) {
     try {
       return await this.prisma.crmPipeline.update({ where: { id }, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Pipeline not found');
     }
   }
@@ -321,7 +321,7 @@ export class CrmService {
   async deletePipeline(id: string) {
     try {
       return await this.prisma.crmPipeline.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Pipeline not found');
     }
   }
@@ -383,7 +383,7 @@ export class CrmService {
     try {
       const payload = this.sanitizeCustomer(data);
       return await this.prisma.customer.update({ where: { id }, data: payload as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Customer not found');
     }
   }
@@ -391,7 +391,7 @@ export class CrmService {
   async deleteCustomer(id: string) {
     try {
       return await this.prisma.customer.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Customer not found');
     }
   }

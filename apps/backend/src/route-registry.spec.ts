@@ -1,0 +1,160 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'fs';
+import * as path from 'path';
+
+/**
+ * Guards against silent route shadowing across the whole backend.
+ *
+ * NestJS does NOT fail on a duplicate (method, path) registration — the second
+ * handler is simply added as another Express layer, and Express is first-match-
+ * wins. Whichever controller is registered first (i.e. imported first in
+ * AppModule) silently serves every request, and the other handler becomes dead
+ * code that still looks correct in its own file.
+ *
+ * This is not theoretical: `TaxModule` (VatController) and `OvdsFacadeModule`
+ * (VatDeclarationController) were both mounted at `/vat` and both declared
+ * `@Get('filings')`. Because TaxModule is imported first, VatController won and
+ * the declaration workflow's response contract was never delivered — blanking
+ * the VAT panels in the UI with no error anywhere.
+ *
+ * This test parses the decorator metadata statically so it catches the collision
+ * without needing a database or a booted Nest application.
+ */
+
+const SRC_ROOT = path.resolve(__dirname, '..');
+
+/** Recursively collects every `*.controller.ts` under the backend source tree. */
+function findControllerFiles(dir: string = SRC_ROOT): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...findControllerFiles(full));
+    } else if (entry.isFile() && entry.name.endsWith('.controller.ts')) {
+      found.push(path.relative(SRC_ROOT, full));
+    }
+  }
+  return found;
+}
+
+/** Normalises `:param` segments so `:id` and `:filingId` compare equal. */
+function normalisePath(routePath: string): string {
+  return routePath
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => (segment.startsWith(':') ? ':' : segment))
+    .join('/');
+}
+
+interface RouteDef {
+  method: string;
+  path: string;
+  file: string;
+  handler: string;
+}
+
+/** Strips comments so decorator text inside prose is not parsed as a route. */
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+}
+
+function collectRoutes(): RouteDef[] {
+  const files = findControllerFiles();
+
+  const routes: RouteDef[] = [];
+
+  for (const file of files) {
+    const source = stripComments(readFileSync(path.join(SRC_ROOT, file), 'utf8'));
+
+    const controllerPrefix = readControllerPrefix(source);
+    if (controllerPrefix === null) continue;
+
+    for (const route of readMethodRoutes(source)) {
+      routes.push({
+        method: route.method,
+        path: normalisePath([controllerPrefix, route.path].filter(Boolean).join('/')),
+        file,
+        handler: route.handler,
+      });
+    }
+  }
+
+  return routes;
+}
+
+/** Reads the base path from `@Controller('x')` / `@Controller('x', 'y')`. */
+function readControllerPrefix(source: string): string | null {
+  const match = /@Controller\(\s*([^)]*)\)/m.exec(source);
+  if (!match) return null;
+
+  const args = match[1];
+  // A bare `@Controller()` with no arguments has an empty base path.
+  const literals = [...args.matchAll(/'([^']*)'/g)].map((m) => m[1]);
+  if (literals.length === 0) return '';
+  return literals.join('/');
+}
+
+/** Reads every `@Get|@Post|@Put|@Patch|@Delete|@All` route in the file. */
+function readMethodRoutes(source: string): Array<{ method: string; path: string; handler: string }> {
+  const out: Array<{ method: string; path: string; handler: string }> = [];
+  const decorator = /@(Get|Post|Put|Patch|Delete|All)\(\s*([^)]*)\s*\)/g;
+
+  let match: RegExpExecArray | null;
+  while ((match = decorator.exec(source)) !== null) {
+    const method = match[1].toUpperCase();
+    const routePath = (/'([^']*)'/.exec(match[2]) ?? [, ''])[1];
+
+    // Resolve the handler name that follows the decorator block.
+    const after = source.slice(match.index + match[0].length);
+    const handlerMatch = /^\s*(?:@[A-Za-z]+\([^)]*\)\s*)*\s*(?:public\s+|private\s+|protected\s+)?(?:async\s+)?(\w+)\s*\(/.exec(
+      after,
+    );
+    out.push({ method, path: routePath, handler: handlerMatch?.[1] ?? '<unknown>' });
+  }
+
+  return out;
+}
+
+describe('backend route registry', () => {
+  const routes = collectRoutes();
+
+  it('discovers a meaningful number of routes', () => {
+    // A silently-empty parse would make the duplicate check vacuously pass.
+    expect(routes.length).toBeGreaterThan(200);
+  });
+
+  it('registers no duplicate (method, path) across the backend', () => {
+    const byKey = new Map<string, RouteDef[]>();
+
+    for (const route of routes) {
+      const key = `${route.method} /${route.path}`;
+      const bucket = byKey.get(key);
+      if (bucket) bucket.push(route);
+      else byKey.set(key, [route]);
+    }
+
+    const duplicates = [...byKey.entries()]
+      .filter(([, bucket]) => bucket.length > 1)
+      .map(([key, bucket]) => ({
+        route: key,
+        handlers: bucket.map((r) => `${r.file} :: ${r.handler}`),
+      }));
+
+    expect(
+      duplicates,
+      'Duplicate route registrations silently shadow each other (Express is first-match-wins):\n' +
+        duplicates.map((d) => `  ${d.route}\n    ${d.handlers.join('\n    ')}`).join('\n'),
+    ).toEqual([]);
+  });
+
+  it('keeps the company-scoped VAT ledger off the declaration /vat/filings path', () => {
+    const declaration = routes.find(
+      (r) => r.path === 'vat/filings' && r.method === 'GET' && r.file.includes('vat-declaration'),
+    );
+    const companyLedger = routes.find((r) => r.path === 'vat/company-filings' && r.method === 'GET');
+
+    expect(declaration, 'VatDeclarationController must own GET /vat/filings').toBeDefined();
+    expect(companyLedger, 'VatController must expose GET /vat/company-filings').toBeDefined();
+  });
+});

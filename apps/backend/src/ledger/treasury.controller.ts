@@ -7,7 +7,7 @@
  *   shared reference prefix (FundTransfer.reference starts with "BATCH-")
  */
 import {
-  Controller, Get, Post, Body, Patch, Delete, Param,
+  Controller, Get, Post, Body, Patch, Param,
   Headers, Request, Query, UseGuards, HttpCode, HttpStatus,
   NotFoundException, BadRequestException,
 } from '@nestjs/common';

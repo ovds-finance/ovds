@@ -24,8 +24,6 @@ import * as fsp from 'fs/promises';
 import * as http from 'http';
 import * as https from 'https';
 import * as path from 'path';
-import { pipeline } from 'stream/promises';
-import { createUnzip } from 'zlib';
 
 import {
   Injectable,
@@ -319,7 +317,7 @@ export class ModuleDownloadService {
       });
       return this.toResponse(updated as any);
     } catch (err: any) {
-      const updated = await jobRepo(this.prisma).update({
+      await jobRepo(this.prisma).update({
         where: { id: job.id },
         data: {
           status:      'FAILED',

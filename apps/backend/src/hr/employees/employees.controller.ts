@@ -69,7 +69,7 @@ export class EmployeesController {
   ) {
     const companyId = cid(h, req);
     const where = companyId ? { companyId } : {};
-    const data = await this.prisma.employee.groupBy({
+    const _data = await this.prisma.employee.groupBy({
       by: ['companyId'],
       where,
       _count: { _all: true },

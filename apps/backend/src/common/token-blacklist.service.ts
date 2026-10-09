@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
@@ -31,18 +31,33 @@ export class TokenBlacklistService {
     }
   }
 
-  async isBlacklisted(token: string): Promise<boolean> {
+  /**
+   * Check whether a token has been revoked.
+   *
+   * `JwtStrategy.validate()` only has the `jti` claim at hand, not the full
+   * token. Passing the raw jti to this method made `jwtService.decode()` return
+   * null (it expects a compact JWS), so this always resolved to `false` and the
+   * blacklist was written but never consulted — logout did not revoke.
+   */
+  async isBlacklisted(jti: string): Promise<boolean> {
+    if (!jti) return false;
     try {
-      const decoded = this.jwtService.decode(token) as { jti?: string; exp?: number };
-      if (!decoded?.jti) return false;
-
       const existing = await this.prisma.tokenBlacklist.findUnique({
-        where: { jti: decoded.jti },
+        where: { jti },
       });
       return !!existing;
     } catch {
-      return false;
+      // A blacklist lookup failure must not silently grant access to a token
+      // that may have been revoked. Fail closed.
+      return true;
     }
+  }
+
+  /** Full-token variant for callers that genuinely hold a JWT. */
+  async isTokenBlacklisted(token: string): Promise<boolean> {
+    const decoded = this.jwtService.decode(token) as { jti?: string } | null;
+    if (!decoded?.jti) return false;
+    return this.isBlacklisted(decoded.jti);
   }
 
   async blacklistAllUserTokens(userId: string): Promise<void> {

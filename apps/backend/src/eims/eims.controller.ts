@@ -16,6 +16,7 @@ import {
   Get,
   Post,
   Put,
+  Delete,
   Param,
   Query,
   Headers,
@@ -23,14 +24,14 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
-  NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
-import { WebhookVerificationGuard } from '../common/webhook-verification.guard';
+import { WebhookProvider, WebhookVerificationGuard } from '../common/webhook-verification.guard';
+import { INSA_COMPLIANCE_CHECKLIST, getInsaComplianceSummary } from '@ovds/shared';
 
 
 import { EimsDataRegistryService } from './eims-data-registry.service';
@@ -57,6 +58,20 @@ function companyIdFrom(headers: Record<string, string | undefined>, req?: any): 
   return headers['x-company-id'] ?? req?.user?.companyId ?? '';
 }
 
+/**
+ * Resolve the caller IP for the EIMS audit trail (FR-AUD-1).
+ * Prefers the `x-forwarded-for` header (first hop when behind a
+ * proxy), falling back to the socket remote address.
+ */
+function ipAddressFrom(headers: Record<string, string | undefined>, req?: any): string | null {
+  const forwarded = headers['x-forwarded-for'];
+  if (forwarded) {
+    const first = forwarded.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return req?.ip ?? null;
+}
+
 @ApiTags('eims')
 @Controller('eims')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -81,7 +96,6 @@ export class EimsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'INSA cybersecurity compliance checklist' })
   readinessChecklist() {
-    const { INSA_COMPLIANCE_CHECKLIST, getInsaComplianceSummary } = require('@ovds/shared');
     return {
       success: true,
       data: {
@@ -145,6 +159,48 @@ export class EimsController {
   @HttpCode(HttpStatus.OK)
   bulkJobs(@Headers() headers: Record<string, string | undefined>, @Request() req: any) {
     return this.eims.listBulkJobs(companyIdFrom(headers, req));
+  }
+
+  @Get('bulk-jobs/:conversationId/status')
+  @Roles('ADMIN', 'FINANCE')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get the current state of an async bulk job (FR-BULK-5)' })
+  bulkJobStatus(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any, @Param('conversationId') conversationId: string,
+  ) {
+    return this.eims.getBulkJobStatus(companyIdFrom(headers, req), conversationId);
+  }
+
+  @Delete('bulk-jobs/:id')
+  @Roles('ADMIN')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Delete a bulk job record (FR-ACC-2)' })
+  deleteBulkJob(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any, @Param('id') id: string,
+  ) {
+    return this.eims.deleteBulkJob(companyIdFrom(headers, req), id);
+  }
+
+  @Get('audit-log')
+  @Roles('ADMIN', 'FINANCE')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'List EIMS audit trail entries (FR-AUD-1 / FR-ACC-3)' })
+  auditLog(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Query('action') action?: string,
+    @Query('model') model?: string,
+    @Query('resId') resId?: string,
+    @Query('take') take?: string,
+  ) {
+    return this.eims.listAuditLog(companyIdFrom(headers, req), {
+      action,
+      model,
+      resId,
+      take: take ? Number.parseInt(take, 10) : undefined,
+    });
   }
 
   @Get('source-systems')
@@ -305,7 +361,13 @@ export class EimsController {
     @Request() req: any, @Param('id') id: string,
     @Body() dto: RegisterInvoiceInputDto,
   ) {
-    return this.eims.registerSalesInvoice(companyIdFrom(headers, req), id, dto);
+    return this.eims.registerSalesInvoice(
+      companyIdFrom(headers, req),
+      id,
+      dto,
+      req?.user?.email ?? req?.user?.name ?? null,
+      ipAddressFrom(headers, req),
+    );
   }
 
   @Post('invoices/:id/cancel')
@@ -317,7 +379,13 @@ export class EimsController {
     @Request() req: any, @Param('id') id: string,
     @Body() dto: CancelInvoiceDto,
   ) {
-    return this.eims.cancelInvoice(companyIdFrom(headers, req), id, dto);
+    return this.eims.cancelInvoice(
+      companyIdFrom(headers, req),
+      id,
+      dto,
+      req?.user?.email ?? req?.user?.name ?? null,
+      ipAddressFrom(headers, req),
+    );
   }
 
   @Get('invoices/:id/verify')
@@ -412,9 +480,19 @@ export class EimsController {
 
   @Post('callbacks/bulk')
   @UseGuards(WebhookVerificationGuard)
+  @WebhookProvider('eims')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'MoR bulk job callback endpoint' })
   bulkCallback(@Body() dto: BulkCallbackDto) {
+    return this.eims.handleBulkCallback(dto.conversationId, dto.status, dto.results);
+  }
+
+  @Post('bulk/callback')
+  @UseGuards(WebhookVerificationGuard)
+  @WebhookProvider('eims')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'MoR bulk job callback endpoint (design-specified route)' })
+  bulkCallbackDesign(@Body() dto: BulkCallbackDto) {
     return this.eims.handleBulkCallback(dto.conversationId, dto.status, dto.results);
   }
 
@@ -848,6 +926,30 @@ export class EimsController {
       toDate,
       reportType ?? 'DAILY',
     );
+    return { success: true, data: report };
+  }
+
+  /**
+   * GET /eims/registry/summary-preview
+   * Frontend-facing alias for /eims/summary/compile — preview the compiled
+   * invoice summary report without submitting it to the MoR.
+   * Params: reportType, periodStart, periodEnd
+   */
+  @Get('registry/summary-preview')
+  @Roles('ADMIN', 'FINANCE')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Preview compiled MoR invoice summary report for the period (no submission)' })
+  async summaryPreview(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Query('reportType') reportType: 'DAILY' | 'MONTHLY' | 'QUARTERLY' = 'MONTHLY',
+    @Query('periodStart') periodStart?: string,
+    @Query('periodEnd') periodEnd?: string,
+  ) {
+    const companyId = companyIdFrom(headers, req);
+    const fromDate = periodStart ? new Date(periodStart) : new Date(new Date().setDate(1));
+    const toDate = periodEnd ? new Date(periodEnd) : new Date();
+    const report = await this.registry.compileSummaryReport(companyId, fromDate, toDate, reportType);
     return { success: true, data: report };
   }
 

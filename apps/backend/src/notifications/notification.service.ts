@@ -5,9 +5,11 @@
  */
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { WS_EVENTS } from '@ovds/shared';
 
 import { PrismaService } from '../common/prisma.service';
 
+import { NotificationGateway } from './notification.gateway';
 import { NotificationDispatchService } from './notification-dispatch.service';
 import {
   NotificationEvent,
@@ -22,6 +24,7 @@ export class NotificationService {
     private readonly emitter: EventEmitter2,
     private readonly dispatch: NotificationDispatchService,
     private readonly prisma: PrismaService,
+    private readonly gateway: NotificationGateway,
   ) {}
 
   /**
@@ -63,25 +66,39 @@ export class NotificationService {
     return { items, total, page, limit, unreadTotal };
   }
 
+  /** REST: unread badge count for a user */
+  async getUnreadCount(userId: string) {
+    return this.prisma.notification.count({ where: { userId, isRead: false } });
+  }
+
   /** REST: mark one notification as read */
   async markRead(id: string, userId: string) {
-    return this.prisma.notification.updateMany({
+    const result = await this.prisma.notification.updateMany({
       where:  { id, userId },
       data:   { isRead: true },
     });
+    this.gateway.sendToUser(userId, WS_EVENTS.NOTIFICATION_UPDATED, {
+      id,
+      isRead: true,
+    });
+    return result;
   }
 
   /** REST: mark all as read */
   async markAllRead(userId: string) {
-    return this.prisma.notification.updateMany({
+    const result = await this.prisma.notification.updateMany({
       where: { userId, isRead: false },
       data:  { isRead: true },
     });
+    this.gateway.sendToUser(userId, WS_EVENTS.NOTIFICATION_UPDATED, { allRead: true });
+    return result;
   }
 
   /** REST: delete a notification */
   async delete(id: string, userId: string) {
-    return this.prisma.notification.deleteMany({ where: { id, userId } });
+    const result = await this.prisma.notification.deleteMany({ where: { id, userId } });
+    this.gateway.sendToUser(userId, WS_EVENTS.NOTIFICATION_DELETED, { id });
+    return result;
   }
 
   /** Direct dispatch (bypasses event bus) — for programmatic use */

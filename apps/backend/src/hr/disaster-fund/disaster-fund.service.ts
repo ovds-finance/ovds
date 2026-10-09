@@ -164,7 +164,7 @@ export class DisasterFundService {
     });
 
     // write audit log
-    await this.writeAuditLog(data.id, 'CREATED', undefined, 'PENDING', userId).catch(() => {});
+    await this.writeAuditLog(data.id, 'CREATED', undefined, 'PENDING', userId).catch(() => undefined);
     return data;
   }
 
@@ -180,7 +180,7 @@ export class DisasterFundService {
     });
 
     if (body.status && body.status !== (existing as any).status) {
-      await this.writeAuditLog(id, 'STATUS_CHANGED', (existing as any).status, body.status as string, userId).catch(() => {});
+      await this.writeAuditLog(id, 'STATUS_CHANGED', (existing as any).status, body.status as string, userId).catch(() => undefined);
     }
     return data;
   }
@@ -193,7 +193,7 @@ export class DisasterFundService {
     if ((existing as any).status !== 'PENDING') {
       throw new BadRequestException('Only PENDING contributions can be deleted');
     }
-    await this.writeAuditLog(id, 'DELETED', (existing as any).status, undefined, undefined).catch(() => {});
+    await this.writeAuditLog(id, 'DELETED', (existing as any).status, undefined, undefined).catch(() => undefined);
     await this.prisma.disasterFundContribution.delete({ where: { id } });
   }
 
@@ -329,7 +329,7 @@ export class DisasterFundService {
     });
   }
 
-  async generateSchedule(year: number, companyId?: string) {
+  async generateSchedule(year: number, _companyId?: string) {
     // Build one schedule entry per quarter × category
     const existing = await this.prisma.disasterFundSchedule.findMany({ where: { year } });
     const existingKeys = new Set(existing.map((s: any) => `${s.quarter}::${s.category}`));
@@ -548,7 +548,7 @@ export class DisasterFundService {
       data: { status: 'REMITTED', remittedAt: new Date() } as any,
     });
     for (const id of ids) {
-      await this.writeAuditLog(id, 'STATUS_CHANGED', 'PENDING', 'REMITTED', userId).catch(() => {});
+      await this.writeAuditLog(id, 'STATUS_CHANGED', 'PENDING', 'REMITTED', userId).catch(() => undefined);
     }
     return { processed: ids.length };
   }
@@ -559,7 +559,7 @@ export class DisasterFundService {
       data: { status } as any,
     });
     for (const id of ids) {
-      await this.writeAuditLog(id, 'STATUS_CHANGED', undefined, status, userId).catch(() => {});
+      await this.writeAuditLog(id, 'STATUS_CHANGED', undefined, status, userId).catch(() => undefined);
     }
     return { processed: ids.length };
   }
@@ -581,7 +581,7 @@ export class DisasterFundService {
     });
 
     for (const c of overdue as any[]) {
-      await this.writeAuditLog(c.id, 'STATUS_CHANGED', 'PENDING', 'OVERDUE', 'system').catch(() => {});
+      await this.writeAuditLog(c.id, 'STATUS_CHANGED', 'PENDING', 'OVERDUE', 'system').catch(() => undefined);
     }
 
     return { flagged: overdue.length };
@@ -621,7 +621,7 @@ export class DisasterFundService {
         });
         if (c) {
           created.push(c);
-          await this.writeAuditLog(c.id, 'CREATED', undefined, 'PENDING', params.userId).catch(() => {});
+          await this.writeAuditLog(c.id, 'CREATED', undefined, 'PENDING', params.userId).catch(() => undefined);
         }
       }
     }
@@ -656,7 +656,7 @@ export class DisasterFundService {
             ...(companyId ? { companyId } : {}),
           } as any,
         });
-        await this.writeAuditLog(c.id, 'IMPORTED', undefined, 'PENDING', userId).catch(() => {});
+        await this.writeAuditLog(c.id, 'IMPORTED', undefined, 'PENDING', userId).catch(() => undefined);
         results.push({ row: i + 1, success: true, id: c.id });
       } catch (err: any) {
         results.push({ row: i + 1, success: false, error: err.message });
@@ -715,7 +715,7 @@ export class DisasterFundService {
       }),
     ]);
 
-    await this.writeAuditLog(contributionId, 'REMITTANCE_RECORDED', (contribution as any).status, 'REMITTED', userId).catch(() => {});
+    await this.writeAuditLog(contributionId, 'REMITTANCE_RECORDED', (contribution as any).status, 'REMITTED', userId).catch(() => undefined);
     return remittance;
   }
 
@@ -979,7 +979,7 @@ export class DisasterFundService {
     };
   }
 
-  async getErcaComplianceHistory(companyId?: string) {
+  async getErcaComplianceHistory(_companyId?: string) {
     const logs = await this.prisma.disasterFundAuditLog.findMany({
       where: { action: { in: ['ERCA_SUBMITTED', 'ERCA_ACKNOWLEDGED'] } },
       orderBy: { createdAt: 'asc' },

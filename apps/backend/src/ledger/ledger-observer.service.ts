@@ -10,6 +10,7 @@
  */
 
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EventBus } from '@ovds/core';
 import {
@@ -96,6 +97,7 @@ export class LedgerObserverService implements OnModuleInit, OnModuleDestroy {
       async createJournalEntry(entry: JournalEntryInput) {
         return prisma.journalEntry.create({
           data: {
+            entryNumber: randomUUID(),
             companyId: entry.companyId,
             date: entry.date,
             description: entry.description,

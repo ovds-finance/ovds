@@ -19,7 +19,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@ovds/database';
 
 import { PrismaService } from '../common/prisma.service';
 

@@ -68,6 +68,6 @@ const redisEnabled = process.env['REDIS_ENABLED'] === 'true';
     NotificationScheduler,
     NotificationAdminService,
   ],
-  exports: [NotificationService, RealtimeGateway],
+  exports: [NotificationService, NotificationDispatchService, RealtimeGateway],
 })
 export class NotificationsModule {}

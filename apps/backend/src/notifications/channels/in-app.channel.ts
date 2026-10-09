@@ -3,6 +3,7 @@
  * the WebSocket gateway so the React client receives it in real time.
  */
 import { Injectable, Logger } from '@nestjs/common';
+import { WS_EVENTS } from '@ovds/shared';
 
 import { PrismaService } from '../../common/prisma.service';
 import { NotificationGateway } from '../notification.gateway';
@@ -33,8 +34,13 @@ export class InAppChannel implements INotificationChannel<InAppJobData> {
       },
     });
 
-    // Push to connected WebSocket clients
-    this.gateway.sendToUser(payload.userId, 'notification', {
+    // Push to connected WebSocket clients.
+    //
+    // The event name is the shared WS_EVENTS.NOTIFICATION_NEW contract. It was
+    // previously emitted as a bare `notification`, which no client listens for —
+    // both the Portal and MoR realtime hooks subscribe to `notification:new`, so
+    // every push was silently dropped and the realtime layer had no effect.
+    this.gateway.sendToUser(payload.userId, WS_EVENTS.NOTIFICATION_NEW, {
       id:        notification.id,
       title:     notification.title,
       message:   notification.message,

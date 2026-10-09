@@ -186,7 +186,26 @@ export class RegisterSourceSystemDto {
 export class BulkCallbackDto {
   @IsString() @IsNotEmpty() conversationId: string;
   @IsString() @IsNotEmpty() status: string;
-  @IsOptional() results?: unknown[];
+  @IsOptional() results?: BulkCallbackItem[];
+}
+
+/**
+ * One per-document entry inside the MoR's asynchronous bulk
+ * callback (FR-BULK-2). The MoR reports either a successful
+ * registration (IRN + signed QR) or a validation error for
+ * each document in the batch.
+ */
+export interface BulkCallbackItem {
+  invoiceId?: string;
+  documentNumber?: string;
+  irn?: string;
+  status?: string;
+  signedQR?: string;
+  signedInvoice?: string;
+  invoiceSignature?: string;
+  ackDate?: string;
+  errorMessage?: string;
+  message?: string;
 }
 
 /** The handful of payment modes the MoR accepts on a sales receipt. */
@@ -207,4 +226,14 @@ export function normalizePaymentMode(mode?: string, defaultMode?: string): (type
   const upper = mode.toUpperCase().replace(/[_ ]/g, ' ');
   const found = MOR_PAYMENT_MODES.find((m) => m.toUpperCase() === upper);
   return found ?? fallback;
+}
+
+export class EimsAuditLogDto {
+  @IsString() @IsNotEmpty() action: string;
+  @IsString() @IsOptional() model?: string;
+  @IsString() @IsOptional() resId?: string;
+  @IsString() @IsOptional() resName?: string;
+  @IsString() @IsOptional() userId?: string;
+  @IsString() @IsOptional() description?: string;
+  @IsString() @IsOptional() ipAddress?: string;
 }

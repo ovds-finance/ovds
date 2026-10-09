@@ -7,7 +7,7 @@
  * and returns early so the rest of the application continues to function.
  */
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable, Logger, Optional, Inject } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Queue } from 'bullmq';
 
 import { PrismaService } from '../common/prisma.service';

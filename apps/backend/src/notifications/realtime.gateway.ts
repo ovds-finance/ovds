@@ -30,9 +30,12 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
+import { SOCKET_CORS } from '../common/socket-cors';
+
 @WebSocketGateway({
   namespace: '/realtime',
-  cors: { origin: '*', credentials: true },
+  // Validated against the configured origin allow-list; see common/socket-cors.ts.
+  cors: SOCKET_CORS,
 })
 export class RealtimeGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect

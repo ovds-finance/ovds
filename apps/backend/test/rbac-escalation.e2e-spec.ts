@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
 import { Role } from '@ovds/database';
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
@@ -14,7 +15,7 @@ describe('RBAC Permission Escalation (E2E)', () => {
   let adminToken: string;
 
   beforeAll(async () => {
-    const moduleFixture: Test.TestingModule = await Test.createTestingModule({
+    const moduleFixture: any = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
@@ -62,8 +63,7 @@ describe('RBAC Permission Escalation (E2E)', () => {
       },
     });
 
-    const jwt = require('@nestjs/jwt').JwtService;
-    const jwtService = new jwt({ secret: process.env.JWT_SECRET || 'test-secret' });
+    const jwtService = new JwtService({ secret: process.env.JWT_SECRET || 'test-secret' });
     normalUserToken = jwtService.sign({ sub: normalUser.id, username: normalUser.username, role: normalUser.role, companyId: normalUser.companyId });
     adminToken = jwtService.sign({ sub: adminUser.id, username: adminUser.username, role: adminUser.role, companyId: adminUser.companyId });
   });

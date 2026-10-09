@@ -17,7 +17,6 @@ import {
   Controller,
   Get,
   Post,
-  Put,
   Patch,
   Delete,
   Body,
@@ -34,11 +33,12 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
 import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
-import { Prisma } from '@prisma/client';
+import { Prisma, type JournalEntryStatus } from '@ovds/database';
+import { randomUUID } from 'crypto';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ModuleSubscriptionGuard, RequiredModule } from '../auth/guards/module-subscription.guard';
+import { RequiredModule } from '../auth/guards/module-subscription.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { PrismaService } from '../common/prisma.service';
 
@@ -113,7 +113,7 @@ export class LedgerController {
 
     const where: Prisma.JournalEntryWhereInput = { companyId };
     if (period) where.period = period;
-    if (status) where.status = status;
+    if (status) where.status = status as JournalEntryStatus;
     if (bookType) where.bookType = bookType;
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -185,6 +185,7 @@ export class LedgerController {
     const entry = await this.prisma.$transaction(async (tx) => {
       const je = await tx.journalEntry.create({
         data: {
+          entryNumber: randomUUID(),
           date: new Date(body.date),
           description: body.description,
           reference: body.reference,
@@ -209,8 +210,9 @@ export class LedgerController {
       });
 
       // Post immutable ledger entries — one per journal line
+      const jeLines = (je as any).journalLine ?? [];
       await tx.ledgerEntry.createMany({
-        data: je.journalLine.map((jl) => ({
+        data: jeLines.map((jl: any) => ({
           journalEntryId: je.id,
           accountId: jl.accountId,
           companyId,
@@ -505,5 +507,27 @@ export class LedgerController {
         },
       },
     };
+  }
+
+  // ── Bank Accounts (proxy for dashboard widgets) ────────────────────────────
+
+  @Get('bank-accounts')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'OVDS', 'SPURADMIN')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'List bank accounts for dashboard widgets' })
+  async getBankAccounts(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Query('companyId') companyId?: string,
+    @Query('take') take?: string,
+  ) {
+    const cid = companyId || resolveCompany(headers, req);
+    const limit = Math.min(parseInt(take ?? '10', 10) || 10, 100);
+    const where = cid ? { companyId: cid } : {};
+    const [accounts, total] = await Promise.all([
+      this.prisma.bankAccount.findMany({ where, take: limit, orderBy: { createdAt: 'desc' } }),
+      this.prisma.bankAccount.count({ where }),
+    ]);
+    return { success: true, data: accounts, total };
   }
 }

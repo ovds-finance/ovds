@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body, Patch, Delete, Param, UseGuards, HttpCode, HttpStatus, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -53,7 +53,7 @@ export class BiometricsController {
   @Post('verify')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify biometric template' })
-  verify(@Body() body: { template: string; employeeId?: string }) {
+  verify(@Body() _body: { template: string; employeeId?: string }) {
     return { success: true, data: { verified: false, confidence: 0 } };
   }
 }

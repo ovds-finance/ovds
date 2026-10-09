@@ -21,7 +21,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EventBus } from '@ovds/core';
 import {
-  INVOICE_EVENTS,
   makeInvoiceCreatedEvent,
   makeInvoiceSentEvent,
   makePaymentReceivedEvent,

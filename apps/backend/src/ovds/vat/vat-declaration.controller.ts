@@ -26,6 +26,7 @@ import {
   Controller,
   Get,
   Post,
+  Delete,
   Body,
   Param,
   Query,
@@ -57,6 +58,10 @@ import {
   AmendFilingSchema,
   RecordAckSchema,
 } from './dto/vat-declaration.dto';
+import {
+  VatDeclarationSubmitSchema,
+  VatPeriodSummaryRequestSchema,
+} from '@ovds/contracts/schemas';
 import { VatModuleGuard }   from './guards/vat-module.guard';
 import { VatDeclarationOrchestrator } from './vat-declaration.orchestrator';
 import { VatFilingService }           from './vat-filing.service';
@@ -333,6 +338,63 @@ export class VatDeclarationController {
     return { success: true, data: filing };
   }
 
+  // ── MoR Declaration Submission ───────────────────────────────────────────────
+  //
+  //  POST   /vat/declarations           — submit a structured VAT declaration
+  //                                      (full business identity + tax lines +
+  //                                       cross-totals) to the MoR via the
+  //                                       contracts schema
+  //  GET    /vat/declarations/:id       — retrieve a structured filing record
+  //                                       (matches VatFilingRecordSchema)
+  //  GET    /vat/summary/:countryCode/:periodKey — period summary
+
+  @Post('declarations')
+  @Permissions('vat:submit')
+  @UseGuards(VatModuleGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Submit a structured VAT declaration to the MoR',
+    description: 'Accepts a fully itemised declaration (business identity, ' +
+                 'tax lines, cross-totals) and validates it against ' +
+                 'VatDeclarationSubmitSchema before persisting via FilingService.',
+  })
+  @ApiResponse({ status: 200, description: 'Structured filing record after submission' })
+  async submitDeclaration(@Req() req: Request, @Body() body: unknown) {
+    const dto      = VatDeclarationSubmitSchema.parse(body);
+    const user     = (req as any).user;
+    const tenantId = user?.companyId as string;
+    const actorId  = user?.userId ?? 'system';
+
+    const filing = await this.filingService.submitStructuredDeclaration(tenantId, dto, actorId);
+    return { success: true, data: filing };
+  }
+
+  @Get('declarations/:id')
+  @Permissions('vat:read')
+  @ApiOperation({ summary: 'Retrieve a filing as a structured VAT declaration record' })
+  async getStructuredFiling(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const tenantId = (req as any).user?.companyId as string;
+    const filing   = await this.filingService.getStructuredFiling(tenantId, id);
+    return { success: true, data: filing };
+  }
+
+  @Get('summary/:countryCode/:periodKey')
+  @Permissions('vat:read')
+  @ApiOperation({ summary: 'Get a period summary for VAT compliance and aggregation' })
+  async getPeriodSummary(
+    @Req() req: Request,
+    @Param('countryCode') countryCode: string,
+    @Param('periodKey') periodKey: string,
+  ) {
+    const tenantId = (req as any).user?.companyId as string;
+    const dto      = VatPeriodSummaryRequestSchema.parse({ countryCode, periodKey });
+    const summary  = await this.filingService.getPeriodSummary(tenantId, dto.countryCode, dto.periodKey);
+    return { success: true, data: summary };
+  }
+
   @Post('filings/:id/ack')
   @Permissions('vat:admin')
   @HttpCode(HttpStatus.OK)
@@ -371,5 +433,23 @@ export class VatDeclarationController {
 
     const filing = await this.filingService.amendFiling(tenantId, id, dto, actorId);
     return { success: true, data: filing };
+  }
+
+  @Delete('filings/:id')
+  @Permissions('vat:write')
+  @UseGuards(VatModuleGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Delete a DRAFT VAT filing' })
+  @ApiResponse({ status: 200, description: 'Filing deleted successfully' })
+  async deleteFiling(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const user     = (req as any).user;
+    const tenantId = user?.companyId as string;
+    const actorId  = user?.userId ?? 'system';
+
+    await this.filingService.deleteFiling(tenantId, id, actorId);
+    return { success: true, message: 'Filing deleted successfully' };
   }
 }

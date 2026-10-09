@@ -33,14 +33,20 @@ import {
   MOR_BSP_CHECKLIST,
   MOR_ONBOARDING_CHECKLIST,
   verifyMoRInvoiceSignature,
+  INSA_COMPLIANCE_CHECKLIST,
+  getInsaComplianceSummary,
   EIMS_BULK_JOBS_LIMIT,
   EIMS_REGISTRATIONS_LIMIT,
-  EIMS_BSP_REPORT_LIMIT,
-  EIMS_RECEIPTS_LIMIT,
-  EIMS_TOKEN_REFRESH_BUFFER_MS,
+    EIMS_BSP_REPORT_LIMIT,
+    EIMS_RECEIPTS_LIMIT,
   EIMS_TIMEOUT_MS,
+  EimsAuthMode,
+  EimsTlsMaterial,
+  EimsRegistrationResponse,
+  toMorTimestamp,
 } from '@ovds/shared';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@ovds/database';
+import { readFileSync } from 'fs';
 
 import { PrismaService } from '../common/prisma.service';
 
@@ -61,9 +67,12 @@ import {
   RegisterSourceSystemDto,
   RegisterInvoiceInputDto,
   SubmitInvoiceSummaryReportDto,
+  BulkCallbackItem,
   normalizePaymentMode,
 } from './eims.dto';
 import { MorEimsClient, MorEimsError } from './mor-eims.client';
+import { EimsDataRegistryService } from './eims-data-registry.service';
+import { NotificationService } from './notification/notification.service';
 
 @Injectable()
 export class EimsService {
@@ -79,6 +88,8 @@ export class EimsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly certificates: EimsCertificateService,
+    private readonly registry: EimsDataRegistryService,
+    private readonly notifications: NotificationService,
   ) {}
 
   /** Resolve (or lazily build) the MoR client bound to a company. */
@@ -101,6 +112,9 @@ export class EimsService {
       this.logger.warn(`EIMS_API_URL is not configured for company ${companyId}. Set EIMS_API_URL or EIMS_SANDBOX=true to enable EIMS integration.`);
     }
 
+    const authMode = (cfg?.get<string>('EIMS_AUTH_MODE') || 'key') as EimsAuthMode;
+    const verifySignature = cfg?.get<string>('EIMS_VERIFY_RESPONSE_SIGNATURE', 'true') !== 'false';
+
     const integrationConfig: EimsIntegrationConfig = {
       apiUrl: apiUrl ?? cfg?.get<string>('EIMS_API_FALLBACK_URL') ?? '',
       sandbox,
@@ -111,6 +125,27 @@ export class EimsService {
       systemNumber: cfg?.get<string>('EIMS_SYSTEM_NUMBER') ?? '',
       systemType: (cfg?.get<string>('EIMS_DEFAULT_SYSTEM_TYPE') || 'ERP') as 'ERP' | 'POS' | 'MANUAL',
       timeout: cfg?.get<number>('EIMS_TIMEOUT_MS', EIMS_TIMEOUT_MS),
+      authMode,
+      endpoints: {
+        auth: cfg?.get<string>('EIMS_API_AUTH_PATH') ?? '/v1/auth/login',
+        register: cfg?.get<string>('EIMS_API_REGISTER_PATH') ?? '/v1/register',
+        bulkRegister: cfg?.get<string>('EIMS_API_BULK_REGISTER_PATH') ?? '/v1/bulkRegister',
+        cancel: cfg?.get<string>('EIMS_API_CANCEL_PATH') ?? '/v1/cancel',
+        bulkCancel: cfg?.get<string>('EIMS_API_BULK_CANCEL_PATH') ?? '/v1/bulkCancel',
+        verify: cfg?.get<string>('EIMS_API_VERIFY_PATH') ?? '/v1/verify',
+        receiptSales: cfg?.get<string>('EIMS_API_RECEIPT_SALES_PATH') ?? '/v1/receipt/sales',
+        receiptWithholding: cfg?.get<string>('EIMS_API_RECEIPT_WITHHOLDING_PATH') ?? '/v1/receipt/withholding',
+        summaryReport: cfg?.get<string>('EIMS_API_SUMMARY_REPORT_PATH') ?? '/v1/summaryReport',
+      },
+      tls: this.resolveTlsMaterial(),
+      oauth2: cfg?.get<string>('EIMS_OAUTH2_TOKEN_URL')
+        ? {
+            tokenUrl: cfg.get<string>('EIMS_OAUTH2_TOKEN_URL') as string,
+            scope: cfg?.get<string>('EIMS_OAUTH2_SCOPE') || undefined,
+          }
+        : undefined,
+      trustedPublicKeyPem: this.readPemEnv('EIMS_TRUSTED_PUBLIC_KEY_PATH'),
+      verifyResponseSignature: verifySignature,
     };
 
     const getSigningMaterial = async () => {
@@ -122,7 +157,46 @@ export class EimsService {
       return { privateKeyPem, certificateB64 };
     };
 
-    return new MorEimsClient(integrationConfig, getSigningMaterial);
+    // FR-AUTH-1: persist the authentication event (last successful
+    // auth timestamp) on the company's approved source system.
+    // The tokens themselves remain in memory only — never at rest.
+    const onAuthenticated = () => {
+      this.prisma.eimsSourceSystem
+        .updateMany({
+          where: { companyId, status: 'APPROVED' },
+          data: { lastAuthAt: new Date() },
+        })
+        .catch((err) =>
+          this.logger.warn(`Failed to persist EIMS lastAuthAt: ${String(err)}`),
+        );
+    };
+
+    return new MorEimsClient(integrationConfig, getSigningMaterial, onAuthenticated);
+  }
+
+  /**
+   * Reads a PEM file referenced by an environment variable. Returns undefined
+   * when the variable is unset so the client can distinguish "not configured"
+   * from "configured with a broken file"; a configured-but-unreadable path is
+   * logged and treated as missing rather than crashing the whole service.
+   */
+  private readPemEnv(key: string): string | undefined {
+    const filePath = this.config?.get<string>(key);
+    if (!filePath) return undefined;
+    try {
+      return readFileSync(filePath, 'utf8');
+    } catch (err) {
+      this.logger.error(`Unable to read ${key} at "${filePath}": ${(err as Error).message}`);
+      return undefined;
+    }
+  }
+
+  /** Resolves the mTLS client material from EIMS_TLS_*_PATH, if configured. */
+  private resolveTlsMaterial(): EimsTlsMaterial | undefined {
+    const certPem = this.readPemEnv('EIMS_TLS_CERT_PATH');
+    const keyPem = this.readPemEnv('EIMS_TLS_KEY_PATH');
+    if (!certPem || !keyPem) return undefined;
+    return { certPem, keyPem, caPem: this.readPemEnv('EIMS_TLS_CA_PATH') };
   }
 
   /**
@@ -337,7 +411,7 @@ export class EimsService {
 
   async registerInvoice(companyId: string, dto: RegisterInvoiceDto) {
     const morRequest = this.toMorRequest(companyId, dto);
-    let res;
+    let res: EimsRegistrationResponse;
     try {
       res = await this.getClient(companyId).registerInvoice(morRequest);
     } catch (err) {
@@ -414,12 +488,15 @@ export class EimsService {
    */
   private validateInvoiceForMor(companyId: string, invoice: {
     invoiceNumber: string;
-    company?: { tin?: string | null; name?: string | null } | null;
-    customer?: { name?: string | null; tin?: string | null } | null;
+    customerId?: string | null;
+    customer?: { name?: string | null; tin?: string | null; phone?: string | null; email?: string | null } | null;
     customerName?: string | null;
+    customerPhone?: string | null;
+    customerEmail?: string | null;
     invoiceItem?: unknown[];
     currencyCode?: string | null;
     status?: string | null;
+    company?: { tin?: string | null; name?: string | null } | null;
   }): void {
     const errors: string[] = [];
 
@@ -450,6 +527,19 @@ export class EimsService {
       errors.push('Draft invoices cannot be submitted to the MoR. Finalize the invoice first.');
     }
 
+    // FR-REG-7: a walk-in customer (no customer record linked to
+    // the invoice) must be reachable — MoR requires a verifiable
+    // buyer contact on unregistered (B2C) buyers.
+    if (!invoice.customerId) {
+      const phone = invoice.customer?.phone ?? invoice.customerPhone;
+      const email = invoice.customer?.email ?? invoice.customerEmail;
+      if (!phone && !email) {
+        errors.push(
+          'Walk-in customers must have a phone number or email address on file before registration with the MoR.',
+        );
+      }
+    }
+
     if (errors.length > 0) {
       throw new BadRequestException({
         message: `Invoice ${invoice.invoiceNumber} is not ready for MoR submission`,
@@ -463,7 +553,9 @@ export class EimsService {
    *
    * This gives the audit trail / activity-log view the same visibility into
    * MoR filings that it has for payments, edits, etc. — every submit, cancel,
-   * verify, and filing is recorded as a discrete action.
+   * verify, and filing is recorded as a discrete action. FR-AUD-1: the entry
+   * captures the acting user, the affected document, a description, the
+   * client IP address and a timestamp (createdAt default).
    */
   private async recordEimsActivity(
     tx: Prisma.TransactionClient,
@@ -472,14 +564,19 @@ export class EimsService {
     action: string,
     detail: string,
     performedBy?: string | null,
+    ipAddress?: string | null,
   ): Promise<void> {
-    await tx.invoiceActivity.create({
+    await tx.eimsAuditLog.create({
       data: {
-        invoiceId,
         companyId,
         action,
-        detail: detail.slice(0, 500),
-        performedBy: performedBy ?? 'system',
+        model: 'Invoice',
+        resId: invoiceId,
+        resName: null,
+        userId: performedBy ?? 'system',
+        description: detail.slice(0, 500),
+        ipAddress: ipAddress ?? null,
+        createdAt: new Date(),
       },
     });
   }
@@ -513,6 +610,7 @@ export class EimsService {
     invoiceId: string,
     opts?: RegisterInvoiceInputDto,
     performedBy?: string | null,
+    ipAddress?: string | null,
   ) {
     const invoice = await this.prisma.invoice.findFirst({
       where: { id: invoiceId, companyId },
@@ -520,6 +618,20 @@ export class EimsService {
     });
     if (!invoice) {
       throw new NotFoundException(`Invoice ${invoiceId} not found for company ${companyId}`);
+    }
+
+    // FR-REG-4 / NFR-6: an invoice that already carries an IRN is
+    // already fiscalized — re-registering would create a duplicate
+    // MoR registration, so this is a no-op returning the existing
+    // registration.
+    const existingRegistration = await this.prisma.eimsRegistration.findFirst({
+      where: { companyId, invoiceId },
+    });
+    if (existingRegistration?.irn && existingRegistration.status === 'REGISTERED') {
+      this.logger.log(
+        `Invoice ${invoiceId} already registered with MoR (IRN ${existingRegistration.irn}); skipping duplicate registration.`,
+      );
+      return { success: true, data: existingRegistration, mor: null, alreadyRegistered: true };
     }
 
     this.validateInvoiceForMor(companyId, invoice);
@@ -535,7 +647,7 @@ export class EimsService {
       defaults,
     );
 
-    let res;
+    let res: EimsRegistrationResponse;
     try {
       res = await this.getClient(companyId).registerInvoice(morRequest);
     } catch (err) {
@@ -581,6 +693,8 @@ export class EimsService {
           eimsStatus: status,
           eimsSignedQr: res.body.signedQR,
           eimsRegisteredAt: new Date(),
+          eimsDocumentNumber: res.body.documentNumber,
+          eimsPaymentMode: morRequest.PaymentDetails?.Mode ?? null,
         },
       });
 
@@ -592,12 +706,69 @@ export class EimsService {
         'EIMS_REGISTER',
         `Invoice filed to MoR EIMS (status=${status}, irn=${res.body.irn ?? 'n/a'}, mode=${sandbox ? 'sandbox' : 'live'})`,
         performedBy,
+        ipAddress,
       );
 
       return reg;
     });
 
+    // FR-NOT-1/2: notify the customer of the fiscal event.
+    // Fire-and-forget — never blocks or rolls back the filing (NFR-7).
+    this.dispatchNotification(companyId, {
+      eventType: 'INVOICE_REGISTERED',
+      documentId: saved.id,
+      documentType: 'REGISTRATION',
+      customerPhone: invoice.customer?.phone ?? invoice.customerPhone,
+      customerEmail: invoice.customer?.email ?? invoice.customerEmail,
+      customerName: invoice.customer?.name ?? invoice.customerName,
+      documentNumber: invoice.invoiceNumber,
+      irn: res.body.irn,
+      qrCodeBase64: res.body.signedQR,
+      performedBy,
+    });
+
     return { success: true, data: saved, mor: res.body };
+  }
+
+  /**
+   * Fire-and-forget customer notification dispatch (FR-NOT-1..4).
+   * A notification-channel failure is logged but never propagates
+   * into the fiscal transaction (NFR-7).
+   */
+  private dispatchNotification(
+    companyId: string,
+    ctx: {
+      eventType: 'INVOICE_REGISTERED' | 'INVOICE_CANCELLED' | 'SALES_RECEIPT_ISSUED' | 'WITHHOLDING_RECEIPT_ISSUED';
+      documentId: string;
+      documentType: 'REGISTRATION' | 'RECEIPT_SALES' | 'RECEIPT_WITHHOLDING';
+      customerPhone?: string | null;
+      customerEmail?: string | null;
+      customerName?: string | null;
+      documentNumber?: string;
+      irn?: string | null;
+      rrn?: string | null;
+      qrCodeBase64?: string | null;
+      performedBy?: string | null;
+    },
+  ): void {
+    this.notifications
+      .notifyFiscalEvent({
+        companyId,
+        eventType: ctx.eventType,
+        documentId: ctx.documentId,
+        documentType: ctx.documentType,
+        customerPhone: ctx.customerPhone ?? undefined,
+        customerEmail: ctx.customerEmail ?? undefined,
+        customerName: ctx.customerName ?? undefined,
+        documentNumber: ctx.documentNumber,
+        irn: ctx.irn ?? undefined,
+        rrn: ctx.rrn ?? undefined,
+        qrCodeBase64: ctx.qrCodeBase64 ?? undefined,
+        performedBy: ctx.performedBy ?? undefined,
+      })
+      .catch((err) =>
+        this.logger.error(`EIMS notification dispatch failed: ${String(err)}`),
+      );
   }
 
   private async persistFailure(
@@ -719,8 +890,20 @@ export class EimsService {
    *   3. Persist cancellation on the `EimsRegistration` row and reflect
    *      `eimsStatus = CANCELLED` back onto the OVDS `Invoice`.
    *   4. Record an `EIMS_CANCEL` activity for the audit trail.
+   *   5. Notify the customer of the cancellation (non-blocking).
    */
-  async cancelInvoice(companyId: string, invoiceId: string, dto: CancelInvoiceDto, performedBy?: string | null) {
+  async cancelInvoice(
+    companyId: string,
+    invoiceId: string,
+    dto: CancelInvoiceDto,
+    performedBy?: string | null,
+    ipAddress?: string | null,
+  ) {
+    const invoice = await this.prisma.invoice.findFirst({
+      where: { id: invoiceId, companyId },
+      select: { invoiceNumber: true, customer: true, customerPhone: true, customerEmail: true, customerName: true },
+    });
+
     const morResponse = await this.prisma.$transaction(async (tx) => {
       const reg = await tx.eimsRegistration.findFirst({
         where: { companyId, invoiceId },
@@ -754,11 +937,25 @@ export class EimsService {
         'EIMS_CANCEL',
         `Invoice cancelled with MoR EIMS (reason=${dto.reasonCode}, irn=${reg.irn})`,
         performedBy,
+        ipAddress,
       );
-      return res.body;
+      return { res: res.body, irn: reg.irn };
     });
 
-    return { success: true, data: { irn: '', ...morResponse } };
+    // FR-NOT-1/2: notify the customer of the cancellation.
+    this.dispatchNotification(companyId, {
+      eventType: 'INVOICE_CANCELLED',
+      documentId: invoiceId,
+      documentType: 'REGISTRATION',
+      customerPhone: invoice?.customer?.phone ?? invoice?.customerPhone,
+      customerEmail: invoice?.customer?.email ?? invoice?.customerEmail,
+      customerName: invoice?.customer?.name ?? invoice?.customerName,
+      documentNumber: invoice?.invoiceNumber,
+      irn: morResponse.irn,
+      performedBy,
+    });
+
+    return { success: true, data: { irn: '', ...morResponse.res } };
   }
 
   async verifyInvoice(companyId: string, dto: VerifyInvoiceDto) {
@@ -887,8 +1084,10 @@ export class EimsService {
       ReceiptNumber: dto.receiptNumber,
       ReceiptType: 'Sales Receipts',
       Reason: dto.reason ?? 'Payment received',
-      ReceiptDate: new Date().toISOString(),
-      ReceiptCounter: dto.receiptNumber,
+      // NFR-8: timestamps submitted to the MoR are rendered in
+      // the Africa/Addis_Ababa timezone regardless of server TZ.
+      ReceiptDate: toMorTimestamp(new Date()),
+      ReceiptCounter: '0', // resolved inside the transaction (FR-RCT-3)
       SourceSystemType: cfg.get<string>('EIMS_DEFAULT_SYSTEM_TYPE') || 'ERP',
       SourceSystemNumber: '', // resolved inside transaction
       ReceiptCurrency: cfg.get<string>('DEFAULT_CURRENCY') || 'ETB',
@@ -910,7 +1109,7 @@ export class EimsService {
       },
     };
 
-    const saved = await this.prisma.$transaction(async (tx) => {
+    const { saved, invoice } = await this.prisma.$transaction(async (tx) => {
       const reg = await tx.eimsRegistration.findFirst({
         where: { companyId, invoiceId: dto.invoiceId },
       });
@@ -919,8 +1118,20 @@ export class EimsService {
         : null;
       request.SourceSystemNumber = source?.systemNumber ?? '';
       request.Invoices[0].InvoiceIRN = reg?.irn ?? '';
+
+      // FR-RCT-3: consume and increment the branch's fiscal
+      // receipt counter; the incremented value is what MoR sees.
+      const nextCounter = (source?.receiptCounter ?? 0) + 1;
+      request.ReceiptCounter = String(nextCounter);
+      if (source) {
+        await tx.eimsSourceSystem.update({
+          where: { id: source.id },
+          data: { receiptCounter: nextCounter },
+        });
+      }
+
       const res = await this.getClient(companyId).registerSalesReceipt(request);
-      return tx.eimsReceipt.create({
+      const receipt = await tx.eimsReceipt.create({
         data: {
           companyId,
           invoiceId: dto.invoiceId,
@@ -935,6 +1146,45 @@ export class EimsService {
           registeredAt: new Date(),
         },
       });
+      await tx.invoice.updateMany({
+        where: { id: dto.invoiceId, companyId },
+        data: {
+          eimsSalesReceiptRrn: res.body?.rrn ?? null,
+          eimsSalesReceiptQr: res.body?.qr ?? res.body?.signedQR ?? null,
+        },
+      });
+      await this.recordEimsActivity(
+        tx,
+        companyId,
+        dto.invoiceId,
+        'EIMS_RECEIPT_SALES',
+        `Sales receipt ${dto.receiptNumber} registered with MoR (RRN=${res.body?.rrn ?? 'n/a'})`,
+      );
+      const invoice = await tx.invoice.findFirst({
+        where: { id: dto.invoiceId, companyId },
+        select: {
+          invoiceNumber: true,
+          customer: true,
+          customerPhone: true,
+          customerEmail: true,
+          customerName: true,
+        },
+      });
+      return { saved: receipt, invoice };
+    });
+
+    // FR-NOT-1/2: notify the customer of the issued receipt.
+    this.dispatchNotification(companyId, {
+      eventType: 'SALES_RECEIPT_ISSUED',
+      documentId: saved.id,
+      documentType: 'RECEIPT_SALES',
+      customerPhone: invoice?.customer?.phone ?? invoice?.customerPhone,
+      customerEmail: invoice?.customer?.email ?? invoice?.customerEmail,
+      customerName: invoice?.customer?.name ?? invoice?.customerName,
+      documentNumber: dto.receiptNumber,
+      rrn: saved.receiptIrn,
+      qrCodeBase64: null,
+      performedBy: null,
     });
 
     // Re-fetch MoR response for the return payload
@@ -947,7 +1197,7 @@ export class EimsService {
     const request: EimsWithholdingReceiptRequest = {
       ReceiptNumber: dto.receiptNumber,
       Reason: dto.reason ?? 'Withholding remitted',
-      ReceiptCounter: dto.receiptNumber,
+      ReceiptCounter: '0', // resolved inside the transaction (FR-RCT-3)
       SourceSystemType: cfg.get<string>('EIMS_DEFAULT_SYSTEM_TYPE') || 'ERP',
       SourceSystemNumber: '', // resolved inside transaction
       InvoiceDetail: { InvoiceIRN: '', Currency: cfg.get<string>('DEFAULT_CURRENCY') || 'ETB' },
@@ -958,7 +1208,7 @@ export class EimsService {
       },
     };
 
-    const saved = await this.prisma.$transaction(async (tx) => {
+    const { saved, invoice } = await this.prisma.$transaction(async (tx) => {
       const reg = await tx.eimsRegistration.findFirst({
         where: { companyId, invoiceId: dto.invoiceId },
       });
@@ -967,8 +1217,20 @@ export class EimsService {
         : null;
       request.SourceSystemNumber = source?.systemNumber ?? '';
       request.InvoiceDetail.InvoiceIRN = reg?.irn ?? '';
+
+      // FR-RCT-3: consume and increment the branch's fiscal
+      // receipt counter; the incremented value is what MoR sees.
+      const nextCounter = (source?.receiptCounter ?? 0) + 1;
+      request.ReceiptCounter = String(nextCounter);
+      if (source) {
+        await tx.eimsSourceSystem.update({
+          where: { id: source.id },
+          data: { receiptCounter: nextCounter },
+        });
+      }
+
       const res = await this.getClient(companyId).registerWithholdingReceipt(request);
-      return tx.eimsReceipt.create({
+      const receipt = await tx.eimsReceipt.create({
         data: {
           companyId,
           invoiceId: dto.invoiceId,
@@ -983,13 +1245,69 @@ export class EimsService {
           registeredAt: new Date(),
         },
       });
+      await tx.invoice.updateMany({
+        where: { id: dto.invoiceId, companyId },
+        data: {
+          eimsWithholdingReceiptRrn: res.body?.rrn ?? null,
+          eimsWhReceiptQr: res.body?.qr ?? res.body?.signedQR ?? null,
+        },
+      });
+      await this.recordEimsActivity(
+        tx,
+        companyId,
+        dto.invoiceId,
+        'EIMS_RECEIPT_WITHHOLDING',
+        `Withholding receipt ${dto.receiptNumber} registered with MoR (RRN=${res.body?.rrn ?? 'n/a'})`,
+      );
+      const invoice = await tx.invoice.findFirst({
+        where: { id: dto.invoiceId, companyId },
+        select: {
+          invoiceNumber: true,
+          customer: true,
+          customerPhone: true,
+          customerEmail: true,
+          customerName: true,
+        },
+      });
+      return { saved: receipt, invoice };
+    });
+
+    // FR-NOT-1/2: notify the customer of the issued withholding receipt.
+    this.dispatchNotification(companyId, {
+      eventType: 'WITHHOLDING_RECEIPT_ISSUED',
+      documentId: saved.id,
+      documentType: 'RECEIPT_WITHHOLDING',
+      customerPhone: invoice?.customer?.phone ?? invoice?.customerPhone,
+      customerEmail: invoice?.customer?.email ?? invoice?.customerEmail,
+      customerName: invoice?.customer?.name ?? invoice?.customerName,
+      documentNumber: dto.receiptNumber,
+      rrn: saved.receiptIrn,
+      qrCodeBase64: null,
+      performedBy: null,
     });
 
     const responsePayload = saved.responsePayload ? JSON.parse(saved.responsePayload) : {};
     return { success: true, data: saved, mor: responsePayload };
   }
 
+  /**
+   * Process the MoR's asynchronous bulk-registration callback
+   * (FR-BULK-2/3/4).
+   *
+   * For every per-document result the MoR reports:
+   *   - success → upsert the `EimsRegistration` with the IRN /
+   *     signed QR / status, reflect the IRN on the OVDS `Invoice`
+   *     and auto-post the invoice if it was still in draft;
+   *   - validation error → persist a FAILED registration carrying
+   *     the MoR error message.
+   * The batch itself is closed with success/failure counts and an
+   * overall state of COMPLETED, PARTIAL or FAILED.
+   */
   async handleBulkCallback(conversationId: string, status: string, results?: unknown[]) {
+    const resultsList = Array.isArray(results) ? (results as BulkCallbackItem[]) : [];
+    let successCount = 0;
+    let failureCount = 0;
+
     await this.prisma.$transaction(async (tx) => {
       const job = await tx.eimsBulkJob.findFirst({
         where: { conversationId },
@@ -997,16 +1315,203 @@ export class EimsService {
       if (!job) {
         throw new NotFoundException(`Bulk job ${conversationId} not found`);
       }
-      const mappedStatus = status === 'COMPLETED' ? 'COMPLETED' : status === 'FAILED' ? 'FAILED' : 'PROCESSING';
+
+      const companyId = job.companyId ?? '';
+      const invoiceIds: string[] = job.invoiceIds
+        ? JSON.parse(job.invoiceIds)
+        : [];
+
+      for (let i = 0; i < resultsList.length; i++) {
+        const item = resultsList[i];
+        const itemStatus = String(item.status ?? '').toUpperCase();
+        const succeeded =
+          itemStatus === 'REGISTERED' ||
+          itemStatus === 'ACTIVE' ||
+          (!!item.irn && !item.errorMessage && !String(item.message ?? '').includes('ERROR'));
+
+        // Correlate the result back to the OVDS invoice:
+        // explicit invoiceId → documentNumber match → positional.
+        let invoiceId = item.invoiceId;
+        if (!invoiceId && item.documentNumber) {
+          const inv = await tx.invoice.findFirst({
+            where: { companyId, invoiceNumber: item.documentNumber },
+            select: { id: true },
+          });
+          invoiceId = inv?.id;
+        }
+        if (!invoiceId && invoiceIds[i]) {
+          invoiceId = invoiceIds[i];
+        }
+        if (!invoiceId) continue;
+
+        if (succeeded) {
+          successCount++;
+          const regData = {
+            companyId,
+            invoiceId,
+            irn: item.irn ?? null,
+            documentNumber: item.documentNumber ?? null,
+            status: 'REGISTERED',
+            signedQr: item.signedQR ?? null,
+            signedInvoice: item.signedInvoice ?? null,
+            invoiceSignature: item.invoiceSignature ?? null,
+            ackDate: item.ackDate ? new Date(item.ackDate) : null,
+            responsePayload: JSON.stringify(item),
+            registeredAt: new Date(),
+          };
+          const existing = await tx.eimsRegistration.findFirst({
+            where: { companyId, invoiceId },
+          });
+          const reg = existing
+            ? await tx.eimsRegistration.update({
+                where: { id: existing.id },
+                data: regData,
+              })
+            : await tx.eimsRegistration.create({ data: regData });
+
+          // Reflect the IRN on the invoice; a draft invoice is
+          // posted automatically once fiscalized (FR-BULK-3).
+          const invoice = await tx.invoice.findFirst({
+            where: { id: invoiceId, companyId },
+            select: { status: true },
+          });
+          await tx.invoice.updateMany({
+            where: { id: invoiceId, companyId },
+            data: {
+              eimsIrn: item.irn ?? null,
+              eimsStatus: 'REGISTERED',
+              eimsSignedQr: item.signedQR ?? null,
+              eimsRegisteredAt: new Date(),
+              ...(invoice?.status === 'DRAFT' ? { status: 'PENDING' } : {}),
+            },
+          });
+
+          await this.recordEimsActivity(
+            tx,
+            companyId,
+            invoiceId,
+            'EIMS_BULK_REGISTER',
+            `Bulk-registered by MoR callback (conversation=${conversationId}, irn=${item.irn ?? 'n/a'})`,
+            'system:callback',
+          );
+          void reg;
+        } else {
+          failureCount++;
+          const message =
+            item.errorMessage ?? item.message ?? 'MoR bulk registration failed';
+          const existing = await tx.eimsRegistration.findFirst({
+            where: { companyId, invoiceId },
+          });
+          if (existing) {
+            await tx.eimsRegistration.update({
+              where: { id: existing.id },
+              data: {
+                status: 'FAILED',
+                errorMessage: String(message).slice(0, 1000),
+                responsePayload: JSON.stringify(item),
+                attemptCount: { increment: 1 },
+              },
+            });
+          } else {
+            await tx.eimsRegistration.create({
+              data: {
+                companyId,
+                invoiceId,
+                status: 'FAILED',
+                errorMessage: String(message).slice(0, 1000),
+                responsePayload: JSON.stringify(item),
+                attemptCount: 1,
+              },
+            });
+          }
+          await this.recordEimsActivity(
+            tx,
+            companyId,
+            invoiceId,
+            'EIMS_BULK_REGISTER_FAILED',
+            `Bulk registration failed (conversation=${conversationId}): ${String(message).slice(0, 300)}`,
+            'system:callback',
+          );
+        }
+      }
+
+      // FR-BULK-4: overall batch state — COMPLETED, PARTIAL or FAILED.
+      const overall =
+        status === 'FAILED'
+          ? 'FAILED'
+          : status === 'COMPLETED'
+            ? failureCount > 0
+              ? 'PARTIAL'
+              : 'COMPLETED'
+            : 'PROCESSING';
       await tx.eimsBulkJob.update({
         where: { id: job.id },
         data: {
-          status: mappedStatus,
-          responsePayload: results ? JSON.stringify(results) : null,
+          status: overall,
+          successCount,
+          failureCount,
+          responsePayload: resultsList.length ? JSON.stringify(resultsList) : null,
+          completedAt: overall === 'PROCESSING' ? null : new Date(),
         },
       });
+
+      return { overall, successCount, failureCount };
     });
+
+    return { success: true, data: { conversationId, status, successCount, failureCount } };
+  }
+
+  /**
+   * FR-BULK-5: authenticated status lookup for a batch by its
+   * MoR conversation ID.
+   */
+  async getBulkJobStatus(companyId: string, conversationId: string) {
+    const job = await this.prisma.eimsBulkJob.findFirst({
+      where: { companyId, conversationId },
+    });
+    if (!job) {
+      throw new NotFoundException(`Bulk job ${conversationId} not found for company ${companyId}`);
+    }
+    return { success: true, data: job };
+  }
+
+  /**
+   * FR-ACC-2: delete a bulk-registration record. Only the
+   * Invoicing Manager role (ADMIN in OVDS RBAC) may call this —
+   * enforced at the controller boundary.
+   */
+  async deleteBulkJob(companyId: string, id: string) {
+    const job = await this.prisma.eimsBulkJob.findFirst({
+      where: { id, companyId },
+    });
+    if (!job) {
+      throw new NotFoundException(`Bulk job ${id} not found for company ${companyId}`);
+    }
+    await this.prisma.eimsBulkJob.delete({ where: { id } });
     return { success: true };
+  }
+
+  /**
+   * FR-AUD-1 / FR-ACC-3: read-only audit log of every fiscal
+   * action (registration, failure, cancellation, receipt), each
+   * entry carrying the acting user, document, description,
+   * client IP and timestamp.
+   */
+  async listAuditLog(
+    companyId: string,
+    opts?: { model?: string; action?: string; resId?: string; take?: number },
+  ) {
+    const rows = await this.prisma.eimsAuditLog.findMany({
+      where: {
+        companyId,
+        ...(opts?.action ? { action: opts.action } : {}),
+        ...(opts?.model ? { model: opts.model } : {}),
+        ...(opts?.resId ? { resId: opts.resId } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(opts?.take ?? 200, 1000),
+    });
+    return { success: true, data: rows };
   }
 
   // ── Read models for dashboard / registrations ─────────────────────────────────
@@ -1135,7 +1640,7 @@ export class EimsService {
     }
 
     // Merge static checklist with live execution evidence.
-    const testExecutions = MOR_BSP_CHECKLIST.map((tc) => {
+    const testExecutions = MOR_BSP_CHECKLIST.map((tc: any) => {
       const manualResults = resultsByCase.get(tc.id) ?? [];
       const passed = manualResults.some((r) => r.result === 'PASS');
       const executionCount = manualResults.length;
@@ -1175,9 +1680,9 @@ export class EimsService {
     });
 
     const totalTests = testExecutions.length;
-    const passedCount = testExecutions.filter((t) => t.passed).length;
+    const passedCount = testExecutions.filter((t: any) => t.passed).length;
     // Automated tests with live evidence (registrations/receipts) also count as passing.
-    const livePassCount = testExecutions.filter((t) => !t.passed && t.automated && t.evidence.some((e) => e.irn || e.receiptIrn)).length;
+    const livePassCount = testExecutions.filter((t: any) => !t.passed && t.automated && t.evidence.some((e: any) => e.irn || e.receiptIrn)).length;
     const effectivePassed = passedCount + livePassCount;
     const pending = totalTests - effectivePassed;
 
@@ -1354,50 +1859,7 @@ export class EimsService {
     return { periodStart, periodEnd };
   }
 
-  /**
-   * Aggregate the MoR-registered invoices that belong in a summary report.
-   *
-   * Only invoices the MoR has already acknowledged (REGISTERED + IRN present)
-   * are reportable, and cancelled/void/draft documents must never inflate the
-   * filing.
-   */
-  private async compileInvoiceSummary(companyId: string, periodStart: Date, periodEnd: Date) {
-    const rows = await this.prisma.invoice.findMany({
-      where: {
-        companyId,
-        date: { gte: periodStart, lte: periodEnd },
-        eimsStatus: 'REGISTERED',
-        eimsIrn: { not: null },
-        status: { notIn: ['CANCELLED', 'VOID', 'DRAFT'] },
-      },
-      select: {
-        id: true,
-        invoiceNumber: true,
-        eimsIrn: true,
-        subtotal: true,
-        vatAmount: true,
-        totalAmount: true,
-        date: true,
-      },
-      orderBy: { date: 'asc' },
-    });
-
-    // Sum with Decimal arithmetic, never floats: these figures are filed as the
-    // company's declared tax position.
-    const zero = new Prisma.Decimal(0);
-    const totals = rows.reduce(
-      (acc, r) => ({
-        invoiceValue: acc.invoiceValue.plus(r.subtotal),
-        taxValue: acc.taxValue.plus(r.vatAmount),
-        valueWithTax: acc.valueWithTax.plus(r.totalAmount),
-      }),
-      { invoiceValue: zero, taxValue: zero, valueWithTax: zero },
-    );
-
-    return { rows, totals };
-  }
-
-  /**
+/**
    * When the caller supplies its own totals, treat them strictly as a checksum
    * against the server-side aggregation. A mismatch means the client's view of
    * the ledger has drifted, so the filing is refused rather than silently
@@ -1443,77 +1905,58 @@ export class EimsService {
    * Compile and file an invoice summary report with the MoR.
    *
    * Both the totals and the per-invoice list are aggregated server-side from the
-   * OVDS ledger, and the seller identity is read from the tenant's own record
-   * plus its approved source system. Nothing that determines the declared tax
-   * position is taken from the request body, so a tampered or stale client
-   * cannot under-report VAT or file under another taxpayer's TIN.
+   * OVDS ledger via the data mapping registry, and the seller identity is read from
+   * the tenant's own record plus its approved source system. Nothing that determines
+   * the declared tax position is taken from the request body, so a tampered or
+   * stale client cannot under-report VAT or file under another taxpayer's TIN.
    */
   async submitInvoiceSummaryReport(companyId: string, dto: SubmitInvoiceSummaryReportDto) {
     const { periodStart, periodEnd } = this.resolveReportPeriod(dto.periodStart, dto.periodEnd);
 
-    const { defaults } = await this.buildMappingDefaults(companyId);
-    const company = await this.prisma.company.findFirst({
+    // Build the complete MoR payload using the data mapping registry
+    const morRequest = await this.registry.buildSummaryReportPayload(
+      companyId,
+      periodStart,
+      periodEnd,
+      dto.reportType,
+    );
+
+    // Validate the checksum if client provided totals
+    const _company = await this.prisma.company.findFirst({
       where: { id: companyId },
       select: { name: true, tin: true },
     });
 
-    const sellerTin = (company?.tin ?? defaults.sellerTin ?? '').replace(/\D/g, '');
-    const sellerLegalName = company?.name || defaults.sellerLegalName || '';
+    // Get the summary from the registry for validation
+    const summary = await this.registry.compileSummaryReport(companyId, periodStart, periodEnd, dto.reportType);
 
-    if (!sellerTin) {
-      throw new BadRequestException(
-        `Company ${companyId} has no TIN on record. Set the company TIN before filing a summary report.`,
-      );
-    }
-
-    const { rows, totals } = await this.compileInvoiceSummary(companyId, periodStart, periodEnd);
-
-    this.assertSummaryChecksum(dto, rows.length, totals);
+    this.assertSummaryChecksum(dto, summary.invoiceCount, {
+      invoiceValue: new Prisma.Decimal(summary.totalInvoiceValue),
+      taxValue: new Prisma.Decimal(summary.totalTaxValue),
+      valueWithTax: new Prisma.Decimal(summary.totalValueWithTax),
+    });
 
     this.logger.log(
       `Compiled invoice summary for company ${companyId}: ${dto.reportType} ` +
         `${periodStart.toISOString()} → ${periodEnd.toISOString()} — ` +
-        `${rows.length} invoice(s), tax ${totals.taxValue.toFixed(2)}`,
+        `${summary.invoiceCount} invoice(s), tax ${summary.totalTaxValue.toFixed(2)}`,
     );
-
-    const morRequest = {
-      ReportType: dto.reportType,
-      PeriodStart: periodStart.toISOString(),
-      PeriodEnd: periodEnd.toISOString(),
-      SellerDetails: {
-        Tin: sellerTin,
-        LegalName: sellerLegalName,
-      },
-      Summary: {
-        TotalInvoiceCount: rows.length,
-        TotalInvoiceValue: totals.invoiceValue.toNumber(),
-        TotalTaxValue: totals.taxValue.toNumber(),
-        TotalValueWithTax: totals.valueWithTax.toNumber(),
-      },
-      Invoices: rows.map((inv) => ({
-        Irn: inv.eimsIrn as string,
-        DocumentNumber: inv.invoiceNumber,
-        InvoiceValue: inv.subtotal.toNumber(),
-        TaxValue: inv.vatAmount.toNumber(),
-        InvoiceDate: inv.date.toISOString(),
-      })),
-    };
 
     const summaryContext = {
       reportType: dto.reportType,
       periodStart,
       periodEnd,
-      sellerTin,
-      sellerLegalName,
-      totalInvoiceCount: rows.length,
-      totalInvoiceValue: totals.invoiceValue,
-      totalTaxValue: totals.taxValue,
-      totalValueWithTax: totals.valueWithTax,
+      sellerTin: morRequest.SellerDetails.Tin,
+      sellerLegalName: morRequest.SellerDetails.LegalName,
+      totalInvoiceCount: summary.invoiceCount,
+      totalInvoiceValue: new Prisma.Decimal(summary.totalInvoiceValue),
+      totalTaxValue: new Prisma.Decimal(summary.totalTaxValue),
+      totalValueWithTax: new Prisma.Decimal(summary.totalValueWithTax),
     };
 
-    let res;
+    let res: Awaited<ReturnType<MorEimsClient['submitInvoiceSummaryReport']>>;
     try {
-      res = await this.getClient(companyId).submitInvoiceSummaryReport(morRequest);
+      res = await this.getClient(companyId).submitInvoiceSummaryReport(morRequest as unknown as Record<string, unknown>);
     } catch (err) {
       await this.persistSummaryFailure(companyId, summaryContext, morRequest, err);
       throw err;
@@ -1526,12 +1969,12 @@ export class EimsService {
         reportType: summaryContext.reportType,
         periodStart,
         periodEnd,
-        sellerTin,
-        sellerLegalName,
-        totalInvoiceCount: rows.length,
-        totalInvoiceValue: totals.invoiceValue,
-        totalTaxValue: totals.taxValue,
-        totalValueWithTax: totals.valueWithTax,
+        sellerTin: summaryContext.sellerTin,
+        sellerLegalName: summaryContext.sellerLegalName,
+        totalInvoiceCount: summary.invoiceCount,
+        totalInvoiceValue: summaryContext.totalInvoiceValue,
+        totalTaxValue: summaryContext.totalTaxValue,
+        totalValueWithTax: summaryContext.totalValueWithTax,
         requestPayload: JSON.stringify(morRequest),
         responsePayload: JSON.stringify(res.body),
         reportReference: res.body.reportReference,
@@ -1615,7 +2058,6 @@ export class EimsService {
     description?: string;
     conductedBy?: string;
   }) {
-    const { INSA_COMPLIANCE_CHECKLIST } = require('@ovds/shared');
     const row = await this.prisma.cyberAudit.create({
       data: {
         companyId,
@@ -1691,7 +2133,6 @@ export class EimsService {
   }
 
   async getCyberAuditChecklist() {
-    const { INSA_COMPLIANCE_CHECKLIST, getInsaComplianceSummary } = require('@ovds/shared');
     return {
       success: true,
       data: {

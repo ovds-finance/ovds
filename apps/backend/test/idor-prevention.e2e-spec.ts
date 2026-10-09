@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
@@ -16,7 +17,7 @@ describe('IDOR Prevention (Integration)', () => {
   let userBToken: string;
 
   beforeAll(async () => {
-    const moduleFixture: Test.TestingModule = await Test.createTestingModule({
+    const moduleFixture: any = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
@@ -63,8 +64,7 @@ describe('IDOR Prevention (Integration)', () => {
     });
 
     // Generate JWT tokens for each user
-    const jwt = require('@nestjs/jwt').JwtService;
-    const jwtService = new jwt({ secret: process.env.JWT_SECRET || 'test-secret' });
+    const jwtService = new JwtService({ secret: process.env.JWT_SECRET || 'test-secret' });
     userAToken = jwtService.sign({ sub: userA.id, username: userA.username, role: userA.role, companyId: companyA });
     userBToken = jwtService.sign({ sub: userB.id, username: userB.username, role: userB.role, companyId: companyB });
 

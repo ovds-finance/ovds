@@ -1,8 +1,8 @@
 import { Controller, Get, HttpCode, HttpStatus, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
-import { ModuleBootstrap } from '@ovds/core';
-import { EventBus } from '@ovds/core';
+import { ModuleBootstrap , EventBus } from '@ovds/core';
+
 
 import { AppService } from './app.service';
 import { Roles } from './auth/decorators/roles.decorator';

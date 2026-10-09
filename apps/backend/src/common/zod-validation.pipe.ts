@@ -5,7 +5,7 @@ import { ZodSchema } from 'zod';
 export class ZodValidationPipe implements PipeTransform {
   constructor(@Optional() private readonly schema?: ZodSchema) {}
 
-  transform(value: unknown, metadata: ArgumentMetadata) {
+  transform(value: unknown, _metadata: ArgumentMetadata) {
     if (!this.schema) return value;
     const parsed = this.schema.safeParse(value);
     if (!parsed.success) {

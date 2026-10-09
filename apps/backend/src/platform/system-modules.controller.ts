@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -34,8 +34,7 @@ const MODULE_META: Record<string, {
   crm: { name: 'crm', displayName: 'CRM', version: '1.0.0', description: 'Customer Relationship Management', category: 'sales', icon: 'UserCheck', installType: 'app' },
   employees: { name: 'employees', displayName: 'Employees', version: '1.0.0', description: 'Employee Management', category: 'hr', icon: 'User', installType: 'app' },
   payroll: { name: 'payroll', displayName: 'Payroll', version: '1.0.0', description: 'Payroll Management', category: 'hr', icon: 'DollarSign', installType: 'app' },
-  assets: { name: 'assets', displayName: 'Assets', version: '1.0.0', description: 'Asset Management', category: 'operations', icon: 'Truck', installType: 'app' },
-  'maintaining-technology': { name: 'maintaining-technology', displayName: 'Maintaining Technology', version: '1.0.0', description: 'Maintaining Technology', category: 'operations', icon: 'Settings', installType: 'app' },
+   assets: { name: 'assets', displayName: 'Assets', version: '1.0.0', description: 'Asset Management', category: 'operations', icon: 'Truck', installType: 'app' },
   'security-assessment': { name: 'security-assessment', displayName: 'Security Assessment', version: '1.0.0', description: 'Security Assessment', category: 'security', icon: 'Lock', installType: 'app' },
 };
 

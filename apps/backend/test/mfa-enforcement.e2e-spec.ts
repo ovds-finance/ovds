@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
@@ -11,7 +11,7 @@ describe('MFA/2FA Enforcement (E2E)', () => {
   let testUserId: string;
 
   beforeAll(async () => {
-    const moduleFixture: Test.TestingModule = await Test.createTestingModule({
+    const moduleFixture: any = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 

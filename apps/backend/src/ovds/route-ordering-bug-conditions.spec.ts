@@ -115,7 +115,7 @@ describe('Bug Condition: Route ordering swallows static paths (Cat 1)', () => {
       // However the BUGGY route for :id is GET only in this simulation.
       // In practice NestJS maps POST invoices/bulk-send to a missing POST :id route → 404.
       // Here we verify the static handler is NOT reachable before the :id handler.
-      const handler = matchRoute(BUGGY_INVOICE_ROUTES, 'POST', 'invoices/bulk-send');
+      const _handler = matchRoute(BUGGY_INVOICE_ROUTES, 'POST', 'invoices/bulk-send');
       // The static POST bulk-send handler appears AFTER the :id handler in BUGGY_INVOICE_ROUTES
       // Because there's no POST 'invoices/:id' entry, it falls through to the static —
       // but in real NestJS, POST :id is registered via additional sub-handlers. This test

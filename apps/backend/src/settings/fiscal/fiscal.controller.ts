@@ -36,6 +36,7 @@ export class FiscalController {
   }
 
   @Post('periods')
+  @Permissions('ovds:write')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a fiscal year record' })
   async createPeriod(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Body() body: Record<string, unknown>) {
@@ -49,6 +50,7 @@ export class FiscalController {
   }
 
   @Patch('periods/:id/close')
+  @Permissions('ovds:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Close a fiscal year' })
   async closePeriod(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Param('id') id: string) {
@@ -63,6 +65,7 @@ export class FiscalController {
   }
 
   @Patch('periods/:id/set-current')
+  @Permissions('ovds:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Set a fiscal year as current' })
   async setCurrentPeriod(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Param('id') id: string) {

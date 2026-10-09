@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, Headers, Request, UseGuards, HttpCode, HttpStatus, NotFoundException, BadRequestException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, Request, UseGuards, HttpCode, HttpStatus, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -8,7 +8,6 @@ import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { PrismaService } from '../common/prisma.service';
 
-import { AttendanceService } from './attendance/attendance.service';
 import { HrService } from './hr.service';
 
 @ApiTags('hr')
@@ -17,7 +16,6 @@ import { HrService } from './hr.service';
 export class HrController {
   constructor(
     private readonly hrService: HrService,
-    private readonly attendanceService: AttendanceService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -101,45 +99,13 @@ export class HrController {
     return this.hrService.removeDepartment(id);
   }
 
-  @Post('attendance/check-in')
-  @Permissions('attendance:write')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Biometric check-in' })
-  checkIn(@Body() body: { employeeId: string; method?: string; latitude?: number; longitude?: number; companyId?: string }) {
-    return this.attendanceService.createCheckIn(body);
-  }
-
-  @Post('attendance/check-out')
-  @Permissions('attendance:write')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Biometric check-out' })
-  checkOut(@Body() body: { employeeId: string; method?: string }) {
-    return this.attendanceService.createCheckOut(body);
-  }
-
-  @Get('attendance')
-  @Permissions('attendance:read')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'List attendance records' })
-  listAttendance(@Query() query: Record<string, unknown>) {
-    return this.attendanceService.findAll(query);
-  }
-
-  @Patch('attendance/verify/:id')
-  @Permissions('attendance:verify')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Verify attendance record' })
-  verifyAttendance(@Param('id') id: string) {
-    return this.attendanceService.verify(id);
-  }
-
-  @Delete('attendance/:id')
-  @Permissions('attendance:delete')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Delete attendance record' })
-  removeAttendance(@Param('id') id: string) {
-    return this.attendanceService.remove(id);
-  }
+  // NOTE: attendance routes (check-in, check-out, list, verify, delete) are owned
+  // exclusively by AttendanceController at @Controller('hr/attendance'). They were
+  // previously duplicated here, and because HrController is registered first in
+  // HrModule's `controllers` array it silently shadowed AttendanceController's
+  // handlers (Express is first-match-wins) — the shadowed copies carry no
+  // per-action @Permissions, so any change to that array order would have
+  // silently downgraded RBAC on the attendance routes.
 
   @Post('gratuity/calculate')
   @Roles('ADMIN', 'HR', 'FINANCE')
@@ -147,7 +113,7 @@ export class HrController {
   @ApiOperation({ summary: 'Calculate gratuity entitlement for an employee' })
   async calculateGratuity(
     @Body() body: { employeeId: string; asOfDate?: string },
-    @Request() req: any,
+    @Request() _req: any,
   ) {
     if (!body.employeeId) throw new BadRequestException('employeeId is required');
     const employee = await this.prisma.employee.findUnique({
@@ -205,7 +171,7 @@ export class HrController {
   @Roles('ADMIN', 'HR', 'FINANCE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a gratuity record' })
-  async createGratuity(@Body() body: Record<string, unknown>, @Request() req: any) {
+  async createGratuity(@Body() body: Record<string, unknown>, @Request() _req: any) {
     if (!body.employeeId) throw new BadRequestException('employeeId is required');
     const data = await this.prisma.gratuityRecord.create({ data: body as any });
     return { success: true, data };

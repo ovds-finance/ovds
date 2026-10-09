@@ -14,7 +14,9 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
+import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
 
 import { TradeService } from './trade.service';
 
@@ -31,7 +33,7 @@ import { TradeService } from './trade.service';
  */
 @ApiTags('trade')
 @Controller('trade')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class TradeController {
   constructor(private readonly tradeService: TradeService) {}
 
@@ -61,6 +63,7 @@ export class TradeController {
   }
 
   @Post('shipments')
+  @Roles('ADMIN', 'FINANCE', 'EMPLOYEE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a shipment (auto-generates pipeline steps)' })
   createShipment(@Request() req: any, @Body() body: any) {
@@ -68,6 +71,7 @@ export class TradeController {
   }
 
   @Patch('shipments/:id')
+  @Roles('ADMIN', 'FINANCE', 'EMPLOYEE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update shipment fields' })
   updateShipment(@Param('id') id: string, @Body() body: any) {
@@ -75,6 +79,7 @@ export class TradeController {
   }
 
   @Patch('shipments/:id/status')
+  @Roles('ADMIN', 'FINANCE', 'EMPLOYEE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update shipment status' })
   updateShipmentStatus(
@@ -85,6 +90,7 @@ export class TradeController {
   }
 
   @Delete('shipments/:id')
+  @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a shipment and all related steps/documents' })
   deleteShipment(@Param('id') id: string) {
@@ -105,6 +111,7 @@ export class TradeController {
   // ── Steps ────────────────────────────────────────────────────────────────
 
   @Patch('steps/:stepId')
+  @Roles('ADMIN', 'FINANCE', 'EMPLOYEE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a shipment pipeline step (status, notes, metadata)' })
   updateStep(@Param('stepId') stepId: string, @Body() body: any) {
@@ -114,6 +121,7 @@ export class TradeController {
   // ── Forex Approvals ──────────────────────────────────────────────────────
 
   @Post('shipments/:shipmentId/forex')
+  @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a forex approval record for a shipment' })
   createForex(@Param('shipmentId') shipmentId: string, @Body() body: any) {
@@ -121,6 +129,7 @@ export class TradeController {
   }
 
   @Patch('forex/:forexId/approve')
+  @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Mark a forex approval as APPROVED' })
   approveForex(
@@ -147,6 +156,7 @@ export class TradeController {
   }
 
   @Post('proformas')
+  @Roles('ADMIN', 'FINANCE', 'EMPLOYEE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a proforma invoice' })
   createProforma(@Body() body: any) {
@@ -154,6 +164,7 @@ export class TradeController {
   }
 
   @Patch('proformas/:id')
+  @Roles('ADMIN', 'FINANCE', 'EMPLOYEE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a proforma invoice' })
   updateProforma(@Param('id') id: string, @Body() body: any) {
@@ -161,6 +172,7 @@ export class TradeController {
   }
 
   @Delete('proformas/:id')
+  @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a proforma invoice' })
   deleteProforma(@Param('id') id: string) {
@@ -168,6 +180,7 @@ export class TradeController {
   }
 
   @Post('proformas/:id/duplicate')
+  @Roles('ADMIN', 'FINANCE', 'EMPLOYEE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Duplicate a proforma invoice' })
   duplicateProforma(@Param('id') id: string) {
@@ -191,6 +204,7 @@ export class TradeController {
   }
 
   @Post('licenses')
+  @Roles('ADMIN', 'FINANCE', 'EMPLOYEE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a trade license' })
   createLicense(@Request() req: any, @Body() body: any) {
@@ -198,6 +212,7 @@ export class TradeController {
   }
 
   @Patch('licenses/:id')
+  @Roles('ADMIN', 'FINANCE', 'EMPLOYEE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a trade license' })
   updateLicense(@Param('id') id: string, @Body() body: any) {
@@ -205,6 +220,7 @@ export class TradeController {
   }
 
   @Delete('licenses/:id')
+  @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a trade license' })
   deleteLicense(@Param('id') id: string) {

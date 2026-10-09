@@ -2,7 +2,7 @@
  * PeriodsController — real Prisma CRUD for accounting periods (PeriodClose).
  */
 import {
-  Controller, Get, Post, Body, Patch, Delete, Param,
+  Controller, Get, Post, Body, Delete, Param,
   Headers, Request, UseGuards, HttpCode, HttpStatus,
   NotFoundException, BadRequestException,
 } from '@nestjs/common';
@@ -48,6 +48,7 @@ export class PeriodsController {
   }
 
   @Post()
+  @Permissions('period_close:write')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create an accounting period close record' })
   async createPeriod(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Body() body: Record<string, unknown>) {
@@ -85,6 +86,7 @@ export class PeriodsController {
   }
 
   @Delete(':id')
+  @Permissions('period_close:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete an accounting period record' })
   async deletePeriod(@Headers() h: Record<string, string | undefined>, @Request() req: any, @Param('id') id: string) {

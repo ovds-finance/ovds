@@ -21,8 +21,13 @@ export class AdminMenuItemsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List admin-created menu items' })
   @ApiResponse({ status: 200, description: 'Admin-created menu items' })
-  async getMenuItems(@Query('isActive') isActive?: string) {
-    const where = isActive === 'true' ? { isActive: true } : {};
+  async getMenuItems(
+    @Query('isActive') isActive?: string,
+    @Query('companyId') companyId?: string,
+  ) {
+    const where: Record<string, unknown> = {};
+    if (isActive === 'true') where['isActive'] = true;
+    if (companyId) where['companyId'] = companyId;
     const items = await this.prisma.adminCreatedMenuItem.findMany({
       where,
       orderBy: { order: 'asc' },

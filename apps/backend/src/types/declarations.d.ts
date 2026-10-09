@@ -14,8 +14,8 @@ declare module 'passport-local' {
 declare module 'cookie-parser' {
   import { RequestHandler } from 'express';
 
-  function cookieParser(secret?: string | string[], options?: Record<string, unknown>): RequestHandler;
-  const _default: typeof cookieParser;
+  function _cookieParser(secret?: string | string[], options?: Record<string, unknown>): RequestHandler;
+  const _default: typeof _cookieParser;
   export default _default;
 }
 

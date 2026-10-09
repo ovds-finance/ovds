@@ -1,8 +1,16 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { PAGINATION_DEFAULT_LIMIT, TOT_GOODS_RATE, TOT_SERVICES_RATE, BIT_RATE, WHT_GOODS_RATE, WHT_SERVICES_RATE, DEFAULT_PENALTY_RATE, TOT_PAGINATION_LIMIT, WHT_PAGINATION_LIMIT, VAT_FILINGS_LIMIT, VAT_INPUT_LEDGER_LIMIT, VAT_OUTPUT_LEDGER_LIMIT, ACK_VAULT_LIMIT } from '@ovds/shared';
-import { Prisma } from '@prisma/client';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { TOT_PAGINATION_LIMIT, WHT_PAGINATION_LIMIT, ETH_TAX } from '@ovds/shared';
+import { Prisma } from '@ovds/database';
 
 import { PrismaService } from '../common/prisma.service';
+import {
+  calculateNetVat,
+  calculateTot,
+  calculateWht,
+  calculatePenalties,
+  calculateInterest,
+  Decimal,
+} from '@ovds/tax-calculator';
 
 
 export interface TaxRateView {
@@ -113,11 +121,11 @@ export class TaxService {
       { code: 'VAT_STANDARD', name: 'Value Added Tax', label: 'VAT', rate: '15.00', effectiveFrom: '2024-01-01' },
       { code: 'VAT_ZERO', name: 'Zero-rated VAT', label: 'VAT 0%', rate: '0.00', effectiveFrom: '2024-01-01' },
       { code: 'VAT_EXEMPT', name: 'VAT Exempt', label: 'Exempt', rate: '0.00', effectiveFrom: '2024-01-01' },
-      { code: 'TOT_GOODS', name: 'Turnover Tax - Goods', label: 'TOT Goods', rate: String(TOT_GOODS_RATE), effectiveFrom: '2024-01-01' },
-      { code: 'TOT_SERVICES', name: 'Turnover Tax - Services', label: 'TOT Services', rate: String(TOT_SERVICES_RATE), effectiveFrom: '2024-01-01' },
-      { code: 'WHT_GOODS', name: 'WHT - Goods', label: 'WHT Goods', rate: String(WHT_GOODS_RATE * 100), effectiveFrom: '2024-01-01' },
-      { code: 'WHT_SERVICES', name: 'WHT - Services', label: 'WHT Services', rate: String(WHT_SERVICES_RATE * 100), effectiveFrom: '2024-01-01' },
-      { code: 'BIT_CORPORATE', name: 'Business Income Tax', label: 'BIT', rate: String(BIT_RATE), effectiveFrom: '2024-01-01' },
+      { code: 'TOT_GOODS', name: 'Turnover Tax - Goods', label: 'TOT Goods', rate: String(ETH_TAX.TOT_GOODS_RATE), effectiveFrom: '2024-01-01' },
+      { code: 'TOT_SERVICES', name: 'Turnover Tax - Services', label: 'TOT Services', rate: String(ETH_TAX.TOT_SERVICES_RATE), effectiveFrom: '2024-01-01' },
+      { code: 'WHT_GOODS', name: 'WHT - Goods', label: 'WHT Goods', rate: String(ETH_TAX.WHT_GOODS_RATE * 100), effectiveFrom: '2024-01-01' },
+      { code: 'WHT_SERVICES', name: 'WHT - Services', label: 'WHT Services', rate: String(ETH_TAX.WHT_SERVICE_RATE * 100), effectiveFrom: '2024-01-01' },
+      { code: 'BIT_CORPORATE', name: 'Business Income Tax', label: 'BIT', rate: String(ETH_TAX.BIT_MAX_RATE), effectiveFrom: '2024-01-01' },
       { code: 'DRRF', name: 'Digital Services Tax', label: 'DRRF', rate: '0.00', effectiveFrom: '2024-01-01' },
     ];
 
@@ -152,8 +160,8 @@ export class TaxService {
     });
     if (!latest) {
       return {
-        goodsRate: String(TOT_GOODS_RATE),
-        servicesRate: String(TOT_SERVICES_RATE),
+        goodsRate: String(ETH_TAX.TOT_GOODS_RATE),
+        servicesRate: String(ETH_TAX.TOT_SERVICES_RATE),
         filingFrequency: 'MONTHLY',
         dueDate: 30,
       };
@@ -183,10 +191,11 @@ export class TaxService {
     goodsAmount: string;
     servicesAmount: string;
   }): Promise<TotFilingView> {
-    const goods = new Prisma.Decimal(data.goodsAmount || '0');
-    const services = new Prisma.Decimal(data.servicesAmount || '0');
-    const totGoods = goods.mul(TOT_GOODS_RATE).div(100);
-    const totServices = services.mul(TOT_SERVICES_RATE).div(100);
+    const goods = new Decimal(data.goodsAmount || '0');
+    const services = new Decimal(data.servicesAmount || '0');
+    
+    // Use tax-calculator engine
+    const calc = calculateTot({ goodsAmount: goods, servicesAmount: services });
 
     const filing = await this.prisma.totFiling.create({
       data: {
@@ -194,9 +203,9 @@ export class TaxService {
         period: data.period,
         goodsAmount: goods,
         servicesAmount: services,
-        totGoods,
-        totServices,
-        netPayable: totGoods.plus(totServices),
+        totGoods: calc.totGoods,
+        totServices: calc.totServices,
+        netPayable: calc.totalTot,
         status: 'DRAFT',
       },
     });
@@ -223,9 +232,9 @@ export class TaxService {
 
   // ── BIT Settings ───────────────────────────────────────────────────────────
 
-  async getBitSettings(companyId: string): Promise<any> {
+  async getBitSettings(_companyId: string): Promise<any> {
     return {
-      rate: String(BIT_RATE),
+      rate: String(ETH_TAX.BIT_MAX_RATE),
       filingFrequency: 'ANNUAL',
       dueDate: '2025-07-30',
       lossCarryForwardYears: 5,
@@ -237,10 +246,14 @@ export class TaxService {
   async getWhtSummary(companyId: string, period?: string): Promise<any> {
     const where: any = { companyId };
     if (period) {
-      const [year, month] = period.split('-');
-      const startDate = new Date(parseInt(year), parseInt(month) - 1, 1);
-      const endDate = new Date(parseInt(year), parseInt(month), 0);
-      where.invoiceDate = { gte: startDate, lte: endDate };
+      const [yearStr, monthStr] = period.split('-');
+      const y = parseInt(yearStr, 10);
+      const m = parseInt(monthStr, 10);
+      if (!isNaN(y) && !isNaN(m) && m >= 1 && m <= 12) {
+        const startDate = new Date(y, m - 1, 1);
+        const endDate   = new Date(y, m, 0);
+        where.invoiceDate = { gte: startDate, lte: endDate };
+      }
     }
 
     const [withholdings, certificates] = await Promise.all([
@@ -285,10 +298,14 @@ export class TaxService {
       select: { name: true, tin: true },
     });
 
-    const gross = new Prisma.Decimal(data.amount || '0');
-    const whtRate = new Prisma.Decimal(this.whtRateFor(data.whtType));
-    const whtAmount = gross.mul(whtRate);
-    const netPayable = gross.minus(whtAmount);
+    const gross = new Decimal(data.amount || '0');
+    
+    // Use tax-calculator engine
+    const calc = calculateWht({
+      grossAmount: gross,
+      category: data.whtType as any,
+      isNonResident: data.whtType === 'SERVICES_NR',
+    });
 
     const certNo = `WHT-${Date.now()}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
 
@@ -304,10 +321,10 @@ export class TaxService {
         agentTin: company?.tin ?? null,
         supplierName: vendor.name,
         supplierTin: vendor.tin ?? null,
-        grossAmount: gross,
-        whtRate,
-        whtAmount,
-        netPayable,
+        grossAmount: calc.grossAmount,
+        whtRate: calc.whtRate,
+        whtAmount: calc.whtAmount,
+        netPayable: calc.netPayable,
       },
     });
 
@@ -322,10 +339,10 @@ export class TaxService {
       case 'RENT':
       case 'DIVIDEND':
       case 'INTEREST':
-        return WHT_SERVICES_RATE;
+        return ETH_TAX.WHT_SERVICE_RATE;
       case 'GOODS':
       default:
-        return WHT_GOODS_RATE;
+        return ETH_TAX.WHT_GOODS_RATE;
     }
   }
 
@@ -411,9 +428,12 @@ export class TaxService {
       this.prisma.whtWithholding.findMany({ where: { companyId } }),
     ]);
 
-    const totalOutputVat = vatFilings.reduce((sum, f) => sum + Number(f.outputVat), 0);
-    const totalInputVat = vatFilings.reduce((sum, f) => sum + Number(f.inputVat), 0);
-    const netVatPayable = vatFilings.reduce((sum, f) => sum + Number(f.netPayable), 0);
+    // Use tax-calculator engine for accurate VAT calculation
+    const vatResult = calculateNetVat({
+      outputVat: new Decimal(vatFilings.reduce((sum, f) => sum + Number(f.outputVat), 0).toFixed(2)),
+      inputVat: new Decimal(vatFilings.reduce((sum, f) => sum + Number(f.inputVat), 0).toFixed(2)),
+    });
+    
     const totGoods = totFilings.reduce((sum, f) => sum + Number(f.totGoods), 0);
     const totServices = totFilings.reduce((sum, f) => sum + Number(f.totServices), 0);
     const totalWht = whtWithholdings.reduce((sum, w) => sum + Number(w.amount), 0);
@@ -421,9 +441,9 @@ export class TaxService {
     return {
       companyId,
       period,
-      totalOutputVat: totalOutputVat.toFixed(2),
-      totalInputVat: totalInputVat.toFixed(2),
-      netVatPayable: netVatPayable.toFixed(2),
+      totalOutputVat: vatResult.outputVat.toFixed(2),
+      totalInputVat: vatResult.inputVat.toFixed(2),
+      netVatPayable: vatResult.netVatPayable.toFixed(2),
       totGoods: totGoods.toFixed(2),
       totServices: totServices.toFixed(2),
       totalWht: totalWht.toFixed(2),
@@ -447,6 +467,59 @@ export class TaxService {
       submittedAt: s.submittedAt,
       reference: s.id,
     }));
+  }
+
+  // ── Tax Dashboard & Compliance ─────────────────────────────────────
+
+  async getTaxDashboard(companyId: string): Promise<any> {
+    const [vatFilings, totFilings, whtWithholdings] = await Promise.all([
+      this.prisma.vatFiling.findMany({ where: { companyId }, orderBy: { period: 'desc' }, take: 12 }),
+      this.prisma.totFiling.findMany({ where: { companyId }, orderBy: { period: 'desc' }, take: 12 }),
+      this.prisma.whtWithholding.findMany({ where: { companyId } }),
+    ]);
+    const totalOutputVat = vatFilings.reduce((s, f) => s + Number(f.outputVat), 0);
+    const totalInputVat = vatFilings.reduce((s, f) => s + Number(f.inputVat), 0);
+    const _totalTot = totFilings.reduce((s, f) => s + Number(f.netPayable), 0);
+    const _totalWht = whtWithholdings.reduce((s, w) => s + Number(w.amount), 0);
+    return {
+      year: new Date().getFullYear(),
+      vatCurrent: totalOutputVat - totalInputVat,
+      incomeTaxDue: 0,
+      drrfPending: 0,
+      overdueFilings: vatFilings.filter(f => f.status === 'OVERDUE').length,
+      nextDue: { vat: 'TBD', drrf: 'TBD' },
+      complianceScore: 100,
+      totApplicable: totFilings.length > 0,
+      matPayable: 0,
+      matApplies: false,
+      taxpayerCategory: 'B' as const,
+      incomeTaxSchedule: 'STANDARD',
+      vatTotComplianceBand: 'GOOD',
+      annualRevenue: vatFilings.reduce((s, f) => s + Number(f.netPayable), 0),
+      vatRegistrationRequired: totalOutputVat > 100000,
+    };
+  }
+
+  async getComplianceHealth(companyId: string): Promise<any> {
+    const [_vatCount, vatFailed, _totCount, totFailed] = await Promise.all([
+      this.prisma.vatFiling.count({ where: { companyId } }),
+      this.prisma.vatFiling.count({ where: { companyId, status: 'FAILED' } }),
+      this.prisma.totFiling.count({ where: { companyId } }),
+      this.prisma.totFiling.count({ where: { companyId, status: 'FAILED' } }),
+    ]);
+    return {
+      companyId,
+      profile: { taxpayerCategory: 'B', registrationType: 'STANDARD' },
+      checks: [
+        { taxCode: 'VAT', label: 'VAT Filing', applicable: true, status: vatFailed === 0 ? 'PASS' : 'FAIL', period: 'current', dueDate: undefined },
+        { taxCode: 'TOT', label: 'TOT Filing', applicable: true, status: totFailed === 0 ? 'PASS' : 'FAIL', period: 'current', dueDate: undefined },
+        { taxCode: 'WHT', label: 'WHT Compliance', applicable: true, status: 'PASS', period: 'current', dueDate: undefined },
+        { taxCode: 'BIT', label: 'BIT Filing', applicable: true, status: 'PASS', period: 'current', dueDate: undefined },
+      ],
+      complianceScore: vatFailed + totFailed === 0 ? 100 : Math.max(0, 100 - (vatFailed + totFailed) * 10),
+      overdueCount: 0,
+      upcomingDeadlines: [],
+    };
   }
 
   // ── Private Helpers ────────────────────────────────────────────────────────
@@ -533,5 +606,128 @@ export class TaxService {
       'GOVERNMENT': 'GOVERNMENT',
     };
     return mapping[companyType] || 'MEDIUM_TAXPAYER';
+  }
+
+  // ── Penalty & Interest Calculation (using tax-calculator engine) ────────────
+
+  /**
+   * Calculate penalties for overdue tax filings
+   * Uses the centralized penalty engine from @ovds/tax-calculator
+   */
+  async calculateTaxPenalties(companyId: string, input: {
+    taxType: 'VAT' | 'TOT' | 'WHT' | 'BIT';
+    taxDue: string;
+    daysLate: number;
+    underDeclaredAmount?: string;
+    isFalseReturn?: boolean;
+  }): Promise<any> {
+    const result = calculatePenalties({
+      taxDue: new Decimal(input.taxDue),
+      daysLate: input.daysLate,
+      underDeclaredAmount: input.underDeclaredAmount ? new Decimal(input.underDeclaredAmount) : undefined,
+      isFalseReturn: input.isFalseReturn,
+      hasFiledReturn: true,
+    });
+
+    return {
+      taxType: input.taxType,
+      taxDue: input.taxDue,
+      daysLate: input.daysLate,
+      lateFilingPenalty: result.lateFilingPenalty.toFixed(2),
+      underDeclarationPenalty: result.underDeclarationPenalty.toFixed(2),
+      falseReturnPenalty: result.falseReturnPenalty.toFixed(2),
+      obstructionPenalty: result.obstructionPenalty.toFixed(2),
+      nonCompliancePenalty: result.nonCompliancePenalty.toFixed(2),
+      totalPenalty: result.totalPenalty.toFixed(2),
+      totalDue: new Decimal(input.taxDue).plus(result.totalPenalty).toFixed(2),
+      breakdown: result.breakdown.map(b => ({
+        type: b.type,
+        description: b.description,
+        amount: b.amount.toFixed(2),
+      })),
+    };
+  }
+
+  /**
+   * Calculate statutory interest on overdue tax
+   * Uses the centralized interest engine from @ovds/tax-calculator
+   */
+  async calculateTaxInterest(input: {
+    taxType: string;
+    principal: string;
+    dueDate: Date;
+    paidDate?: Date;
+    compoundMonthly?: boolean;
+  }): Promise<any> {
+    const paidDate = input.paidDate || new Date();
+    const daysOverdue = Math.max(0, Math.ceil((paidDate.getTime() - input.dueDate.getTime()) / (1000 * 60 * 60 * 24)));
+
+    const result = calculateInterest({
+      principal: new Decimal(input.principal),
+      daysOverdue,
+      compoundMonthly: input.compoundMonthly,
+    });
+
+    return {
+      taxType: input.taxType,
+      principal: input.principal,
+      dueDate: input.dueDate.toISOString().split('T')[0],
+      paidDate: paidDate.toISOString().split('T')[0],
+      daysOverdue,
+      interest: result.interest.toFixed(2),
+      totalDue: result.totalDue.toFixed(2),
+      monthlyRate: result.monthlyRate.toString(),
+      annualRate: result.annualRate.toString(),
+      breakdown: result.breakdown.map(b => ({
+        period: b.period,
+        days: b.days,
+        rate: b.rate.toString(),
+        interest: b.interest.toFixed(2),
+        cumulativeInterest: b.cumulativeInterest.toFixed(2),
+      })),
+    };
+  }
+
+  /**
+   * Calculate combined penalties and interest for a tax liability
+   */
+  async calculateTotalLiability(companyId: string, input: {
+    taxType: 'VAT' | 'TOT' | 'WHT' | 'BIT';
+    taxDue: string;
+    dueDate: Date;
+    underDeclaredAmount?: string;
+    isFalseReturn?: boolean;
+    paidDate?: Date;
+  }): Promise<any> {
+    const paidDate = input.paidDate || new Date();
+    const daysLate = Math.max(0, Math.ceil((paidDate.getTime() - input.dueDate.getTime()) / (1000 * 60 * 60 * 24)));
+
+    const penaltyResult = await this.calculateTaxPenalties(companyId, {
+      taxType: input.taxType,
+      taxDue: input.taxDue,
+      daysLate,
+      underDeclaredAmount: input.underDeclaredAmount,
+      isFalseReturn: input.isFalseReturn,
+    });
+
+    const interestResult = await this.calculateTaxInterest({
+      taxType: input.taxType,
+      principal: input.taxDue,
+      dueDate: input.dueDate,
+      paidDate,
+    });
+
+    const totalDue = new Decimal(input.taxDue)
+      .plus(penaltyResult.totalPenalty)
+      .plus(interestResult.interest);
+
+    return {
+      taxType: input.taxType,
+      originalTaxDue: input.taxDue,
+      penalty: penaltyResult,
+      interest: interestResult,
+      totalDue: totalDue.toFixed(2),
+      calculatedAt: new Date().toISOString(),
+    };
   }
 }

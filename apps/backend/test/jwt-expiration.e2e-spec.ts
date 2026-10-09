@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
@@ -8,7 +8,7 @@ describe('JWT Token Expiration (E2E)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    const moduleFixture: Test.TestingModule = await Test.createTestingModule({
+    const moduleFixture: any = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 

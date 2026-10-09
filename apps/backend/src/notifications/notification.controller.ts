@@ -34,6 +34,13 @@ export class NotificationController {
     return this.svc.getForUser(req.user.userId, Number(page), Number(limit));
   }
 
+  @Get('unread-count')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Unread notification badge count for the current user' })
+  async unreadCount(@Request() req: any) {
+    return { success: true, data: { count: await this.svc.getUnreadCount(req.user.userId) } };
+  }
+
   @Patch('read-all')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Mark all notifications as read' })

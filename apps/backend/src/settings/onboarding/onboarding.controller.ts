@@ -14,10 +14,6 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import { PrismaService } from '../../common/prisma.service';
 
-function cid(h: Record<string, string | undefined>, req: any): string | undefined {
-  return (h['x-company-id'] as string | undefined) || req?.user?.companyId;
-}
-
 @ApiTags('onboarding')
 @ApiHeader({ name: 'x-company-id', required: false })
 @Controller('onboarding')

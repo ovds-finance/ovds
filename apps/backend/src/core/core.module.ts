@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { AuthModule } from '../auth/auth.module';
+import { CrmModule } from '../crm/crm.module';
 import { CommonModule } from '../common/common.module';
 import { OrpcModule } from '../orpc/orpc.module';
 import { SettingsModule } from '../settings/settings.module';
@@ -12,7 +13,7 @@ import { ModuleBootstrapService } from './module-bootstrap.service';
 import { PipelineInterceptorService } from './pipeline-interceptor.service';
 
 @Module({
-  imports: [CommonModule, AuthModule, SettingsModule, OrpcModule],
+  imports: [CommonModule, AuthModule, SettingsModule, OrpcModule, CrmModule],
   providers: [
     ExchangeTransformerService,
     ModuleBootstrapService,
@@ -25,6 +26,7 @@ import { PipelineInterceptorService } from './pipeline-interceptor.service';
     AuthModule,
     SettingsModule,
     OrpcModule,
+    CrmModule,
     ExchangeTransformerService,
     ModuleBootstrapService,
     ModuleActivationService,

@@ -14,6 +14,7 @@ import { AuthService } from './auth.service';
 import { AccessPolicyGuard } from './guards/access-policy.guard';
 import { ModuleSubscriptionGuard } from './guards/module-subscription.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
+import { RefreshTokenGuard } from './guards/refresh-token.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
@@ -37,8 +38,8 @@ import { LocalStrategy } from './strategies/local.strategy';
       },
     }),
   ],
-  providers: [AuthService, AccountLockoutService, OtpService, TokenBlacklistService, JwtStrategy, LocalStrategy, RolesGuard, PermissionsGuard, AccessPolicyService, AccessPolicyGuard, ModuleSubscriptionGuard],
+  providers: [AuthService, AccountLockoutService, OtpService, TokenBlacklistService, JwtStrategy, LocalStrategy, RolesGuard, PermissionsGuard, AccessPolicyService, AccessPolicyGuard, ModuleSubscriptionGuard, RefreshTokenGuard],
   controllers: [AuthController],
-  exports: [AuthService, AccessPolicyService, AccessPolicyGuard, PermissionsGuard, RolesGuard, ModuleSubscriptionGuard],
+  exports: [AuthService, AccessPolicyService, AccessPolicyGuard, PermissionsGuard, RolesGuard, ModuleSubscriptionGuard, RefreshTokenGuard],
 })
 export class AuthModule {}

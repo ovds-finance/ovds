@@ -8,6 +8,12 @@ import { EimsCertificateService } from './eims-certificate.service';
 import { EimsDataRegistryService } from './eims-data-registry.service';
 import { EimsController } from './eims.controller';
 import { EimsService } from './eims.service';
+import {
+  AfroMessageClient,
+  DocumentTokenService,
+  EimsPublicController,
+  NotificationService,
+} from './notification';
 
 /**
  * EIMS (MoR Electronic Invoice Management System) integration module.
@@ -23,16 +29,23 @@ import { EimsService } from './eims.service';
  *   • Invoice summary compiler (compileSummaryReport)
  *   • Ethiopian tax-law compliance pre-flight (runCompliancePreFlight)
  *   • MoR receipt cryptographic verification hook (verifyMorReceipt)
+ *
+ * The notification sub-module (SMS via AfroMessage, email via the OVDS
+ * mail server, tokenized customer PDF downloads) is wired here so fiscal
+ * events trigger customer notifications without the caller doing anything.
  */
 @Module({
   imports: [ConfigModule, PrismaModule],
-  controllers: [EimsController],
+  controllers: [EimsController, EimsPublicController],
   providers: [
     EimsService,
     EimsCertificateService,
     CertificateEncryptionService,
     EimsDataRegistryService,
+    NotificationService,
+    AfroMessageClient,
+    DocumentTokenService,
   ],
-  exports: [EimsService, EimsDataRegistryService],
+  exports: [EimsService, EimsDataRegistryService, NotificationService],
 })
 export class EimsModule {}

@@ -8,7 +8,7 @@ export class PurchasesService {
   private readonly logger = new Logger(PurchasesService.name);
   constructor(private readonly prisma: PrismaService) {}
 
-  async findBills(query: { page?: number; limit?: number; status?: string; vendorId?: string; companyId?: string }) {
+  async findBills(query: { page?: number; limit?: number; status?: string; vendorId?: string; companyId?: string; search?: string; dateFrom?: string; dateTo?: string }) {
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || PAGINATION_DEFAULT_LIMIT;
     const skip = (page - 1) * limit;
@@ -17,6 +17,17 @@ export class PurchasesService {
     if (query.status) where.status = query.status;
     if (query.vendorId) where.vendorId = query.vendorId;
     if (query.companyId) where.companyId = query.companyId;
+    if (query.search) {
+      where.OR = [
+        { vendorName: { contains: query.search, mode: 'insensitive' } },
+        { billNumber: { contains: query.search, mode: 'insensitive' } },
+      ];
+    }
+    if (query.dateFrom || query.dateTo) {
+      where.date = {};
+      if (query.dateFrom) (where.date as any).gte = new Date(query.dateFrom);
+      if (query.dateTo) (where.date as any).lte = new Date(query.dateTo);
+    }
 
     const [data, total] = await Promise.all([
       this.prisma.bill.findMany({ where, skip, take: limit, orderBy: { date: 'desc' } }),
@@ -47,6 +58,87 @@ export class PurchasesService {
     return { subtotal, vatAmount, total };
   }
 
+  /**
+   * Post double-entry GL journal for a vendor bill.
+   *
+   * DR  Expense (expense account)        = subtotal  (pre-VAT cost)
+   * DR  VAT Input (asset)                = vatAmount [if VAT > 0]
+   * CR  Accounts Payable (liability)     = total     (what we owe vendor)
+   *
+   * Standard Ethiopian chart-of-accounts codes:
+   *   5000 = Purchases/Expense
+   *   1320 = VAT Input (recoverable)
+   *   2100 = Accounts Payable
+   */
+  private async postBillJournalEntry(
+    tx: any,
+    bill: { id: string; billNumber?: string | null; date?: Date | null; companyId?: string | null },
+    companyId: string,
+    totals: { subtotal: number; vatAmount: number; total: number },
+  ): Promise<void> {
+    const [expenseAccount, vatInputAccount, apAccount] = await Promise.all([
+      tx.account.findFirst({ where: { companyId, code: '5000', isActive: true } }),
+      tx.account.findFirst({ where: { companyId, code: '1320', isActive: true } }),
+      tx.account.findFirst({ where: { companyId, code: '2100', isActive: true } }),
+    ]);
+
+    if (!expenseAccount || !apAccount) {
+      this.logger.warn(
+        `Bill ${bill.billNumber ?? bill.id}: GL posting skipped — accounts 5000 (Expense) or 2100 (AP) not found for company ${companyId}`,
+      );
+      return;
+    }
+
+    const ref = bill.billNumber ?? bill.id;
+    const entryDate = bill.date ?? new Date();
+
+    const journalEntry = await tx.journalEntry.create({
+      data: {
+        companyId,
+        date: entryDate,
+        description: `Vendor Bill ${ref}`,
+        reference: ref,
+        status: 'POSTED',
+        journalLine: {
+          create: [
+            // DR Expense
+            {
+              accountId: expenseAccount.id,
+              companyId,
+              debit: totals.subtotal,
+              credit: 0,
+              description: `Expense – Bill ${ref}`,
+            },
+            // DR VAT Input (only if VAT present and account configured)
+            ...(totals.vatAmount > 0 && vatInputAccount
+              ? [{
+                  accountId: vatInputAccount.id,
+                  companyId,
+                  debit: totals.vatAmount,
+                  credit: 0,
+                  description: `VAT Input – Bill ${ref}`,
+                }]
+              : []),
+            // CR Accounts Payable
+            {
+              accountId: apAccount.id,
+              companyId,
+              debit: 0,
+              credit: totals.total,
+              description: `AP – Bill ${ref}`,
+            },
+          ],
+        },
+      },
+    });
+
+    // Link journal entry back to the bill
+    await tx.bill.update({
+      where: { id: bill.id },
+      data: { journalEntryId: journalEntry.id },
+    });
+  }
+
   async createBill(data: Record<string, unknown>) {
     const items = (data.items as any[]) ?? [];
     const totals = items.length > 0
@@ -56,8 +148,21 @@ export class PurchasesService {
           vatAmount: Number(data.vatAmount ?? 0),
           total:     Number(data.total     ?? 0),
         };
-    return this.prisma.bill.create({
-      data: { ...data, ...totals } as any,
+
+    const companyId = (data.companyId as string) || null;
+    const status    = (data.status as string) || 'DRAFT';
+
+    return this.prisma.$transaction(async (tx) => {
+      const bill = await tx.bill.create({
+        data: { ...data, ...totals, status } as any,
+      });
+
+      // Post GL only for non-draft bills with a configured company
+      if (status !== 'DRAFT' && companyId && totals.total > 0) {
+        await this.postBillJournalEntry(tx, bill, companyId, totals);
+      }
+
+      return bill;
     });
   }
 
@@ -84,6 +189,19 @@ export class PurchasesService {
       this.logger.warn(`Failed to delete bill ${id}: ${(e as Error).message}`);
       throw new NotFoundException('Bill not found');
     }
+  }
+
+  async getBillStats(companyId?: string) {
+    const where: Record<string, unknown> = companyId ? { companyId } : {};
+    const [total, draft, pending, paid, overdue] = await Promise.all([
+      this.prisma.bill.count({ where }),
+      this.prisma.bill.count({ where: { ...where, status: 'DRAFT' } }),
+      this.prisma.bill.count({ where: { ...where, status: 'PENDING' } }),
+      this.prisma.bill.count({ where: { ...where, status: 'PAID' } }),
+      this.prisma.bill.count({ where: { ...where, status: 'OVERDUE' } }),
+    ]);
+    const agg = await this.prisma.bill.aggregate({ where, _sum: { total: true } });
+    return { total, draft, pending, paid, overdue, totalAmount: Number(agg._sum.total ?? 0) };
   }
 
   async findPurchaseOrders(query: { page?: number; limit?: number; status?: string; vendorId?: string; companyId?: string }) {

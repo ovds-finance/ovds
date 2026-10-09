@@ -17,8 +17,7 @@ export class AttendanceService {
     const where: Record<string, unknown> = {};
     if (query.employeeId) where.employeeId = query.employeeId;
     if (query.companyId) {
-      const employee = await this.prisma.employee.findFirst({ where: { companyId: query.companyId }, select: { id: true } });
-      if (employee) where.employeeId = employee.id;
+      where['employee'] = { companyId: query.companyId };
     }
     if (query.date) {
       const date = new Date(query.date);

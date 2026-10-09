@@ -1,5 +1,6 @@
-import { Controller, Post, Body, Get, Param, Query, Headers, RawBodyRequest, Req, HttpCode, HttpStatus, Logger } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, Headers, RawBodyRequest, Req, HttpCode, HttpStatus, Logger, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Request } from 'express';
 
 import {
@@ -9,20 +10,29 @@ import {
   TelebirrWebhookDto,
   TelebirrRefundRequestDto,
   TelebirrRefundResponseDto,
-  TelebirrStatusQueryDto,
   TelebirrStatusResponseDto,
 } from './dto/telebirr.dto';
 import { TelebirrService } from './telebirr.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 
 @ApiTags('Payment Gateway - Telebirr')
 @ApiBearerAuth()
-@Controller('api/payments/telebirr')
+@Controller('payments/telebirr')
 export class TelebirrController {
   private readonly logger = new Logger(TelebirrController.name);
 
-  constructor(private readonly telebirrService: TelebirrService) {}
+  constructor(
+    private readonly telebirrService: TelebirrService,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   @Post('initiate')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  // OA-004 fix: CLIENT role must be able to initiate payment — they see payable
+  // invoices in the Portal and the "Pay with Telebirr" button is rendered for them.
+  @Roles('ADMIN', 'FINANCE', 'TAXPAYER', 'CLIENT', 'EMPLOYEE')
   @ApiOperation({ summary: 'Initiate a Telebirr payment' })
   @ApiResponse({ status: 201, type: TelebirrInitiateResponseDto })
   @ApiResponse({ status: 400, description: 'Invalid request data' })
@@ -48,8 +58,18 @@ export class TelebirrController {
       return { received: true };
     }
 
-    // TODO: Emit event for payment processing (integrate with event system)
-    // this.eventEmitter.emit('payment.completed', result.data);
+    // Emit the payment.completed event so downstream ledger and notification
+    // listeners can update invoice status, reconcile the journal entry, and
+    // send the taxpayer a settlement confirmation.
+    this.eventEmitter.emit('payment.completed', {
+      transactionId: callback.transactionId,
+      referenceId: callback.referenceId,
+      amount: callback.amount,
+      currency: callback.currency,
+      status: this.telebirrService.mapStatusToInternal(callback.status),
+      paidAt: callback.paidAt ?? new Date().toISOString(),
+      gateway: 'telebirr',
+    });
 
     return { received: true };
   }
@@ -75,13 +95,20 @@ export class TelebirrController {
       return { received: true };
     }
 
-    // TODO: Process webhook event based on type
-    // this.eventEmitter.emit(`telebirr.${webhook.event}`, webhook.data);
+    // Emit a namespaced event so payment, ledger, and notification modules
+    // can react independently without tight coupling to this controller.
+    this.eventEmitter.emit(`telebirr.${webhook.event}`, {
+      ...webhook.data,
+      gateway: 'telebirr',
+      receivedAt: new Date().toISOString(),
+    });
 
     return { received: true };
   }
 
   @Post('refund')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'FINANCE')
   @ApiOperation({ summary: 'Process a refund via Telebirr' })
   @ApiResponse({ status: 200, type: TelebirrRefundResponseDto })
   @ApiResponse({ status: 400, description: 'Invalid refund request' })

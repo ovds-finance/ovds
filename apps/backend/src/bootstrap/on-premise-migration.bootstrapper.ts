@@ -108,7 +108,7 @@ export class OnPremiseMigrationBootstrapper implements OnModuleInit {
       '../../../../packages/database/prisma/schema.prisma',
     );
     this.logger.log(`Applying migrations from schema: ${schemaPath}`);
-    execSync(`npx prisma migrate deploy --schema="${schemaPath}"`, {
+    execSync(`pnpm exec prisma migrate deploy --schema="${schemaPath}"`, {
       env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL },
       stdio: 'inherit',
     });

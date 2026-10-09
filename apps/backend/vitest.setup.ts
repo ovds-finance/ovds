@@ -60,10 +60,7 @@ vi.mock('@prisma/client', () => {
 // ── Mock @prisma/adapter-mariadb to avoid real driver loading ─────────────────
 vi.mock('@prisma/adapter-mariadb', () => ({
   PrismaMariaDb: class MockAdapter {
-constructor() {}
+    constructor(_opts: any) {}
   },
 }));
-
-// ── Reflect metadata (required by NestJS decorators) ─────────────────────────
-import 'reflect-metadata';
 

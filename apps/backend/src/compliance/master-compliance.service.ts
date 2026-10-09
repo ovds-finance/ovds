@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { MASTER_COMPLIANCE_CHECKLIST_TEMPLATE, PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 
 import { PrismaService } from '../common/prisma.service';

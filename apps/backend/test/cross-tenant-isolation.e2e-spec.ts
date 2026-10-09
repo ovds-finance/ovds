@@ -15,7 +15,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const API_BASE = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3001';
+const API_BASE = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
 
 const TEST_USER_A = process.env.OVDS_TEST_USER_A ?? 'admin@ovds.com';
 const TEST_PASS_A = process.env.OVDS_TEST_PASS_A ?? '';

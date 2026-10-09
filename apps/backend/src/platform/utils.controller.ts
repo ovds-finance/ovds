@@ -51,7 +51,7 @@ export class UtilsController {
     if (!data) throw new BadRequestException('data query parameter is required');
 
     // Parse requested dimensions
-    const [w, h] = (size ?? '120x120').split('x').map((n) => Math.min(512, Math.max(32, parseInt(n, 10) || 120)));
+    const [w, _h] = (size ?? '120x120').split('x').map((n) => Math.min(512, Math.max(32, parseInt(n, 10) || 120)));
 
     try {
       // Dynamic require — qrcode is optional; if not installed the catch fallback is used.

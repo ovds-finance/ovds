@@ -16,6 +16,7 @@ import { PurchasesModule } from '../purchases/purchases.module';
 import { SalesModule } from '../sales/sales.module';
 import { SecurityAssessmentModule } from '../security-assessment/security-assessment.module';
 import { TaxModule } from '../tax/tax.module';
+import { AccountingModule } from '../accounting/accounting.module';
 
 
 import { OvdsController } from './ovds.controller';
@@ -39,6 +40,7 @@ import { OvdsVatModule } from './vat/ovds-vat.module';
     EimsModule,
     SecurityAssessmentModule,
     AuditLogModule,
+    AccountingModule,
     // Pluggable VAT Declaration engine — country modules registered inside
     OvdsVatModule,
   ],

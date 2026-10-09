@@ -475,7 +475,7 @@ export class FiscalInvoiceService {
 
   private contentObject(page: string[]): string {
     const commands = page.map((line, index) => {
-      const y = index === 0 ? 750 : 0;
+      const _y = index === 0 ? 750 : 0;
       const prefix = index === 0 ? '50 750 Td' : '0 -13 Td';
       return `${prefix} (${this.escapePdf(line)}) Tj`;
     });
@@ -497,7 +497,7 @@ export class FiscalInvoiceService {
   }
 
   private verificationUrl(invoiceNumber: string, verificationCode: string): string {
-    const baseUrl = this.config.get<string>('PUBLIC_BASE_URL') || 'http://localhost:3001';
+    const baseUrl = this.config.get<string>('PUBLIC_BASE_URL') || 'http://localhost:3000';
     return `${baseUrl.replace(/\/$/, '')}/api/fiscal-invoices/verify?invoiceNumber=${encodeURIComponent(invoiceNumber)}&verificationCode=${encodeURIComponent(verificationCode)}`;
   }
 

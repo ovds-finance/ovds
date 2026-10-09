@@ -1,7 +1,8 @@
+import { AccountingModule } from './accounting/accounting.module';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_FILTER, APP_PIPE, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_PIPE, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -13,6 +14,7 @@ import { AuthModule } from './auth/auth.module';
 import { ModuleSubscriptionGuard } from './auth/guards/module-subscription.guard';
 import { PermissionsGuard } from './auth/guards/permissions.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
+import { ZoneIsolationGuard } from '@ovds/infra';
 import { BankingModule } from './banking/banking.module';
 import { OnPremiseMigrationBootstrapper } from './bootstrap/on-premise-migration.bootstrapper';
 import { CommonModule } from './common/common.module';
@@ -22,12 +24,14 @@ import { DataCleanupService } from './common/data-cleanup.service';
 import { StatusCodeAbuseGuard } from './common/guards/status-code-abuse.guard';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 import { PrismaService } from './common/prisma.service';
+import { TaxSerializationInterceptor } from './common/tax-serialization.interceptor';
 import { ZodValidationPipe } from './common/zod-validation.pipe';
 import { ComplianceModule } from './compliance/compliance.module';
 import { CoreModule } from './core/core.module';
 import { CrmModule } from './crm/crm.module';
 import { CyberAuditModule } from './cyber-audit/cyber-audit.module';
 import { DashboardController } from './dashboard/dashboard.controller';
+import { DashboardAggregatesService } from './dashboard/dashboard-aggregates.service';
 import { EimsModule } from './eims/eims.module';
 import { HrModule } from './hr/hr.module';
 import { ItemsModule } from './items/items.module';
@@ -43,13 +47,21 @@ import { SalesModule } from './sales/sales.module';
 import { SecurityModule } from './security/security.module';
 import { SecurityAssessmentModule } from './security-assessment/security-assessment.module';
 import { AccreditationModule } from './settings/accreditation/accreditation.module';
+import { AuditorPlatformModule } from './auditor/auditor.module';
 import { SettingsModule } from './settings/settings.module';
 import { TaxModule } from './tax/tax.module';
 import { TradeModule } from './trade/trade.module';
 
+import { LedgerEngineService, PRISMA_CLIENT } from '@ovds/ledger';
+import { BankingModule as PaymentGatewayModule } from '@ovds/banking';
+
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      expandVariables: true,
+      envFilePath: ['.env.development', '.env'],
+    }),
     ScheduleModule.forRoot(),
     EventEmitterModule.forRoot({ wildcard: false, delimiter: '.' }),
     // BullMQ / Redis — loaded only when REDIS_ENABLED=true
@@ -99,8 +111,12 @@ import { TradeModule } from './trade/trade.module';
     AccreditationModule,
     EimsModule,
     TaxModule,
+    AccountingModule,
     OvdsFacadeModule,
     LedgerModule,
+    // Canonical blueprint ledger engine — registered directly so it can access the global PRISMA_CLIENT token
+    // Payment gateway controller (Telebirr/CBE/Bank Transfer webhooks)
+    PaymentGatewayModule,
     ProjectsModule,
     // SecurityModule owns: SecurityController, DeviceControlController, IotController,
     // NodesController, InfrastructureController, HoneypotController
@@ -110,6 +126,8 @@ import { TradeModule } from './trade/trade.module';
     MonetizationModule,
     TradeModule,
     AuditLogModule,
+    // Auditor Platform — Internal/External Auditor, AABE Supervisor, Fraud Detection
+    AuditorPlatformModule,
   ],
   // Only controllers that have NO owning feature module belong here.
   // Feature-module controllers (Settings, Tax, Security, SecurityAssessment,
@@ -123,12 +141,15 @@ import { TradeModule } from './trade/trade.module';
     AppService,
     CorsService,
     RolesGuard,
+    ZoneIsolationGuard,
     PermissionsGuard,
     PrismaService,
     DataCleanupService,
+    DashboardAggregatesService,
+    LedgerEngineService,
     {
-      provide: CustomThrottlerGuard,
-      useClass: CustomThrottlerGuard,
+      provide: PRISMA_CLIENT,
+      useExisting: PrismaService,
     },
     {
       provide: APP_FILTER,
@@ -158,6 +179,10 @@ import { TradeModule } from './trade/trade.module';
     {
       provide: APP_GUARD,
       useClass: ModuleSubscriptionGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TaxSerializationInterceptor,
     },
     OnPremiseMigrationBootstrapper,
   ],

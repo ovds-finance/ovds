@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 
 import { PrismaService } from '../common/prisma.service';
@@ -6,6 +6,16 @@ import { PrismaService } from '../common/prisma.service';
 @Injectable()
 export class BankingService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async getDashboard(companyId: string | null) {
+    const where = companyId ? { companyId } : {};
+    const [total, pending, settled] = await Promise.all([
+      this.prisma.bankTransaction.count({ where }).catch(() => 0),
+      this.prisma.bankTransaction.count({ where: { ...where, status: 'PENDING' } }).catch(() => 0),
+      this.prisma.bankTransaction.count({ where: { ...where, status: 'SETTLED' } }).catch(() => 0),
+    ]);
+    return { companyId, total, pending, settled, reconciled: settled, needsReview: total - settled };
+  }
 
   async findAccounts(companyId: string | null, query: { page?: number; limit?: number }) {
     const page = query.page ?? 1;
@@ -40,7 +50,7 @@ export class BankingService {
     const where = companyId ? { id, companyId } : { id };
     try {
       return await this.prisma.bankAccount.update({ where, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Bank account not found');
     }
   }
@@ -49,7 +59,7 @@ export class BankingService {
     const where = companyId ? { id, companyId } : { id };
     try {
       return await this.prisma.bankAccount.delete({ where });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Bank account not found');
     }
   }

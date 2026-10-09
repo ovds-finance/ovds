@@ -45,7 +45,7 @@ export class ItemsService {
   async updateItem(id: string, data: Record<string, unknown>) {
     try {
       return await this.prisma.item.update({ where: { id }, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Item not found');
     }
   }
@@ -53,7 +53,7 @@ export class ItemsService {
   async removeItem(id: string) {
     try {
       return await this.prisma.item.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Item not found');
     }
   }

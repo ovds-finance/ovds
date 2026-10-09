@@ -24,7 +24,7 @@ export class ComplianceService {
   async updateSourceSystem(id: string, data: Record<string, unknown>) {
     try {
       return await this.prisma.eimsSourceSystem.update({ where: { id }, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Source system not found');
     }
   }
@@ -32,7 +32,7 @@ export class ComplianceService {
   async removeSourceSystem(id: string) {
     try {
       return await this.prisma.eimsSourceSystem.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Source system not found');
     }
   }
@@ -54,7 +54,7 @@ export class ComplianceService {
   async updateCertificate(id: string, data: Record<string, unknown>) {
     try {
       return await this.prisma.eimsCertificate.update({ where: { id }, data: data as any });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Certificate not found');
     }
   }
@@ -62,7 +62,7 @@ export class ComplianceService {
   async removeCertificate(id: string) {
     try {
       return await this.prisma.eimsCertificate.delete({ where: { id } });
-    } catch (e) {
+    } catch (_e) {
       throw new NotFoundException('Certificate not found');
     }
   }

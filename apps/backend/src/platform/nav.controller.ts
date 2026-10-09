@@ -1,6 +1,6 @@
 import { Controller, Get, Query, UseGuards, HttpCode, HttpStatus, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import type { NavGroupDto, NavSectionDto, NavTreeDto, NavItemDto } from '@ovds/contracts/schemas';
+import type { NavGroupDto, NavTreeDto, NavItemDto } from '@ovds/contracts/schemas';
 import { Role, allowedSectionsForRole, isSuperUser, STATIC_SECTIONS, NAV_CACHE_TTL_SECONDS } from '@ovds/shared';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -244,11 +244,12 @@ const STATIC_GROUPS: StaticGroup[] = [
       { to: '/compliance/vandv',        label: 'TASS (SRM Devices)',     icon: 'BADGE_CHECK',      permission: 'vat:read',         priority: 80 },
       { to: '/compliance/security',     label: 'Security Evaluator',     icon: 'LOCK',             permission: 'audit_logs:read',  priority: 90, isNew: true },
       { to: '/compliance/audit-outsourcing', label: 'Audit Outsourcing', icon: 'USERS',            permission: 'audit_logs:read',  priority: 100 },
-      { to: '/compliance/eims',         label: 'EIMS / MoR',             icon: 'SEND',             permission: 'settings:write',   priority: 105, isNew: true },
-      { to: '/compliance/dashboard',    label: 'Compliance Dashboard',   icon: 'SHIELD_CHECK',     permission: 'vat:read',         priority: 106, isNew: true },
-      { to: '/compliance/invoices',     label: 'E-Invoices',             icon: 'INVOICE',          permission: 'vat:read',         priority: 107, isNew: true },
-      { to: '/compliance/receipts',     label: 'E-Receipts',             icon: 'SUCCESS',          permission: 'vat:read',         priority: 108, isNew: true },
-      { to: '/compliance/bulk',         label: 'Bulk Operations',        icon: 'UPLOAD',           permission: 'vat:read',         priority: 109, isNew: true },
+      { to: '/compliance/eims',                label: 'EIMS / MoR',                    icon: 'SEND',             permission: 'settings:write',   priority: 105, isNew: true },
+      { to: '/compliance/dashboard',           label: 'Compliance Dashboard',          icon: 'SHIELD_CHECK',     permission: 'vat:read',         priority: 106, isNew: true },
+      { to: '/compliance/invoices',            label: 'E-Invoices',                    icon: 'INVOICE',          permission: 'vat:read',         priority: 107, isNew: true },
+      { to: '/compliance/invoice-summary',     label: 'Invoice Summary Report (MoR)',  icon: 'SEND',             permission: 'vat:file',         priority: 107, isNew: true, keywords: ['invoice summary', 'mor submission', 'eims summary', 'summary report'] },
+      { to: '/compliance/receipts',            label: 'E-Receipts',                    icon: 'SUCCESS',          permission: 'vat:read',         priority: 108, isNew: true },
+      { to: '/compliance/bulk',                label: 'Bulk Operations',               icon: 'UPLOAD',           permission: 'vat:read',         priority: 109, isNew: true },
       { to: '/compliance/checklists',   label: 'Compliance Checklists',  icon: 'CHECK_CIRCLE',     permission: 'vat:read',         priority: 110, isNew: true },
       { to: '/compliance/master-checklist', label: 'Master Compliance Checklist', icon: 'CLIPBOARD_LIST', permission: 'vat:read', priority: 111, isNew: true },
       { to: '/compliance/accreditation', label: 'System Accreditation (1142/2026)', icon: 'AWARD', permission: 'vat:read', priority: 112, isNew: true },
@@ -323,7 +324,6 @@ const STATIC_GROUPS: StaticGroup[] = [
       { to: '/settings/eims',     label: 'EIMS / MoR',        icon: 'SEND',         permission: 'eims:compliance', priority: 90, keywords: ['eims', 'mor', 'insa', 'bsp', 'source system'] },
       { to: '/settings/taxes',    label: 'Tax Rate Profiles',  icon: 'RECEIPT',      permission: 'settings:read',  priority: 110, keywords: ['vat rate', 'tot', 'wht', 'bit', 'drrf', 'tax profile'] },
       { to: '/settings/currencies', label: 'Currencies',        icon: 'GLOBE',         permission: 'settings:write', priority: 115, isNew: true },
-      { to: '/settings/maintaining-technology', label: 'Maintaining Technology', icon: 'SETTINGS', permission: 'settings:write', priority: 116, isNew: true },
       { to: '/control',           label: 'Control Center',     icon: 'GAUGE',        permission: 'settings:read',  pinnable: true, end: true, priority: 120 },
       { to: '/settings/catalog',  label: 'Settings Catalog',   icon: 'DATABASE',     permission: 'settings:write', priority: 130, keywords: ['settings catalog', 'setting definitions', 'categories'] },
       { to: '/settings/license',                 label: 'License & Subscription',  icon: 'KEY',           permission: 'settings:write', priority: 180 },
@@ -538,7 +538,7 @@ export class NavController {
         });
       }
 
-      items.sort((a, b) => (a.priority ?? 50) - (b.priority ?? 50));
+      items.sort((a: any, b: any) => (a.priority ?? 50) - (b.priority ?? 50));
 
       return {
         key: g.key,

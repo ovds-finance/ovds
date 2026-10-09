@@ -4,15 +4,16 @@
  */
 
 export const NOTIFICATION_EVENTS = {
-  TASK_ASSIGNED:       'notification.task.assigned',
-  TASK_STATUS_CHANGED: 'notification.task.status_changed',
-  TASK_DUE_SOON:       'notification.task.due_soon',
-  INVOICE_CREATED:     'notification.invoice.created',
-  INVOICE_OVERDUE:     'notification.invoice.overdue',
-  PAYMENT_RECEIVED:    'notification.payment.received',
-  USER_REGISTERED:     'notification.user.registered',
-  SYSTEM_ALERT:        'notification.system.alert',
-  CUSTOM:              'notification.custom',
+  TASK_ASSIGNED:           'notification.task.assigned',
+  TASK_STATUS_CHANGED:     'notification.task.status_changed',
+  TASK_DUE_SOON:           'notification.task.due_soon',
+  INVOICE_CREATED:         'notification.invoice.created',
+  INVOICE_OVERDUE:         'notification.invoice.overdue',
+  INVOICE_PAYMENT_REMINDER:'notification.invoice.payment_reminder',
+  PAYMENT_RECEIVED:        'notification.payment.received',
+  USER_REGISTERED:         'notification.user.registered',
+  SYSTEM_ALERT:            'notification.system.alert',
+  CUSTOM:                  'notification.custom',
 } as const;
 
 export type NotificationEventType =

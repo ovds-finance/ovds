@@ -18,7 +18,7 @@ interface TenantResolutionMetrics {
 
 const SUBDOMAIN_CACHE_MAX = 4096;
 const SUBDOMAIN_CACHE_TTL_MS = 5 * 60 * 1000;
-const METRICS_LOG_INTERVAL_MS = 60 * 1000;
+const _METRICS_LOG_INTERVAL_MS = 60 * 1000;
 
 const DEFAULT_RESERVED_SUBDOMAINS = new Set([
   'www', 'api', 'localhost', 'admin', 'app', 'dashboard', 'auth',

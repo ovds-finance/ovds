@@ -1,10 +1,8 @@
-import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import { Injectable, ExecutionContext, HttpException, HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { ThrottlerGuard, InjectThrottlerOptions, InjectThrottlerStorage, ThrottlerModuleOptions, ThrottlerStorage } from '@nestjs/throttler';
 import { Request } from 'express';
-
-import { THROTTLE_OPTIONS, ThrottleOptions } from './throttle.decorator';
 
 @Injectable()
 export class CustomThrottlerGuard extends ThrottlerGuard {
@@ -27,7 +25,6 @@ export class CustomThrottlerGuard extends ThrottlerGuard {
     // RFC 6585 §4 requires HTTP 429 for rate limiting — not 400.
     // Some WAFs and client SDKs rely on 429 to trigger automatic backoff.
     const ttlSeconds = Math.max(1, Math.ceil((throttlerLimitDetail?.ttl ?? 60) / 1000));
-    const { HttpException, HttpStatus } = require('@nestjs/common');
     throw new HttpException(
       {
         statusCode: HttpStatus.TOO_MANY_REQUESTS,

@@ -1,6 +1,7 @@
 import { Controller, Post, Body, UseGuards, Request, Get, Patch, Delete, Param, Query, HttpCode, HttpStatus, BadRequestException, ConflictException, NotImplementedException, Res, ServiceUnavailableException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ACCESS_TOKEN_MAX_AGE, REFRESH_TOKEN_MAX_AGE, THROTTLE_TTL_MS, AUTH_LOGIN_THROTTLE_LIMIT, AUTH_REGISTER_THROTTLE_LIMIT } from '@ovds/shared';
+import { BusinessType, TargetSystem } from '@ovds/database';
 import { Response } from 'express';
 
 import { CsrfProtectionMiddleware } from '../common/csrf-protection.middleware';
@@ -12,6 +13,7 @@ import { Permissions } from './decorators/permissions.decorator';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
+import { RefreshTokenGuard } from './guards/refresh-token.guard';
 import { RolesGuard } from './guards/roles.guard';
 
 
@@ -71,17 +73,32 @@ export class AuthController {
   @ApiOperation({ summary: 'Login with email and password' })
   @ApiResponse({ status: 200, description: 'Login successful' })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
-  async login(@Request() req: any, @Res() res: Response, @Body() body: { email: string; password: string }) {
-    const result = await this.authService.login(req.user);
-    const csrfToken = this.setAuthCookies(res, result.access_token, result.refresh_token);
-    const { access_token, refresh_token, ...safeUser } = result;
-    return res.status(HttpStatus.OK).json({ success: true, data: { user: safeUser.user, csrf_token: csrfToken } });
-  }
+   async login(@Request() req: any, @Res() res: Response, @Body() _body: { email: string; password: string }) {
+     const result = await this.authService.login(req.user);
+     const csrfToken = this.setAuthCookies(res, result.access_token, result.refresh_token);
+     const { access_token, refresh_token: _refresh_token, redirectPath, isMachineToken, ...safeUser } = result;
+     return res.status(HttpStatus.OK).json({
+       success: true,
+       data: {
+         user: safeUser.user,
+         // OVD-012 fix: include token in response body for SPA clients (portal, ovds-mor)
+         // that read from localStorage. The HttpOnly cookie is still set for browsers
+         // that support it. Both mechanisms are active simultaneously.
+         token: access_token,
+         csrf_token: csrfToken,
+         redirectPath,
+         isMachineToken,
+       },
+     });
+   }
 
   @Post('register')
   @Throttle(THROTTLE_TTL_MS, AUTH_REGISTER_THROTTLE_LIMIT)
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Register a new user' })
+  @ApiOperation({ summary: 'Register a new user — Phase 1 public landing account creation' })
+  @ApiResponse({ status: 201, description: 'Account created with GUEST_PENDING_VERIFICATION baseline role' })
+  @ApiResponse({ status: 400, description: 'Invalid business type or target system' })
+  @ApiResponse({ status: 409, description: 'Email already registered' })
   async register(
     @Body('password', PasswordPolicyPipe) _password: string,
     @Body() body: {
@@ -99,29 +116,154 @@ export class AuthController {
       referralCode?: string;
       role?: string;
       registrationMethod?: string;
+      // Phase 1: Public Landing & Account Creation — the registrant's
+      // Ethiopian Commercial Code entity type and chosen target app.
+      targetSystem?: string;
+      tin?: string;
+      tradeLicenseNo?: string;
+      tradeLicenseExpiry?: string;
     },
     @Res() res: Response,
   ) {
+    // Phase 1 guard: only Ethiopian Commercial Code business entity types
+    // and the four regulated target systems may enter the provisioning
+    // pipeline. Reject anything else before touching the database.
+    const businessTypes = Object.values(BusinessType);
+    const businessType = body.businessType?.toUpperCase();
+    if (businessType && !businessTypes.includes(businessType as BusinessType)) {
+      throw new BadRequestException(
+        `Invalid businessType "${body.businessType}". Expected one of: ${businessTypes.join(', ')}`,
+      );
+    }
+
+    const targetSystems = Object.values(TargetSystem);
+    const targetSystem = body.targetSystem?.toUpperCase();
+    if (targetSystem && !targetSystems.includes(targetSystem as TargetSystem)) {
+      throw new BadRequestException(
+        `Invalid targetSystem "${body.targetSystem}". Expected one of: ${targetSystems.join(', ')}`,
+      );
+    }
+
+    // The service always provisions a GUEST_PENDING_VERIFICATION identity —
+    // a free-form `role` from the request body must never override the
+    // Phase 1 baseline sandbox role.
+    const { role: _requestedRole, ...registrationPayload } = body;
+
     const result = await this.authService.register({
-      ...body,
+      ...registrationPayload,
+      businessType,
+      targetSystem,
       username: body.username || [body.firstName, body.lastName].filter(Boolean).join(' ') || body.email.split('@')[0],
     });
 
     // Set auth cookies — token delivered via HttpOnly cookie ONLY.
     // access_token is intentionally omitted from the response body.
     const csrfToken = this.setAuthCookies(res, result.access_token, result.refresh_token);
-    const { access_token, refresh_token, ...safe } = result;
+    const { access_token: _access_token, refresh_token: _refresh_token, ...safe } = result;
 
     return res.status(HttpStatus.CREATED).json({
       success: true,
       data: {
         user: safe.user,
         csrf_token: csrfToken,
+        redirectPath: safe.redirectPath,
+        isMachineToken: safe.isMachineToken,
         // token_delivery indicates the client should read the HttpOnly cookie,
         // not a body token. Omitting access_token here is intentional.
         token_delivery: 'cookie',
       },
     });
+  }
+
+  // ─── Phase 2: Regulatory Verification Endpoints ──────────────────────────────
+
+  @Post('verification/tin')
+  @UseGuards(JwtAuthGuard)
+  @Throttle(60000, 10)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Submit TIN for MoR verification (Phase 2)' })
+  async submitTinVerification(
+    @Request() req: any,
+    @Body() body: { tin: string },
+  ) {
+    return this.authService.submitTinVerification(req.user.userId, body.tin);
+  }
+
+  @Post('verification/pos-certificate')
+  @UseGuards(JwtAuthGuard)
+  @Throttle(60000, 5)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Submit POS Certificate for ovds-sync (Phase 2)' })
+  async submitPosCertificate(
+    @Request() req: any,
+    @Body() body: {
+      certificateNumber: string;
+      deviceSerialNumber: string;
+      deviceModel?: string;
+      manufacturer?: string;
+      registrationDate: string;
+      expiryDate?: string;
+      certificateFileUrl?: string;
+    },
+  ) {
+    return this.authService.submitPosCertificate(req.user.userId, body);
+  }
+
+  @Post('verification/aabe-certificate')
+  @UseGuards(JwtAuthGuard)
+  @Throttle(60000, 5)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Submit AABE Practicing Certificate for External Auditor (Phase 2)' })
+  async submitAabeCertificate(
+    @Request() req: any,
+    @Body() body: {
+      practicingCertNumber: string;
+      firmName: string;
+      firmRegistrationNumber?: string;
+      certificateExpiry: string;
+      certificateFileUrl?: string;
+    },
+  ) {
+    return this.authService.submitAabeCertificate(req.user.userId, body);
+  }
+
+  @Get('verification/status')
+  @UseGuards(JwtAuthGuard)
+  @Throttle(60000, 30)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get current verification status' })
+  async getVerificationStatus(@Request() req: any) {
+    return this.authService.getVerificationStatus(req.user.userId);
+  }
+
+  // ─── MoR Officer Endpoints (for ovds-mor backend) ────────────────────────────
+
+  @Post('mor/pos-certificate/:id/review')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Permissions('certificate:verify')
+  @Throttle(60000, 20)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'MoR Officer: Approve/Reject POS Certificate' })
+  async morOfficerReviewPosCertificate(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() body: { action: 'APPROVE' | 'REJECT'; notes?: string },
+  ) {
+    return this.authService.morOfficerReviewPosCertificate(id, req.user.userId, body.action, body.notes);
+  }
+
+  @Post('aabe/certificate/:id/review')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Permissions('certificate:verify')
+  @Throttle(60000, 10)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'AABE Registry: Approve/Reject Practicing Certificate' })
+  async aabeRegistryReviewCertificate(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() body: { action: 'APPROVE' | 'REJECT'; notes?: string },
+  ) {
+    return this.authService.aabeRegistryReviewCertificate(id, req.user.userId, body.action, body.notes);
   }
 
   @Get('check-email')
@@ -181,14 +323,15 @@ export class AuthController {
 
   @Post('refresh')
   @Throttle(60000, 10)
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(RefreshTokenGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Refresh access token' })
   async refresh(@Request() req: any, @Res() res: Response) {
-    const token = req.headers.authorization?.replace('Bearer ', '') || req.cookies?.refresh_token;
+    // req._refreshToken is set by RefreshTokenGuard after validating against JWT_REFRESH_SECRET
+    const token = req._refreshToken as string;
     const result = await this.authService.refreshToken(req.user.userId, token);
     const csrfToken = this.setAuthCookies(res, result.access_token, result.refresh_token);
-    const { access_token, refresh_token, ...safeResult } = result;
+    const { access_token: _at, refresh_token: _rt, ...safeResult } = result;
     return res.status(HttpStatus.OK).json({ success: true, data: { ...safeResult, csrf_token: csrfToken } });
   }
 
@@ -239,8 +382,8 @@ export class AuthController {
   @ApiOperation({ summary: 'List users' })
   async listUsers(@Query() query: any) {
     const result = await this.authService.listUsers({
-      page: query.page ? parseInt(query.page) : undefined,
-      limit: query.limit ? parseInt(query.limit) : undefined,
+      page:  query.page  ? parseInt(query.page,  10) : undefined,
+      limit: query.limit ? parseInt(query.limit, 10) : undefined,
       search: query.search,
       companyId: query.companyId,
     });
@@ -254,6 +397,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a user' })
   async updateUser(
+    @Request() req: any,
     @Param('id') id: string,
     @Body() body: {
       username?: string;
@@ -264,10 +408,16 @@ export class AuthController {
       role?: string;
       isActive?: boolean;
       companyId?: string;
-      businessType?: string;
     },
   ) {
-    return this.authService.updateUser(id, body);
+    // The actor is passed explicitly so that service-layer privilege checks
+    // (role escalation, cross-tenant transfer) can never be skipped by a caller
+    // that forgets to supply it.
+    return this.authService.updateUser(id, body, {
+      userId: req?.user?.userId,
+      role: req?.user?.role,
+      companyId: req?.user?.companyId ?? null,
+    });
   }
 
   @Delete('users/:id')
@@ -426,7 +576,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login with Fayda national digital ID (requires FAYDA_API_KEY)' })
   @ApiResponse({ status: 501, description: 'Fayda API key not configured' })
-  faydaLogin(@Body() body: { nationalId: string; pin: string }) {
+  faydaLogin(@Body() _body: { nationalId: string; pin: string }) {
     if (!process.env['FAYDA_API_KEY']) {
       throw new NotImplementedException(
         'Fayda digital ID login is not available. Contact your system administrator to configure FAYDA_API_KEY.',
@@ -441,7 +591,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login with TIN and PIN (requires TIN_API_KEY)' })
   @ApiResponse({ status: 501, description: 'TIN login API key not configured' })
-  tinLogin(@Body() body: { tin: string; pin: string }) {
+  tinLogin(@Body() _body: { tin: string; pin: string }) {
     if (!process.env['TIN_API_KEY']) {
       throw new NotImplementedException(
         'TIN-based login is not available. Configure TIN_API_KEY to enable ERCA TIN authentication.',
@@ -455,7 +605,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify eKYB (electronic Know Your Business) via Fayda (requires EKYB_API_KEY)' })
   @ApiResponse({ status: 501, description: 'eKYB API key not configured' })
-  ekybVerify(@Body() body: { faydaId: string; tin?: string }) {
+  ekybVerify(@Body() _body: { faydaId: string; tin?: string }) {
     if (!process.env['EKYB_API_KEY']) {
       throw new NotImplementedException(
         'eKYB verification is not available. Configure EKYB_API_KEY to enable electronic business verification.',

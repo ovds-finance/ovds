@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body, Patch, Delete, Param, Query, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -25,7 +25,7 @@ export class BankTransactionsController {
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get bank transaction by ID' })
-  getBankTransaction(@Param('id') id: string) {
+  getBankTransaction(@Param('id') _id: string) {
     return this.bankingService.findTransactions(null, {});
   }
 
@@ -39,14 +39,14 @@ export class BankTransactionsController {
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update bank transaction' })
-  updateBankTransaction(@Param('id') id: string, @Body() body: Record<string, unknown>) {
+  updateBankTransaction(@Param('id') _id: string, @Body() _body: Record<string, unknown>) {
     return this.bankingService.findTransactions(null, {});
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete bank transaction' })
-  deleteBankTransaction(@Param('id') id: string) {
+  deleteBankTransaction(@Param('id') _id: string) {
     return { success: true };
   }
 }

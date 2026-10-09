@@ -118,3 +118,89 @@ export class CalculatePenaltyDto {
   @IsOptional() @IsString() @MaxLength(7)
   period?: string;
 }
+
+// ─── Enhanced Penalty Calculation (using tax-calculator engine) ────────────────
+
+/**
+ * Tax types accepted by the tax-calculator engine. Declared once so the
+ * validation decorator and the field type cannot drift apart, and so the
+ * service signatures in `tax.service.ts` receive a value TypeScript accepts
+ * rather than a bare `string`.
+ */
+export const CALCULABLE_TAX_TYPES = ['VAT', 'TOT', 'WHT', 'BIT'] as const;
+
+export type CalculableTaxType = (typeof CALCULABLE_TAX_TYPES)[number];
+
+export class CalculateTaxPenaltiesDto {
+  @ApiProperty({ description: 'Tax type: VAT | TOT | WHT | BIT', enum: CALCULABLE_TAX_TYPES })
+  @IsIn(CALCULABLE_TAX_TYPES)
+  taxType: CalculableTaxType;
+
+  @ApiProperty({ description: 'Tax amount due (ETB)' })
+  @IsString()
+  taxDue: string;
+
+  @ApiProperty({ description: 'Days past due date' })
+  @IsNumber() @Min(0)
+  daysLate: number;
+
+  @ApiPropertyOptional({ description: 'Under-declared amount (ETB)' })
+  @IsOptional() @IsString()
+  underDeclaredAmount?: string;
+
+  @ApiPropertyOptional({ description: 'Whether this is a false/fraudulent return' })
+  @IsOptional() @IsNumber()
+  isFalseReturn?: number; // 0 or 1
+}
+
+// ─── Interest Calculation ──────────────────────────────────────────────────────
+
+export class CalculateTaxInterestDto {
+  @ApiProperty({ description: 'Tax type identifier' })
+  @IsString()
+  taxType: string;
+
+  @ApiProperty({ description: 'Principal tax amount (ETB)' })
+  @IsString()
+  principal: string;
+
+  @ApiProperty({ description: 'Due date in ISO format' })
+  @IsDateString()
+  dueDate: string;
+
+  @ApiPropertyOptional({ description: 'Payment date (defaults to now)' })
+  @IsOptional() @IsDateString()
+  paidDate?: string;
+
+  @ApiPropertyOptional({ description: 'Use compound monthly interest' })
+  @IsOptional() @IsNumber()
+  compoundMonthly?: number; // 0 or 1
+}
+
+// ─── Total Liability Calculation ──────────────────────────────────────────────
+
+export class CalculateTotalLiabilityDto {
+  @ApiProperty({ description: 'Tax type: VAT | TOT | WHT | BIT', enum: CALCULABLE_TAX_TYPES })
+  @IsIn(CALCULABLE_TAX_TYPES)
+  taxType: CalculableTaxType;
+
+  @ApiProperty({ description: 'Tax amount due (ETB)' })
+  @IsString()
+  taxDue: string;
+
+  @ApiProperty({ description: 'Due date in ISO format' })
+  @IsDateString()
+  dueDate: string;
+
+  @ApiPropertyOptional({ description: 'Under-declared amount (ETB)' })
+  @IsOptional() @IsString()
+  underDeclaredAmount?: string;
+
+  @ApiPropertyOptional({ description: 'Whether this is a false/fraudulent return' })
+  @IsOptional() @IsNumber()
+  isFalseReturn?: number;
+
+  @ApiPropertyOptional({ description: 'Payment date (defaults to now)' })
+  @IsOptional() @IsDateString()
+  paidDate?: string;
+}

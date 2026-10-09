@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, Request, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -15,6 +15,14 @@ import { PurchasesService } from './purchases.service';
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class PurchasesController {
   constructor(private readonly purchasesService: PurchasesService) {}
+
+  @Get('bills/stats')
+  @Permissions('bills:read')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get bill stats' })
+  billStats(@Request() req: any) {
+    return this.purchasesService.getBillStats(req.user?.companyId);
+  }
 
   @Get('bills')
   @Permissions('bills:read')

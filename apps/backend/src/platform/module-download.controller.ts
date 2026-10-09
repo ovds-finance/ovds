@@ -38,7 +38,6 @@ import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import {
   ModuleDownloadService,
   type StartDownloadDto,
-  type DeploymentType,
 } from './module-download.service';
 
 // ── DTOs (validated inline — class-validator decorators omitted to keep the

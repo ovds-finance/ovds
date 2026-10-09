@@ -521,7 +521,7 @@ describe('Preservation: bulk delete all-success path — all fulfilled, count eq
   it('empty selection: Promise.allSettled of empty array resolves immediately with zero results', async () => {
     const results = await Promise.allSettled([]);
     expect(results).toHaveLength(0);
-    const succeeded = results.filter(r => r.status === 'fulfilled').length;
+    const succeeded = (results as Array<{status: string}>).filter(r => r.status === 'fulfilled').length;
     expect(succeeded).toBe(0);
   });
 });

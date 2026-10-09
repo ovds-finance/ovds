@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
-import { PAGINATION_DEFAULT_LIMIT, DEFAULT_VAT_RATE, DEFAULT_DUE_DAYS_MS } from '@ovds/shared';
+import { PAGINATION_DEFAULT_LIMIT, ETH_TAX, DEFAULT_DUE_DAYS_MS } from '@ovds/shared';
 
 import { PrismaService } from '../common/prisma.service';
 
@@ -139,7 +139,7 @@ export class EstimatesService {
 
   async create(data: Record<string, any>, _userId?: string) {
     const itemsData: any[] = data.items || [];
-    const vatRate = Number(data.vatRate || DEFAULT_VAT_RATE);
+    const vatRate = Number(data.vatRate || ETH_TAX.VAT_RATE);
     const totals = this.calculateEstimateTotals(
       itemsData,
       vatRate,
@@ -177,7 +177,7 @@ export class EstimatesService {
     await this.findOne(id);
 
     const itemsData: any[] = data.items || [];
-    const vatRate = Number(data.vatRate || DEFAULT_VAT_RATE);
+    const vatRate = Number(data.vatRate || ETH_TAX.VAT_RATE);
 
     // Only recalculate totals when items are supplied in the update payload
     let totalsUpdate: Record<string, unknown> = {};
@@ -268,7 +268,7 @@ export class EstimatesService {
         return [];
       }
     })();
-    const vatRate = DEFAULT_VAT_RATE;
+    const vatRate = ETH_TAX.VAT_RATE;
     const totals = this.calculateEstimateTotals(itemsData, vatRate);
 
     const invoice = await this.prisma.$transaction(async (tx) => {
@@ -340,7 +340,7 @@ export class EstimatesService {
     let nextSeq = 1;
     if (last?.estimateNumber) {
       const match = last.estimateNumber.match(/EST-\d{4}-(\d+)/);
-      if (match) nextSeq = parseInt(match[1]) + 1;
+      if (match) nextSeq = parseInt(match[1], 10) + 1;
     }
     return { nextNumber: `${prefix}-${year}-${String(nextSeq).padStart(4, '0')}` };
   }

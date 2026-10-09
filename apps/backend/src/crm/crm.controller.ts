@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
-import { Request } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards, HttpCode, HttpStatus, NotFoundException , Request } from '@nestjs/common';
+
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -279,10 +279,25 @@ export class CrmController {
   }
 
   @Get('customers/me')
-  @Roles('ADMIN', 'SALES', 'CRM', 'EMPLOYEE')
+  @Roles('ADMIN', 'SALES', 'CRM', 'EMPLOYEE', 'TAXPAYER', 'CLIENT')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get current customer profile' })
+  @ApiOperation({ summary: 'Get current customer/taxpayer profile (scoped to authenticated user)' })
   getMyProfile(@Request() req: any) {
     return this.crmService.findCustomerByUserId(req.user?.userId);
+  }
+
+  @Patch('customers/me')
+  @Roles('ADMIN', 'SALES', 'CRM', 'EMPLOYEE', 'TAXPAYER', 'CLIENT')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Update own customer profile (name, phone, address — read-only fields excluded)' })
+  async updateMyProfile(@Request() req: any, @Body() body: Record<string, unknown>) {
+    // OA-002 fix: self-service profile update. Ownership is enforced by looking
+    // up the customer record by the authenticated userId, so the caller cannot
+    // update another customer's record by guessing an id.
+    const customer = await this.crmService.findCustomerByUserId(req.user?.userId);
+    if (!customer) {
+      throw new NotFoundException('Profile not found for current user');
+    }
+    return this.crmService.updateCustomer((customer as any).id, body);
   }
 }

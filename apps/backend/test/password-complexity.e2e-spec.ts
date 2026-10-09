@@ -1,15 +1,14 @@
 import { INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
-import { LoginDto, RegisterDto, ChangePasswordDto } from '../../../packages/shared/dto/src/auth/auth.dto';
 import { AppModule } from '../src/app.module';
 
 describe('Password Complexity (E2E)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    const moduleFixture: Test.TestingModule = await Test.createTestingModule({
+    const moduleFixture: any = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 

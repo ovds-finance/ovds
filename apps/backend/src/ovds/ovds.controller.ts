@@ -1,11 +1,21 @@
-﻿import {
-  Controller, Get, Post, Body, Patch, Delete, Param, Query, UseGuards, Request, ValidationPipe,
-  HttpCode, HttpStatus, BadRequestException,
+import {
+  Controller, Get, Post, Body, Patch, Delete, Param, Query, Headers, UseGuards, Request, ValidationPipe,
+  HttpCode, HttpStatus, BadRequestException, Logger,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { DoubleEntryService } from '@ovds/domains-double-entry';
 import { VatService } from '@ovds/domains-vat';
-import { PAGINATION_DEFAULT_LIMIT, LATEST_RELEASES_LIMIT } from '@ovds/shared';
+import {
+  PAGINATION_DEFAULT_LIMIT,
+  LATEST_RELEASES_LIMIT,
+  analyzeIfrs15Contract,
+  Ifrs15ContractInput,
+  Ifrs15LineItem,
+  autoApplyIfrs15Flags as applyIfrs15Flags,
+  calculateLeaseInitialRecognition,
+  generateLeaseAmortisationSchedule,
+  assessLeaseModification as assessLeaseModificationImpl,
+} from '@ovds/shared';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -18,8 +28,10 @@ import { EimsService } from '../eims/eims.service';
 import { HrService } from '../hr/hr.service';
 import { ItemsService } from '../items/items.service';
 import { PurchasesService } from '../purchases/purchases.service';
+import { TaxService } from '../tax/tax.service';
 import { CreateInvoiceDto, UpdateInvoiceDto, RecordPaymentDto } from '../sales/dto/invoice.dto';
 import { EstimatesService } from '../sales/estimates.service';
+import { SalesOrderFiscalService } from '../sales/sales-order.service';
 import { SalesService } from '../sales/sales.service';
 import { SecurityAssessmentService } from '../security-assessment/security-assessment.service';
 
@@ -34,8 +46,10 @@ const MILLISECONDS_PER_DAY = 86400000;
 @Controller('ovds')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class OvdsController {
+  private readonly logger = new Logger(OvdsController.name);
   constructor(
     private readonly salesService: SalesService,
+    private readonly salesOrderFiscal: SalesOrderFiscalService,
     private readonly estimatesService: EstimatesService,
     private readonly purchasesService: PurchasesService,
     private readonly itemsService: ItemsService,
@@ -48,6 +62,7 @@ export class OvdsController {
     private readonly securityAssessmentService: SecurityAssessmentService,
     private readonly doubleEntry: DoubleEntryService,
     private readonly prisma: PrismaService,
+    private readonly taxService: TaxService,
   ) {}
 
   // ── Invoices — static routes FIRST (must appear before any :id handler) ──────
@@ -55,10 +70,103 @@ export class OvdsController {
   @Get('invoices/stats')
   @Roles('ADMIN', 'SALES', 'FINANCE')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Invoice stats' })
+  @ApiOperation({ summary: 'Invoice stats — counts + AR/AP amounts for dashboard widgets' })
   async getInvoiceStats(@Query('companyId') companyId?: string) {
-    const data = await this.salesService.getStats(companyId);
-    return { success: true, data };
+    const counts = await this.salesService.getStats(companyId);
+    const where: any = companyId ? { companyId } : {};
+
+    // Amount aggregates consumed by ReceivablesPayablesWidget and the main
+    // Dashboard.tsx (overdueAmount, pendingAmount, paidAmount, thisTotal, paidThis).
+    const [
+      overdueAmt,
+      pendingAmt,
+      paidAmt,
+      totalUnpaidInvoicesAmt,
+      totalUnpaidBillsAmt,
+      overdueBillsAmt,
+      overdueBillsCnt,
+      annualRevenueAmt,
+    ] = await Promise.all([
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: 'OVERDUE' },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: { in: ['PENDING', 'PARTIAL'] } },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: 'PAID' },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+
+      // AR: open + overdue invoices (not yet collected)
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: { in: ['PENDING', 'PARTIAL', 'OVERDUE'] } },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+
+      // AP: unpaid bills
+      this.prisma.bill.aggregate({
+        _sum: { total: true },
+        where: { ...where, status: { in: ['PENDING', 'PARTIAL', 'OVERDUE', 'APPROVED'] } },
+      }).catch(() => ({ _sum: { total: null } })),
+
+      // Overdue bills amount
+      this.prisma.bill.aggregate({
+        _sum: { total: true },
+        where: { ...where, status: 'OVERDUE' },
+      }).catch(() => ({ _sum: { total: null } })),
+
+      // Overdue bills count
+      this.prisma.bill.count({
+        where: { ...where, status: 'OVERDUE' },
+      }).catch(() => 0),
+
+      // Annual revenue — rolling 12 months for VAT threshold check
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: {
+          ...where,
+          status: { not: 'CANCELLED' },
+          date: { gte: new Date(Date.now() - 365 * 86_400_000) },
+        },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+    ]);
+
+    const overdueAmount  = Number(overdueAmt._sum?.totalAmount ?? 0);
+    const pendingAmount  = Number(pendingAmt._sum?.totalAmount ?? 0);
+    const paidAmount     = Number(paidAmt._sum?.totalAmount ?? 0);
+    const thisTotal      = paidAmount + pendingAmount + overdueAmount;
+    const totalAR        = Number(totalUnpaidInvoicesAmt._sum?.totalAmount ?? 0);
+    const totalAP        = Number(totalUnpaidBillsAmt._sum?.total ?? 0);
+
+    return {
+      success: true,
+      data: {
+        ...counts,
+        // Amount fields for Dashboard.tsx
+        overdueAmount,
+        pendingAmount,
+        paidAmount,
+        thisTotal,
+        paidThis: paidAmount,
+        annualRevenue: Number(annualRevenueAmt._sum?.totalAmount ?? 0),
+        // AR/AP fields for ReceivablesPayablesWidget
+        totalAR,
+        totalUnpaidInvoices:    totalAR,
+        openInvoicesAmount:     totalAR - overdueAmount,
+        overdueInvoicesAmount:  overdueAmount,
+        // AP fields
+        totalAP,
+        totalUnpaidBills:       totalAP,
+        openBillsAmount:        totalAP - Number(overdueBillsAmt._sum?.total ?? 0),
+        overdueBillsAmount:     Number(overdueBillsAmt._sum?.total ?? 0),
+        overdueBillsCount:      overdueBillsCnt,
+      },
+    };
   }
 
   @Get('invoices/next-number')
@@ -105,13 +213,18 @@ export class OvdsController {
   // ── Invoices — collection routes ─────────────────────────────────────────────
 
   @Get('invoices')
-  @Roles('ADMIN', 'SALES', 'FINANCE')
+  @Roles('ADMIN', 'SALES', 'FINANCE', 'TAXPAYER', 'CLIENT')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List invoices' })
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
   @ApiQuery({ name: 'status', required: false })
   @ApiQuery({ name: 'customerId', required: false })
+  @ApiQuery({ name: 'search', required: false, description: 'Matches customerName or invoiceNumber' })
+  @ApiQuery({ name: 'dateFrom', required: false, description: 'ISO date — inclusive lower bound on invoice date' })
+  @ApiQuery({ name: 'dateTo', required: false, description: 'ISO date — inclusive upper bound on invoice date' })
+  @ApiQuery({ name: 'sortBy', required: false, description: 'date | totalAmount | status | invoiceNumber' })
+  @ApiQuery({ name: 'sortOrder', required: false, description: 'asc | desc' })
   async getInvoices(@Query() query: Record<string, unknown>, @Request() req: any) {
     const result = await this.salesService.findAll({ ...query, companyId: query.companyId || req.user?.companyId });
     return { success: true, data: paginated(result.data, result.total, result.page, result.limit) };
@@ -126,10 +239,61 @@ export class OvdsController {
     return { success: true, data };
   }
 
-  // ── Invoices — dynamic :id routes (task 4.3 will add GET invoices/:id here) ──
+  // ── Payments flat list (must be BEFORE invoices/:id to avoid route clash) ────
+  // OVD-007 fix — Portal Payments page called /ovds/invoices/payments (flat list)
+  // which did not exist. This returns all InvoicePayment records for the company.
+
+  @Get('invoices/payments')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'SALES', 'TAXPAYER', 'CLIENT')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'List all invoice payments for the company (flat list for portal)' })
+  @ApiQuery({ name: 'page',  required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async listAllPayments(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Query('page')  page  = '1',
+    @Query('limit') limit = '50',
+  ) {
+    const companyId: string | undefined =
+      (headers['x-company-id'] as string | undefined) || req?.user?.companyId;
+
+    if (!companyId) return { success: true, data: [], pagination: { total: 0, page: 1, take: 50, pages: 0 } };
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const takeNum = Math.min(200, parseInt(limit, 10) || 50);
+
+    const [payments, total] = await Promise.all([
+      this.prisma.invoicePayment.findMany({
+        where: { invoice: { companyId } },
+        take: takeNum,
+        skip: (pageNum - 1) * takeNum,
+        orderBy: { paidAt: 'desc' },
+        include: {
+          invoice: { select: { invoiceNumber: true, companyId: true } },
+        },
+      }),
+      this.prisma.invoicePayment.count({ where: { invoice: { companyId } } }),
+    ]);
+
+    return {
+      success: true,
+      data: payments.map((p: any) => ({
+        id:            p.id,
+        amount:        Number(p.amount),
+        method:        p.method ?? 'UNKNOWN',
+        paidAt:        p.paidAt?.toISOString() ?? p.createdAt?.toISOString(),
+        reference:     p.reference ?? null,
+        invoiceNumber: p.invoice?.invoiceNumber ?? null,
+      })),
+      pagination: { total, page: pageNum, take: takeNum, pages: Math.ceil(total / takeNum) },
+    };
+  }
+
+  // ── Invoices — dynamic :id routes ────────────────────────────────────────────
 
   @Get('invoices/:id')
-  @Roles('ADMIN', 'SALES', 'FINANCE')
+  @Roles('ADMIN', 'SALES', 'FINANCE', 'TAXPAYER', 'CLIENT')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get invoice by ID' })
   async getInvoice(@Param('id') id: string) {
@@ -194,7 +358,7 @@ export class OvdsController {
   }
 
   @Get('invoices/:id/payments')
-  @Roles('ADMIN', 'SALES', 'FINANCE')
+  @Roles('ADMIN', 'SALES', 'FINANCE', 'TAXPAYER', 'CLIENT')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get payments for invoice' })
   async getInvoicePayments(@Param('id') id: string) {
@@ -250,7 +414,7 @@ export class OvdsController {
   }
 
   @Get('invoices/:id/pdf')
-  @Roles('ADMIN', 'SALES', 'FINANCE')
+  @Roles('ADMIN', 'SALES', 'FINANCE', 'TAXPAYER', 'CLIENT')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get invoice PDF URL' })
   async getInvoicePdf(@Param('id') id: string) {
@@ -833,25 +997,106 @@ export class OvdsController {
   @Get('reports/balance-sheet')
   @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Balance sheet report' })
-  async getBalanceSheet() {
-    const accounts = await this.prisma.account.findMany({ include: { ledgerEntries: true } });
-    const assets = accounts.filter(a => a.type === 'ASSET');
-    const liabilities = accounts.filter(a => a.type === 'LIABILITY');
-    const equity = accounts.filter(a => a.type === 'EQUITY');
-    return { success: true, data: { assets, liabilities, equity } };
+  @ApiOperation({ summary: 'Balance sheet report — scoped to the requesting company' })
+  async getBalanceSheet(@Query('companyId') companyId?: string, @Request() req?: any) {
+    const cid = companyId ?? req?.user?.companyId ?? undefined;
+    const where: Record<string, unknown> = cid ? { companyId: cid } : {};
+
+    const accounts = await this.prisma.account.findMany({
+      where,
+      include: {
+        ledgerEntries: {
+          select: { debit: true, credit: true },
+        },
+      },
+      orderBy: { code: 'asc' },
+    });
+
+    const mapAccounts = (accs: typeof accounts) =>
+      accs.map(a => ({
+        id:     a.id,
+        code:   a.code,
+        name:   a.name,
+        type:   a.type,
+        debit:  a.ledgerEntries.reduce((s, le) => s + Number(le.debit  ?? 0), 0),
+        credit: a.ledgerEntries.reduce((s, le) => s + Number(le.credit ?? 0), 0),
+        balance: a.ledgerEntries.reduce((s, le) => s + Number(le.debit ?? 0) - Number(le.credit ?? 0), 0),
+      }));
+
+    const assets      = mapAccounts(accounts.filter(a => a.type === 'ASSET'));
+    const liabilities = mapAccounts(accounts.filter(a => a.type === 'LIABILITY'));
+    const equity      = mapAccounts(accounts.filter(a => a.type === 'EQUITY'));
+
+    const totalAssets      = assets.reduce((s, a) => s + a.balance, 0);
+    const totalLiabilities = liabilities.reduce((s, a) => s + a.balance, 0);
+    const totalEquity      = equity.reduce((s, a) => s + a.balance, 0);
+    const totalLE          = totalLiabilities + totalEquity;
+
+    return {
+      success: true,
+      data: {
+        assets,
+        liabilities,
+        equity,
+        totalAssets:               Math.round(totalAssets * 100) / 100,
+        totalLiabilities:          Math.round(totalLiabilities * 100) / 100,
+        totalEquity:               Math.round(totalEquity * 100) / 100,
+        totalLiabilitiesAndEquity: Math.round(totalLE * 100) / 100,
+        isBalanced:                Math.abs(totalAssets - totalLE) < 0.01,
+      },
+    };
   }
 
   @Get('reports/profit-loss')
   @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Profit and loss report' })
-  async getProfitLoss() {
-    const income = await this.prisma.account.findMany({ where: { type: 'INCOME' }, include: { ledgerEntries: true } });
-    const expenses = await this.prisma.account.findMany({ where: { type: 'EXPENSE' }, include: { ledgerEntries: true } });
-    const totalIncome = income.reduce((s, a) => s + (a.ledgerEntries?.reduce((ss, le) => ss + Number(le.credit ?? 0) - Number(le.debit ?? 0), 0) ?? 0), 0);
-    const totalExpenses = expenses.reduce((s, a) => s + (a.ledgerEntries?.reduce((ss, le) => ss + Number(le.debit ?? 0) - Number(le.credit ?? 0), 0) ?? 0), 0);
-    return { success: true, data: { income: totalIncome, expenses: totalExpenses, net: totalIncome - totalExpenses } };
+  @ApiOperation({ summary: 'Profit and loss report — scoped to the requesting company' })
+  async getProfitLoss(@Query('companyId') companyId?: string, @Request() req?: any) {
+    const cid = companyId ?? req?.user?.companyId ?? undefined;
+    const where: Record<string, unknown> = cid ? { companyId: cid } : {};
+
+    const [revenueAccounts, expenseAccounts] = await Promise.all([
+      this.prisma.account.findMany({
+        where: { ...where, type: { in: ['REVENUE', 'INCOME'] as any } },
+        include: { ledgerEntries: { select: { debit: true, credit: true } } },
+        orderBy: { code: 'asc' },
+      }),
+      this.prisma.account.findMany({
+        where: { ...where, type: 'EXPENSE' },
+        include: { ledgerEntries: { select: { debit: true, credit: true } } },
+        orderBy: { code: 'asc' },
+      }),
+    ]);
+
+    const mapAccounts = (accs: typeof revenueAccounts, isRevenue: boolean) =>
+      accs.map(a => {
+        const debit  = a.ledgerEntries.reduce((s, le) => s + Number(le.debit  ?? 0), 0);
+        const credit = a.ledgerEntries.reduce((s, le) => s + Number(le.credit ?? 0), 0);
+        // Revenue: credits increase balance; Expense: debits increase balance
+        const amount = isRevenue ? credit - debit : debit - credit;
+        return { id: a.id, code: a.code, name: a.name, type: a.type, amount };
+      });
+
+    const revenue  = mapAccounts(revenueAccounts, true);
+    const expenses = mapAccounts(expenseAccounts, false);
+
+    const totalRevenue  = revenue.reduce((s, a) => s + a.amount, 0);
+    const totalExpenses = expenses.reduce((s, a) => s + a.amount, 0);
+    const grossProfit   = totalRevenue - totalExpenses;
+
+    return {
+      success: true,
+      data: {
+        revenue,
+        expenses,
+        income:        totalRevenue,   // backward compat alias
+        totalRevenue:  Math.round(totalRevenue  * 100) / 100,
+        totalExpenses: Math.round(totalExpenses * 100) / 100,
+        grossProfit:   Math.round(grossProfit   * 100) / 100,
+        net:           Math.round(grossProfit   * 100) / 100,  // backward compat alias
+        netIncome:     Math.round(grossProfit   * 100) / 100,
+      },
+    };
   }
 
   @Get('reports/ar-aging-full')
@@ -1079,10 +1324,210 @@ export class OvdsController {
         // Skip if already posted for this period
       }
     }
-    return { success: true, data: { period, posted, total: leases.length } };
+     return { success: true, data: { period, posted, total: leases.length } };
   }
 
-  @Post('budgets/refresh-actuals')
+  @Post('leases/initial-recognition')
+  @Roles('ADMIN', 'FINANCE')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'IFRS 16 lease initial recognition — calculates lease liability and ROU asset' })
+  async leaseInitialRecognition(@Body() body: Record<string, unknown>, @Request() req?: any) {
+    const leaseNumber = (body.leaseNumber as string) ?? `LEASE-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const leaseType = (body.leaseType as 'FINANCE' | 'OPERATING') ?? 'FINANCE';
+    const assetDescription = (body.assetDescription as string) ?? '';
+    const assetCategory = (body.assetCategory as 'PROPERTY' | 'VEHICLE' | 'EQUIPMENT' | 'OTHER') ?? 'OTHER';
+    const lessorName = (body.lessorName as string) ?? '';
+    const commencementDate = body.commencementDate ? new Date(body.commencementDate as string) : new Date();
+    const endDate = body.endDate ? new Date(body.endDate as string) : new Date(commencementDate.getTime() + 365 * 24 * 60 * 60 * 1000);
+    const termMonths = Number(body.termMonths);
+    const monthlyPayment = Number(body.monthlyPayment);
+    const discountRate = body.discountRate !== undefined ? Number(body.discountRate) : undefined;
+    const initialDirectCosts = body.initialDirectCosts ? Number(body.initialDirectCosts) : undefined;
+    const prepaidRent = body.prepaidRent ? Number(body.prepaidRent) : undefined;
+    const leaseIncentives = body.leaseIncentives ? Number(body.leaseIncentives) : undefined;
+    const residualValueGuarantee = body.residualValueGuarantee !== undefined ? Number(body.residualValueGuarantee) : undefined;
+    const purchaseOptionPrice = body.purchaseOptionPrice !== undefined ? Number(body.purchaseOptionPrice) : undefined;
+    const purchaseOptionCertain = (body.purchaseOptionCertain as boolean) ?? false;
+    const renewalOptions = body.renewalOptions as string | undefined;
+    const companyId = (body.companyId as string) || req?.user?.companyId;
+
+    if (!Number.isFinite(termMonths) || termMonths <= 0) {
+      throw new BadRequestException('termMonths must be a positive integer');
+    }
+    if (!Number.isFinite(monthlyPayment) || monthlyPayment <= 0) {
+      throw new BadRequestException('monthlyPayment must be a positive number');
+    }
+
+    const leaseInput = {
+      leaseNumber,
+      leaseType,
+      assetDescription,
+      assetCategory,
+      lessorName,
+      commencementDate,
+      endDate,
+      termMonths,
+      monthlyPayment,
+      discountRate,
+      initialDirectCosts,
+      prepaidRent,
+      leaseIncentives,
+      residualValueGuarantee,
+      purchaseOptionPrice,
+      purchaseOptionCertain,
+      renewalOptions,
+      currency: body.currency as string ?? 'ETB',
+    };
+
+    // IFRS 16 initial recognition calculation
+    const calc = calculateLeaseInitialRecognition(leaseInput);
+
+    // IFRS 16 amortisation schedule
+    const schedule = generateLeaseAmortisationSchedule(leaseInput, calc);
+
+    // Persist lease with calculated values
+    const leaseData = await this.prisma.lease.create({
+      data: {
+        leaseNumber,
+        leaseType,
+        assetDescription,
+        assetCategory,
+        lessorName,
+        lessorTin: body.lessorTin as string | undefined,
+        commencementDate,
+        endDate,
+        termMonths,
+        monthlyPayment: monthlyPayment as any,
+        discountRate: calc.discountRate as any,
+        rouAssetInitial: calc.rouAsset as any,
+        rouAssetCarrying: calc.rouAsset as any,
+        leaseLiabilityInitial: calc.leaseLiability as any,
+        leaseLiabilityCurrent: calc.leaseLiability as any,
+        residualValueGuarantee: residualValueGuarantee as any,
+        purchaseOptionPrice: purchaseOptionPrice as any,
+        purchaseOptionCertain,
+        renewalOptions,
+        notes: `IFRS 16 initial recognition — exemption: ${calc.exemptionApplied}`,
+        companyId,
+      } as any,
+    }).catch((e: any) => { throw new BadRequestException(e.message); });
+
+      // Schedule is returned to caller; monthly entries are posted via POST /leases/post-monthly-entries
+
+    // Create initial journal entry for ROU + liability
+    if (calc.leaseLiability > 0) {
+      // Look up GL accounts by code for proper double-entry posting
+      const rouAccount = await this.prisma.account.findFirst({
+        where: { code: '1200', companyId: companyId ?? undefined },
+      }).catch(() => null);
+      const liabilityAccount = await this.prisma.account.findFirst({
+        where: { code: '2400', companyId: companyId ?? undefined },
+      }).catch(() => null);
+
+      if (rouAccount && liabilityAccount) {
+        await this.prisma.journalEntry.create({
+          data: {
+            entryNumber: `JE-${leaseNumber}`,
+            companyId,
+            date: commencementDate,
+            description: `IFRS 16 initial recognition for lease ${leaseNumber}`,
+            reference: leaseData.id,
+            status: 'POSTED',
+            journalLine: {
+              create: [
+                { accountId: rouAccount.id, companyId, debit: calc.rouAsset, credit: 0, description: 'Right of use asset' },
+                { accountId: liabilityAccount.id, companyId, debit: 0, credit: calc.leaseLiability, description: 'Lease liability — IFRS 16' },
+              ],
+            },
+          } as any,
+        }).catch(() => null);
+      }
+    }
+
+    return {
+      success: true,
+      data: {
+        leaseId: leaseData.id,
+        leaseNumber,
+        initialRecognition: calc,
+        amortisationSchedule: {
+          entryCount: schedule.entries.length,
+          totalInterestExpense: schedule.totalInterestExpense,
+          totalDepreciation: schedule.totalDepreciation,
+          totalPayments: schedule.totalPayments,
+        },
+        scheduleEntries: schedule.entries.slice(0, 12), // First 12 months
+      },
+    };
+  }
+
+  @Post('leases/modification-analysis')
+  @Roles('ADMIN', 'FINANCE')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'IFRS 16 lease modification impact assessment' })
+  async assessLeaseModification(@Body() body: { leaseId: string; modifiedTerms: Record<string, unknown> }, @Request() _req?: any) {
+    const lease = await this.prisma.lease.findFirst({
+      where: { id: body.leaseId },
+    }).catch(() => null);
+
+    if (!lease) throw new BadRequestException('Lease not found');
+
+    const originalInput = {
+      leaseNumber: lease.leaseNumber,
+      leaseType: lease.leaseType as 'FINANCE' | 'OPERATING',
+      assetDescription: lease.assetDescription,
+      assetCategory: lease.assetCategory as 'PROPERTY' | 'VEHICLE' | 'EQUIPMENT' | 'OTHER',
+      lessorName: lease.lessorName,
+      commencementDate: lease.commencementDate,
+      endDate: lease.endDate,
+      termMonths: lease.termMonths,
+      monthlyPayment: Number(lease.monthlyPayment),
+      discountRate: Number(lease.discountRate),
+      initialDirectCosts: 0,
+      prepaidRent: 0,
+      leaseIncentives: 0,
+      residualValueGuarantee: lease.residualValueGuarantee ? Number(lease.residualValueGuarantee) : undefined,
+      purchaseOptionPrice: lease.purchaseOptionPrice ? Number(lease.purchaseOptionPrice) : undefined,
+      purchaseOptionCertain: lease.purchaseOptionCertain,
+      renewalOptions: lease.renewalOptions,
+      currency: 'ETB',
+    };
+
+    const modifiedInput = {
+      leaseNumber: lease.leaseNumber,
+      leaseType: (body.modifiedTerms.leaseType as 'FINANCE' | 'OPERATING') ?? lease.leaseType as 'FINANCE' | 'OPERATING',
+      assetDescription: (body.modifiedTerms.assetDescription as string) ?? lease.assetDescription,
+      assetCategory: (body.modifiedTerms.assetCategory as 'PROPERTY' | 'VEHICLE' | 'EQUIPMENT' | 'OTHER') ?? lease.assetCategory as 'PROPERTY' | 'VEHICLE' | 'EQUIPMENT' | 'OTHER',
+      lessorName: (body.modifiedTerms.lessorName as string) ?? lease.lessorName,
+      commencementDate: lease.commencementDate,
+      endDate: body.modifiedTerms.endDate ? new Date(body.modifiedTerms.endDate as string) : lease.endDate,
+      termMonths: (body.modifiedTerms.termMonths as number) ?? lease.termMonths,
+      monthlyPayment: (body.modifiedTerms.monthlyPayment as number) ?? Number(lease.monthlyPayment),
+      discountRate: body.modifiedTerms.discountRate !== undefined ? Number(body.modifiedTerms.discountRate) : Number(lease.discountRate),
+      initialDirectCosts: body.modifiedTerms.initialDirectCosts ? Number(body.modifiedTerms.initialDirectCosts) : 0,
+      prepaidRent: body.modifiedTerms.prepaidRent ? Number(body.modifiedTerms.prepaidRent) : 0,
+      leaseIncentives: body.modifiedTerms.leaseIncentives ? Number(body.modifiedTerms.leaseIncentives) : 0,
+      residualValueGuarantee: body.modifiedTerms.residualValueGuarantee !== undefined ? Number(body.modifiedTerms.residualValueGuarantee) : (lease.residualValueGuarantee ? Number(lease.residualValueGuarantee) : undefined),
+      purchaseOptionPrice: body.modifiedTerms.purchaseOptionPrice !== undefined ? Number(body.modifiedTerms.purchaseOptionPrice) : (lease.purchaseOptionPrice ? Number(lease.purchaseOptionPrice) : undefined),
+      purchaseOptionCertain: body.modifiedTerms.purchaseOptionCertain !== undefined ? Boolean(body.modifiedTerms.purchaseOptionCertain) : lease.purchaseOptionCertain,
+      renewalOptions: body.modifiedTerms.renewalOptions as string | undefined ?? lease.renewalOptions,
+      currency: 'ETB',
+    };
+
+    const impact = assessLeaseModificationImpl(originalInput, modifiedInput);
+
+    return {
+      success: true,
+      data: {
+        leaseId: body.leaseId,
+        leaseNumber: lease.leaseNumber,
+        originalLiability: Number(lease.leaseLiabilityInitial),
+        modifiedLiability: calculateLeaseInitialRecognition(modifiedInput).leaseLiability,
+        impact,
+      },
+    };
+  }
+
   @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Refresh budget actualAmount from posted JournalLines' })
@@ -1195,7 +1640,7 @@ export class OvdsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a tax rate' })
   async createTaxRate(@Body() body: Record<string, unknown>) {
-    const { Prisma } = await import('@prisma/client');
+    const { Prisma } = await import('@ovds/database');
     const rate = await this.prisma.taxRule.create({
       data: {
         code:           (body.code as string) || `CUSTOM_${Date.now()}`,
@@ -1223,7 +1668,7 @@ export class OvdsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a tax rate' })
   async updateTaxRate(@Param('id') id: string, @Body() body: Record<string, unknown>) {
-    const { Prisma } = await import('@prisma/client');
+    const { Prisma } = await import('@ovds/database');
     const update: Record<string, unknown> = {};
     if (body.name        !== undefined) update.name        = body.name;
     if (body.label       !== undefined) update.label       = body.label;
@@ -1258,7 +1703,7 @@ export class OvdsController {
     }
     // Insert the canonical Ethiopian rate set defined in shared constants.
     const { ETH_TAX } = await import('@ovds/shared');
-    const { Prisma } = await import('@prisma/client');
+    const { Prisma } = await import('@ovds/database');
     const rules = [
       { code: 'VAT_ET',       name: 'Standard VAT',             rate: ETH_TAX.VAT_RATE },
       { code: 'WHT_GOODS',    name: 'WHT — Goods',              rate: ETH_TAX.WHT_GOODS_RATE },
@@ -1315,12 +1760,53 @@ export class OvdsController {
   }
 
   @Get('reports/cash-flow')
-  @Roles('ADMIN', 'FINANCE')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'OVDS', 'SPURADMIN')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cash flow report' })
-  async getCashFlow() {
-    const transactions = await this.prisma.bankTransaction.findMany({ orderBy: { date: 'desc' } });
-    return { success: true, data: transactions };
+  @ApiOperation({ summary: 'Cash flow report — operating/investing/financing breakdown' })
+  async getCashFlow(@Query('companyId') companyId?: string, @Request() req?: any) {
+    const cid = companyId ?? req?.user?.companyId ?? undefined;
+    const where: any = cid ? { companyId: cid } : {};
+
+    // Six-month window for trend context
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+    const [paidInvoices, paidBills, payments] = await Promise.all([
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: 'PAID' },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+      this.prisma.bill.aggregate({
+        _sum: { total: true },
+        where: { ...where, status: 'PAID' },
+      }).catch(() => ({ _sum: { total: null } })),
+      this.prisma.payment.aggregate({
+        _sum: { amount: true },
+        where: { ...where, createdAt: { gte: sixMonthsAgo } },
+      }).catch(() => ({ _sum: { amount: null } })),
+    ]);
+
+    const incoming = Number(paidInvoices._sum?.totalAmount ?? 0);
+    const outgoing = Number(paidBills._sum?.total ?? 0);
+    const operating = incoming - outgoing;
+    const investing = 0;  // Fixed assets / investments — extend when FixedAsset model is available
+    const financing = Number(payments._sum?.amount ?? 0);
+    const netCashFlow = operating + investing + financing;
+
+    return {
+      success: true,
+      data: {
+        incoming,
+        outgoing,
+        profit: operating,
+        operating: { net: operating, inflows: incoming, outflows: outgoing },
+        investing:  { net: investing },
+        financing:  { net: financing },
+        netCashFlow,
+        totalInflow:  incoming,
+        totalOutflow: outgoing,
+      },
+    };
   }
 
   @Get('reports/expense-summary')
@@ -1336,16 +1822,81 @@ export class OvdsController {
   @Get('reports/financial-summary')
   @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Financial summary' })
-  async getFinancialSummary() {
-    const [invoices, bills, expenses] = await Promise.all([
-      this.prisma.invoice.findMany(),
-      this.prisma.bill.findMany(),
-      this.prisma.expenseClaim.findMany(),
+  @ApiOperation({ summary: 'Financial summary — balance-sheet snapshot for FinancialHealthWidget' })
+  async getFinancialSummary(@Query('companyId') companyId?: string, @Request() req?: any) {
+    const cid = companyId ?? req?.user?.companyId ?? undefined;
+    const where: any = cid ? { companyId: cid } : {};
+
+    const [
+      paidInvoicesAgg,
+      unpaidInvoicesAgg,
+      overdueInvoicesCnt,
+      paidBillsAgg,
+      unpaidBillsAgg,
+      pendingBillsCnt,
+      bankBalanceAgg,
+      expensesAgg,
+    ] = await Promise.all([
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: 'PAID' },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: { in: ['PENDING', 'PARTIAL', 'OVERDUE'] } },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+
+      this.prisma.invoice.count({
+        where: { ...where, status: 'OVERDUE' },
+      }).catch(() => 0),
+
+      this.prisma.bill.aggregate({
+        _sum: { total: true },
+        where: { ...where, status: 'PAID' },
+      }).catch(() => ({ _sum: { total: null } })),
+
+      this.prisma.bill.aggregate({
+        _sum: { total: true },
+        where: { ...where, status: { in: ['PENDING', 'PARTIAL', 'OVERDUE', 'APPROVED'] } },
+      }).catch(() => ({ _sum: { total: null } })),
+
+      this.prisma.bill.count({
+        where: { ...where, status: { in: ['PENDING', 'APPROVED'] } },
+      }).catch(() => 0),
+
+      this.prisma.bankAccount.aggregate({
+        _sum: { balance: true },
+        where: { ...where },
+      }).catch(() => ({ _sum: { balance: null } })),
+
+      this.prisma.expenseClaim.aggregate({
+        _sum: { amount: true },
+        where: { ...where },
+      }).catch(() => ({ _sum: { amount: null } })),
     ]);
-    const revenue = invoices.filter(i => i.status === 'PAID').reduce((s, i) => s + Number(i.totalAmount ?? 0), 0);
-    const costs = bills.filter(b => b.status === 'PAID').reduce((s, b) => s + Number(b.total ?? 0), 0) + expenses.reduce((s, e) => s + Number(e.amount ?? 0), 0);
-    return { success: true, data: { revenue, costs, net: revenue - costs } };
+
+    const revenue  = Number(paidInvoicesAgg._sum?.totalAmount ?? 0);
+    const costs    = Number(paidBillsAgg._sum?.total ?? 0) + Number(expensesAgg._sum?.amount ?? 0);
+    const ar       = Number(unpaidInvoicesAgg._sum?.totalAmount ?? 0);
+    const ap       = Number(unpaidBillsAgg._sum?.total ?? 0);
+    const cash     = Number(bankBalanceAgg._sum?.balance ?? 0);
+
+    return {
+      success: true,
+      data: {
+        revenue,
+        expenses: costs,
+        costs,
+        net:         revenue - costs,
+        netPosition: cash + ar - ap,
+        cash,
+        ar,
+        ap,
+        overdueInvoices: overdueInvoicesCnt,
+        pendingBills:    pendingBillsCnt,
+      },
+    };
   }
 
   @Get('reports/health-score')
@@ -1378,6 +1929,82 @@ export class OvdsController {
     const solvency = overdueArPenalty < 20 ? 'good' : overdueArPenalty < 40 ? 'fair' : 'poor';
 
     return { success: true, data: { score, factors: { liquidity, profitability, solvency }, kpis: { totalInvoices, paidInvoices, overdueInvoices, totalBills, overdueBills, collectionRate: Math.round(collectionRate * 100) } } };
+  }
+
+  // ── /ovds/reports/ratios ──────────────────────────────────────────────────
+  // Consumed by FinancialRatioWidget. Returns ratio groups with values
+  // benchmarked against Ethiopian SMB norms.
+  @Get('reports/ratios')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'OVDS', 'SPURADMIN', 'AUDITOR')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Financial ratios benchmarked against Ethiopian SMB norms' })
+  async getFinancialRatios(@Query('companyId') companyId?: string, @Request() req?: any) {
+    const cid = companyId ?? req?.user?.companyId ?? undefined;
+    const where: any = cid ? { companyId: cid } : {};
+
+    const [
+      paidInvoicesAgg,
+      unpaidInvoicesAgg,
+      paidBillsAgg,
+      unpaidBillsAgg,
+      expensesAgg,
+      bankBalanceAgg,
+      overdueInvoicesCnt,
+      totalInvoicesCnt,
+      paidInvoicesCnt,
+    ] = await Promise.all([
+      this.prisma.invoice.aggregate({ _sum: { totalAmount: true }, where: { ...where, status: 'PAID' } }).catch(() => ({ _sum: { totalAmount: null } })),
+      this.prisma.invoice.aggregate({ _sum: { totalAmount: true }, where: { ...where, status: { in: ['PENDING', 'PARTIAL', 'OVERDUE'] } } }).catch(() => ({ _sum: { totalAmount: null } })),
+      this.prisma.bill.aggregate({ _sum: { total: true }, where: { ...where, status: 'PAID' } }).catch(() => ({ _sum: { total: null } })),
+      this.prisma.bill.aggregate({ _sum: { total: true }, where: { ...where, status: { in: ['PENDING', 'PARTIAL', 'OVERDUE', 'APPROVED'] } } }).catch(() => ({ _sum: { total: null } })),
+      this.prisma.expenseClaim.aggregate({ _sum: { amount: true }, where: { ...where } }).catch(() => ({ _sum: { amount: null } })),
+      this.prisma.bankAccount.aggregate({ _sum: { balance: true }, where: { ...where } }).catch(() => ({ _sum: { balance: null } })),
+      this.prisma.invoice.count({ where: { ...where, status: 'OVERDUE' } }).catch(() => 0),
+      this.prisma.invoice.count({ where }).catch(() => 0),
+      this.prisma.invoice.count({ where: { ...where, status: 'PAID' } }).catch(() => 0),
+    ]);
+
+    const revenue    = Number(paidInvoicesAgg._sum?.totalAmount ?? 0);
+    const ar         = Number(unpaidInvoicesAgg._sum?.totalAmount ?? 0);
+    const ap         = Number(unpaidBillsAgg._sum?.total ?? 0);
+    const expenses   = Number(paidBillsAgg._sum?.total ?? 0) + Number(expensesAgg._sum?.amount ?? 0);
+    const cash       = Number(bankBalanceAgg._sum?.balance ?? 0);
+    const grossProfit = revenue - expenses;
+    const collRate   = totalInvoicesCnt > 0 ? paidInvoicesCnt / totalInvoicesCnt : 0;
+
+    // Avoid division-by-zero with safe denominators
+    const _safeRev  = revenue  || 1;
+    const _safeExp  = expenses || 1;
+    const _safeAP   = ap       || 1;
+
+    const data = [
+      {
+        group: 'Profitability',
+        ratios: [
+          { id: 'gross_margin',     label: 'Gross Profit Margin',  value: revenue > 0 ? grossProfit / revenue : null,  benchmark: 0.30, unit: '%',    higherIsBetter: true,  description: 'Revenue minus cost of goods / Revenue. Ethiopian SMB benchmark: 30%.' },
+          { id: 'net_margin',       label: 'Net Profit Margin',    value: revenue > 0 ? (revenue - expenses) / revenue : null, benchmark: 0.10, unit: '%', higherIsBetter: true, description: 'Net profit as a % of revenue. Ethiopian SMB benchmark: 10%.' },
+          { id: 'expense_ratio',    label: 'Expense Ratio',        value: revenue > 0 ? expenses / revenue : null,     benchmark: 0.70, unit: '%',    higherIsBetter: false, description: 'Total expenses as a % of revenue. Lower is better. Benchmark: 70%.' },
+        ],
+      },
+      {
+        group: 'Liquidity',
+        ratios: [
+          { id: 'current_ratio',    label: 'Current Ratio',        value: ap > 0 ? (cash + ar) / ap : null,            benchmark: 1.5,  unit: 'x',    higherIsBetter: true,  description: '(Cash + AR) / AP. Measures ability to cover short-term obligations. Benchmark: 1.5x.' },
+          { id: 'cash_ratio',       label: 'Cash Ratio',           value: ap > 0 ? cash / ap : null,                   benchmark: 0.5,  unit: 'x',    higherIsBetter: true,  description: 'Cash / AP. Pure cash coverage of current liabilities. Benchmark: 0.5x.' },
+          { id: 'collection_rate',  label: 'Collection Rate',      value: collRate,                                     benchmark: 0.85, unit: '%',    higherIsBetter: true,  description: 'Paid invoices / Total invoices. How well you collect what you invoice. Benchmark: 85%.' },
+        ],
+      },
+      {
+        group: 'Efficiency',
+        ratios: [
+          { id: 'ar_turnover',      label: 'AR Turnover',          value: ar > 0 ? revenue / ar : null,                benchmark: 6.0,  unit: 'x',    higherIsBetter: true,  description: 'Revenue / AR. How many times receivables are collected per year. Benchmark: 6x.' },
+          { id: 'dso',              label: 'Days Sales Outstanding', value: revenue > 0 ? (ar / (revenue / 365)) : null, benchmark: 45,  unit: 'days', higherIsBetter: false, description: 'Average days to collect payment after a sale. Benchmark: 45 days.' },
+          { id: 'overdue_rate',     label: 'Overdue Invoice Rate',  value: totalInvoicesCnt > 0 ? overdueInvoicesCnt / totalInvoicesCnt : 0, benchmark: 0.05, unit: '%', higherIsBetter: false, description: 'Overdue invoices / Total invoices. Target below 5%.' },
+        ],
+      },
+    ];
+
+    return { success: true, data };
   }
 
   @Get('tax-rates/seed-et')
@@ -1514,14 +2141,14 @@ export class OvdsController {
     }).catch(() => []);
     return { success: true, data: { companyId: cid, date: date ?? null, schedule: schedules } };
   }
-
-  @Get('reports/ifrs15/compliance-check')
+   @Get('reports/ifrs15/compliance-check')
   @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'IFRS 15 compliance check — verifies 5-step model completion on posted invoices' })
+  @ApiOperation({ summary: 'IFRS 15 compliance check — verifies 5-step model completion on posted invoices with automated analysis' })
   async getIfrs15ComplianceCheck(@Query('companyId') companyId?: string, @Request() req?: any) {
     const cid = companyId || req?.user?.companyId || undefined;
     const where = cid ? { companyId: cid, status: { not: 'DRAFT' as const } } : { status: { not: 'DRAFT' as const } };
+
     const [total, step1, step2, step3, step4, step5] = await Promise.all([
       this.prisma.invoice.count({ where: where as any }).catch(() => 0),
       this.prisma.invoice.count({ where: { ...(where as any), ifrs15Step1Complete: true } }).catch(() => 0),
@@ -1530,6 +2157,7 @@ export class OvdsController {
       this.prisma.invoice.count({ where: { ...(where as any), ifrs15Step4Complete: true } }).catch(() => 0),
       this.prisma.invoice.count({ where: { ...(where as any), ifrs15Step5Complete: true } }).catch(() => 0),
     ]);
+
     const allStepsComplete = (n: number) => total > 0 && n === total;
     const compliant = allStepsComplete(step1) && allStepsComplete(step2) && allStepsComplete(step3) && allStepsComplete(step4) && allStepsComplete(step5);
     const issues: string[] = [];
@@ -1538,7 +2166,169 @@ export class OvdsController {
     if (!allStepsComplete(step3)) issues.push(`${total - step3} invoice(s) missing Step 3 (transaction price)`);
     if (!allStepsComplete(step4)) issues.push(`${total - step4} invoice(s) missing Step 4 (price allocation)`);
     if (!allStepsComplete(step5)) issues.push(`${total - step5} invoice(s) missing Step 5 (revenue recognition)`);
-    return { success: true, data: { compliant, issues, total, steps: { step1, step2, step3, step4, step5 } } };
+
+    // Automated 5-step analysis on a sample of non-compliant invoices
+    const nonCompliantInvoices = await this.prisma.invoice.findMany({
+      where: { ...(where as any), OR: [{ ifrs15Step1Complete: false }, { ifrs15Step2Complete: false }, { ifrs15Step3Complete: false }, { ifrs15Step4Complete: false }, { ifrs15Step5Complete: false }] },
+      select: {
+        id: true, invoiceNumber: true, customerName: true, totalAmount: true, vatAmount: true,
+        subtotal: true, discountAmount: true, status: true, isVatRegistered: true, vatRate: true,
+        ifrsContractRef: true, ifrsPerformanceObligation: true, ifrsRecognitionTiming: true,
+        ifrsVariableConsideration: true, ifrsHasWarranty: true, ifrsWarrantyProvision: true,
+        paymentTerms: true, dueDate: true,
+      },
+      take: 50,
+    }).catch(() => []);
+
+    const automatedAnalyses = nonCompliantInvoices.map((inv) => {
+      // Parse line items from the invoice's JSON field or treat as single obligation
+      const itemsField = (inv as any).items;
+      let parsedItems: Ifrs15LineItem[] = [];
+      try {
+        parsedItems = itemsField ? JSON.parse(itemsField) : [];
+      } catch {
+        // Fallback: treat subtotal as single line item
+      }
+
+      if (parsedItems.length === 0) {
+        parsedItems = [{
+          description: 'Invoice goods/services',
+          quantity: 1,
+          unitPrice: Number(inv.subtotal),
+          amount: Number(inv.subtotal),
+        }];
+      }
+
+      const input: Ifrs15ContractInput = {
+        invoiceId: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        customerName: inv.customerName,
+        currency: 'ETB',
+        subtotal: Number(inv.subtotal),
+        vatAmount: Number(inv.vatAmount),
+        discountAmount: Number(inv.discountAmount),
+        totalAmount: Number(inv.totalAmount),
+        status: inv.status,
+        isVatRegistered: inv.isVatRegistered,
+        vatRate: Number(inv.vatRate),
+        contractRef: inv.ifrsContractRef,
+        performanceObligation: inv.ifrsPerformanceObligation,
+        recognitionTiming: inv.ifrsRecognitionTiming,
+        variableConsideration: inv.ifrsVariableConsideration,
+        hasWarranty: inv.ifrsHasWarranty,
+        warrantyProvision: inv.ifrsWarrantyProvision ? Number(inv.ifrsWarrantyProvision) : null,
+        paymentTerms: inv.paymentTerms,
+        dueDate: inv.dueDate,
+        items: parsedItems,
+      };
+
+      return analyzeIfrs15Contract(input);
+    });
+
+    const autoCompliant = automatedAnalyses.filter((a) => a.isCompliant).length;
+    const autoNonCompliant = automatedAnalyses.filter((a) => !a.isCompliant).length;
+
+    return {
+      success: true,
+      data: {
+        compliant,
+        issues,
+        total,
+        steps: { step1, step2, step3, step4, step5 },
+        automatedAnalysis: {
+          invoicesAnalyzed: automatedAnalyses.length,
+          autoCompliant,
+          autoNonCompliant,
+          autoCompliantRate: automatedAnalyses.length > 0 ? autoCompliant / automatedAnalyses.length : 0,
+          sampleAnalyses: automatedAnalyses.slice(0, 10),
+        },
+      },
+    };
+  }
+
+  @Post('reports/ifrs15/auto-apply-flags')
+  @Roles('ADMIN', 'FINANCE')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Automatically apply IFRS 15 step flags to invoices based on 5-step engine analysis' })
+  async autoApplyIfrs15Flags(@Body() body: Record<string, unknown>, @Request() req?: any) {
+    const companyId = (body.companyId as string) || req?.user?.companyId;
+    const where: any = { status: { not: 'DRAFT' as const } };
+    if (companyId) where.companyId = companyId;
+
+    const invoices = await this.prisma.invoice.findMany({
+      where,
+      select: {
+        id: true, invoiceNumber: true, customerName: true, totalAmount: true, vatAmount: true,
+        subtotal: true, discountAmount: true, status: true, isVatRegistered: true, vatRate: true,
+        ifrsContractRef: true, ifrsPerformanceObligation: true, ifrsRecognitionTiming: true,
+        ifrsVariableConsideration: true, ifrsHasWarranty: true, ifrsWarrantyProvision: true,
+        paymentTerms: true, dueDate: true, items: true,
+      },
+      take: 200,
+    }).catch(() => []);
+
+    let updated = 0;
+    const results: Array<{ invoiceId: string; invoiceNumber: string; flags: Record<string, boolean> }> = [];
+
+    for (const inv of invoices) {
+      let parsedItems: Ifrs15LineItem[] = [];
+      try {
+        parsedItems = inv.items ? JSON.parse(inv.items) : [];
+      } catch {
+        parsedItems = [];
+      }
+
+      if (parsedItems.length === 0) {
+        parsedItems = [{
+          description: 'Invoice goods/services',
+          quantity: 1,
+          unitPrice: Number(inv.subtotal),
+          amount: Number(inv.subtotal),
+        }];
+      }
+
+      const input: Ifrs15ContractInput = {
+        invoiceId: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        customerName: inv.customerName,
+        currency: 'ETB',
+        subtotal: Number(inv.subtotal),
+        vatAmount: Number(inv.vatAmount),
+        discountAmount: Number(inv.discountAmount),
+        totalAmount: Number(inv.totalAmount),
+        status: inv.status,
+        isVatRegistered: inv.isVatRegistered,
+        vatRate: Number(inv.vatRate),
+        contractRef: inv.ifrsContractRef,
+        performanceObligation: inv.ifrsPerformanceObligation,
+        recognitionTiming: inv.ifrsRecognitionTiming,
+        variableConsideration: inv.ifrsVariableConsideration,
+        hasWarranty: inv.ifrsHasWarranty,
+        warrantyProvision: inv.ifrsWarrantyProvision ? Number(inv.ifrsWarrantyProvision) : null,
+        paymentTerms: inv.paymentTerms ?? undefined,
+        dueDate: inv.dueDate,
+        items: parsedItems,
+      };
+
+      const flags = applyIfrs15Flags(input as any);
+
+      await this.prisma.invoice.update({
+        where: { id: inv.id },
+        data: flags as any,
+      }).catch(() => null);
+
+      updated++;
+      results.push({ invoiceId: inv.id, invoiceNumber: inv.invoiceNumber, flags });
+    }
+
+    return {
+      success: true,
+      data: {
+        processed: invoices.length,
+        updated,
+        results: results.slice(0, 50),
+      },
+    };
   }
 
   @Get('reports/ifrs15/contract/:invoiceId')
@@ -1600,7 +2390,7 @@ export class OvdsController {
       return { success: true, data: { posted: 0, message: 'No unposted ECL provisions found' } };
     }
     // Mark provisions as posted — real GL posting would call DoubleEntryService here.
-    await this.prisma.eclProvision.updateMany({ where, data: { postedToGl: true } as any }).catch(() => {});
+    await this.prisma.eclProvision.updateMany({ where, data: { postedToGl: true } as any }).catch(() => undefined);
     return { success: true, data: { posted: (unposted as any[]).length } };
   }
 
@@ -1731,19 +2521,43 @@ export class OvdsController {
     return { success: true, data: { invoices, bills, accounts, health: 'ACTIVE' } };
   }
 
-  @Get('revenue-trend')
-  @Roles('ADMIN', 'FINANCE')
+  @Get('reports/revenue-trend')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'OVDS', 'SPURADMIN', 'SALES')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Revenue trend data' })
+  @ApiOperation({ summary: 'Revenue trend — last 6 months grouped by month' })
   async getRevenueTrend(@Query('companyId') companyId?: string, @Request() req?: any) {
     const cid = companyId || req?.user?.companyId || undefined;
-    const where = cid ? { companyId: cid } : {};
-    const invoices = await this.prisma.invoice.findMany({
-      where,
-      select: { date: true, totalAmount: true },
-      orderBy: { date: 'asc' },
-    });
-    return { success: true, data: invoices };
+    const where: any = cid ? { companyId: cid } : {};
+
+    // Build last-6-months buckets
+    const now = new Date();
+    const months: { key: string; label: string; gte: Date; lt: Date }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      months.push({
+        key:   `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`,
+        label: d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }),
+        gte:   d,
+        lt:    new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)),
+      });
+    }
+
+    const results = await Promise.all(
+      months.map(m =>
+        this.prisma.invoice.aggregate({
+          _sum: { totalAmount: true },
+          where: { ...where, date: { gte: m.gte, lt: m.lt }, status: { not: 'CANCELLED' } },
+        }).catch(() => ({ _sum: { totalAmount: null } })),
+      ),
+    );
+
+    const data = months.map((m, i) => ({
+      month:   m.label,
+      key:     m.key,
+      revenue: Number(results[i]._sum?.totalAmount ?? 0),
+    }));
+
+    return { success: true, data };
   }
 
   @Post('pipeline/execute')
@@ -2318,7 +3132,7 @@ export class OvdsController {
   @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List entity groups (consolidation structure)' })
-  async getEntityGroups(@Query('companyId') companyId?: string) {
+  async getEntityGroups(@Query('companyId') _companyId?: string) {
     const data = await this.prisma.entityGroup.findMany({ orderBy: { name: 'asc' } });
     return { success: true, data };
   }
@@ -2476,7 +3290,7 @@ export class OvdsController {
   @ApiOperation({ summary: 'List lines for a report definition' })
   async getReportLines(
     @Param('definitionId') definitionId: string,
-    @Query('companyId') companyId?: string,
+    @Query('companyId') _companyId?: string,
   ) {
     const data = await this.prisma.reportLine.findMany({
       where: { reportDefinitionId: definitionId },
@@ -2869,12 +3683,28 @@ export class OvdsController {
   @ApiOperation({ summary: 'Create a sales order' })
   async createSalesOrder(@Body() body: Record<string, unknown>, @Request() req: any) {
     const { OrderLines, ...header } = body as any;
+    const lines: any[] = (OrderLines ?? []).map((l: any, i: number) => ({ ...l, LineNo: l.LineNo ?? i + 1 }));
+    // Quotation-stage withholding (FR-WH-1/2): statutory 3% above the
+    // goods/services thresholds for company partners, or the configured
+    // government percentage for B2G partners — unless the payload
+    // already carries explicit wht fields, which then win.
+    const fiscal = await this.salesOrderFiscal.computeWithholdingFields({
+      companyId: header.companyId ?? req.user?.companyId,
+      customerId: header.CustomerId,
+      lines,
+      explicit: {
+        whtApplicable: header.whtApplicable,
+        whtRate: header.whtRate,
+        whtAmount: header.whtAmount,
+      },
+    });
     const data = await this.prisma.salesOrder.create({
       data: {
         ...header,
+        ...fiscal,
         CreatedBy: header.CreatedBy ?? req.user?.userId,
-        OrderLines: OrderLines?.length
-          ? { create: OrderLines.map((l: any, i: number) => ({ ...l, LineNo: l.LineNo ?? i + 1 })) }
+        OrderLines: lines.length
+          ? { create: lines }
           : undefined,
       } as any,
       include: { OrderLines: true },
@@ -2912,12 +3742,34 @@ export class OvdsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a sales order' })
   async updateSalesOrder(@Param('id') id: string, @Body() body: Record<string, unknown>) {
-    const { OrderLines, ...header } = body as any;
+    // Line updates are not part of this endpoint; withholding is
+    // recomputed from the persisted lines after the header update.
+    const header: Record<string, unknown> = { ...(body as any) };
+    delete header.OrderLines;
+    const hasExplicitWht =
+      header.whtApplicable !== undefined ||
+      header.whtAmount !== undefined ||
+      header.whtRate !== undefined;
     const data = await this.prisma.salesOrder.update({
       where: { id },
       data: header as any,
       include: { OrderLines: true },
     });
+    // Recompute quotation-stage withholding from the persisted lines
+    // unless the caller explicitly set the wht fields on this update.
+    if (!hasExplicitWht) {
+      const fiscal = await this.salesOrderFiscal.computeWithholdingFields({
+        companyId: data.companyId,
+        customerId: data.CustomerId,
+        lines: data.OrderLines ?? [],
+      });
+      const recomputed = await this.prisma.salesOrder.update({
+        where: { id },
+        data: fiscal as any,
+        include: { OrderLines: true },
+      });
+      return { success: true, data: recomputed };
+    }
     return { success: true, data };
   }
 
@@ -2951,6 +3803,11 @@ export class OvdsController {
       include: { OrderLines: true },
     });
     if (!order) throw new BadRequestException('Sales order not found');
+    // Propagate the order onto the invoice (FR-WH-3 / sale_order §5.2):
+    // walk-in customer contact, the quotation-stage withholding so the
+    // invoice carries it unchanged, and the partner's Ethiopian
+    // identity/address fields as the MoR buyerDetails payload.
+    const fiscalFragment = await this.salesOrderFiscal.buildInvoiceFragment(order as any);
     const invoice = await this.salesService.create({
       companyId:    (order as any).companyId,
       customerId:   (order as any).CustomerId,
@@ -2958,6 +3815,14 @@ export class OvdsController {
       currency:     (order as any).CurrencyCode ?? 'ETB',
       currencyRate: Number((order as any).CurrencyRate ?? 1),
       notes:        (order as any).notes ?? undefined,
+      walkingCustomerPhone: fiscalFragment.walkingCustomerPhone,
+      walkingCustomerEmail: fiscalFragment.walkingCustomerEmail,
+      whtAmount: fiscalFragment.whtAmount,
+      whtRate: fiscalFragment.whtRate,
+      whtType: fiscalFragment.whtType,
+      isGovernmentEntity: fiscalFragment.isGovernmentEntity,
+      customerType: fiscalFragment.customerType,
+      buyerDetails: fiscalFragment.buyerDetails,
       items: ((order as any).OrderLines ?? []).map((l: any) => ({
         description: l.description,
         quantity:    l.OrderedQty,
@@ -2972,4 +3837,425 @@ export class OvdsController {
     });
     return { success: true, data: invoice };
   }
+
+  // ── Payment Verification ────────────────────────────────────────────────────
+  // POST /ovds/payments/verify — verify customer payment against Ethiopian
+  // financial networks (CBE Birr, Telebirr, Awash, Dashen, Amole, Leul fallback)
+
+  @Post('payments/verify')
+  @Roles('ADMIN', 'FINANCE', 'OVDS', 'SALES')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Verify payment against Ethiopian financial networks' })
+  async verifyPayment(@Request() req: any, @Body() body: {
+    reference: string;
+    network: 'CBE_BIRR' | 'TELEBIRR' | 'AWASH_BANK' | 'DASHEN_BANK' | 'AMOLE' | 'LEUL_FALLBACK';
+    expectedAmount?: number;
+    invoiceId?: string;
+  }) {
+    const companyId = req.user?.companyId;
+    if (!companyId) throw new BadRequestException('Company context required');
+
+    // Resolve network credentials from company integration settings
+    // For now, use environment variables as fallback
+    const networkConfigs: Record<string, { apiUrl: string; apiKey: string; merchantId: string }> = {
+      CBE_BIRR: {
+        apiUrl: process.env.CBE_BIRR_API_URL ?? '',
+        apiKey: process.env.CBE_BIRR_API_KEY ?? '',
+        merchantId: process.env.CBE_BIRR_MERCHANT_ID ?? '',
+      },
+      TELEBIRR: {
+        apiUrl: process.env.TELEBIRR_API_URL ?? '',
+        apiKey: process.env.TELEBIRR_API_KEY ?? '',
+        merchantId: process.env.TELEBIRR_MERCHANT_ID ?? '',
+      },
+      AWASH_BANK: {
+        apiUrl: process.env.AWASH_BANK_API_URL ?? '',
+        apiKey: process.env.AWASH_BANK_API_KEY ?? '',
+        merchantId: process.env.AWASH_BANK_MERCHANT_ID ?? '',
+      },
+      DASHEN_BANK: {
+        apiUrl: process.env.DASHEN_BANK_API_URL ?? '',
+        apiKey: process.env.DASHEN_BANK_API_KEY ?? '',
+        merchantId: process.env.DASHEN_BANK_MERCHANT_ID ?? '',
+      },
+      AMOLE: {
+        apiUrl: process.env.AMOLE_API_URL ?? '',
+        apiKey: process.env.AMOLE_API_KEY ?? '',
+        merchantId: process.env.AMOLE_MERCHANT_ID ?? '',
+      },
+      LEUL_FALLBACK: {
+        apiUrl: process.env.LEUL_VERIFY_API_URL ?? 'https://verify.leul.et/api/v1',
+        apiKey: process.env.LEUL_VERIFY_API_KEY ?? '',
+        merchantId: '',
+      },
+    };
+
+    const config = networkConfigs[body.network];
+    const isStub = !config.apiUrl || !config.apiKey;
+
+    // If stub mode, return deterministic mock
+    if (isStub) {
+      const mockVerified = body.reference.length > 5;
+      const confirmedAmount = body.expectedAmount ?? 0;
+      return {
+        success: true,
+        data: {
+          reference: body.reference,
+          network: body.network,
+          verified: mockVerified,
+          confirmedAmount,
+          paidAt: mockVerified ? new Date().toISOString() : null,
+          payer: mockVerified ? 'Customer Name' : null,
+          receiver: mockVerified ? 'OVDS Technologies PLC' : null,
+          amountMatches: body.expectedAmount ? (confirmedAmount === body.expectedAmount) : null,
+          source: 'stub',
+          warning: 'Network not configured — running in stub mode. Configure API credentials for live verification.',
+          verifiedAt: new Date().toISOString(),
+        },
+      };
+    }
+
+    // TODO: Implement live verification against each network's API
+    // This is a placeholder for when network credentials are provisioned
+    throw new BadRequestException(`Live verification for ${body.network} not yet implemented. Configure network API credentials.`);
+  }
+
+  // ── /ovds/payments/summary ────────────────────────────────────────────────
+  // Consumed by CashFlowWidget to display payment summaries.
+  // Returns both legacy field names (totalCollected/totalPending/totalOverdue)
+  // and the field names CashFlowWidget reads (totalInflow/totalOutflow).
+  @Get('payments/summary')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'OVDS', 'SPURADMIN')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Payment summary — total inflow (collected) vs outflow (bills paid)' })
+  async getPaymentsSummary(@Query('companyId') companyId?: string, @Request() req?: any) {
+    const cid = companyId ?? req?.user?.companyId ?? undefined;
+    const where: any = cid ? { companyId: cid } : {};
+    const [invoicePaid, invoicePending, invoiceOverdue, billsPaid] = await Promise.all([
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: 'PAID' },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: { in: ['PENDING', 'PARTIAL'] } },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true },
+        where: { ...where, status: 'OVERDUE' },
+      }).catch(() => ({ _sum: { totalAmount: null } })),
+      this.prisma.bill.aggregate({
+        _sum: { total: true },
+        where: { ...where, status: 'PAID' },
+      }).catch(() => ({ _sum: { total: null } })),
+    ]);
+
+    const totalCollected = Number(invoicePaid._sum?.totalAmount ?? 0);
+    const totalOutflow   = Number(billsPaid._sum?.total ?? 0);
+
+    return {
+      success: true,
+      data: {
+        // Legacy field names kept for backward compat
+        totalCollected,
+        totalPending: Number(invoicePending._sum?.totalAmount ?? 0),
+        totalOverdue: Number(invoiceOverdue._sum?.totalAmount ?? 0),
+        // Field names consumed by CashFlowWidget
+        totalInflow:  totalCollected,
+        totalOutflow,
+      },
+    };
+  }
+
+  // ── /ovds/partnerships/credibility-dashboard ──────────────────────────────
+  // Consumed by BusinessCredibilityWidget.
+  @Get('partnerships/credibility-dashboard')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'OVDS', 'SPURADMIN')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Business credibility dashboard summary' })
+  async getCredibilityDashboard(@Query('companyId') companyId?: string, @Request() req?: any) {
+    const cid = companyId ?? req?.user?.companyId ?? undefined;
+    const where: any = cid ? { companyId: cid } : {};
+    const [paidCount, overdueCount, totalInvoices, totalBills] = await Promise.all([
+      this.prisma.invoice.count({ where: { ...where, status: 'PAID' } }).catch(() => 0),
+      this.prisma.invoice.count({ where: { ...where, status: 'OVERDUE' } }).catch(() => 0),
+      this.prisma.invoice.count({ where }).catch(() => 0),
+      this.prisma.bill.count({ where }).catch(() => 0),
+    ]);
+    const paymentRate = totalInvoices > 0 ? Math.round((paidCount / totalInvoices) * 100) : 0;
+    const overdueRate = totalInvoices > 0 ? Math.round((overdueCount / totalInvoices) * 100) : 0;
+    const score = Math.min(100, Math.max(0, 50 + paymentRate / 2 - overdueRate));
+    return {
+      success: true,
+      data: {
+        score,
+        summary: {
+          paymentRate,
+          overdueRate,
+          paidInvoices: paidCount,
+          overdueInvoices: overdueCount,
+          totalInvoices,
+          totalBills,
+        },
+      },
+    };
+  }
+
+  // ── /ovds/business-loans/overdue ──────────────────────────────────────────
+  // Consumed by BusinessCredibilityWidget for overdue loans list.
+  @Get('business-loans/overdue')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'OVDS', 'SPURADMIN')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Overdue business bills used as loan proxy' })
+  async getOverdueLoans(@Query('companyId') companyId?: string, @Request() req?: any) {
+    const cid = companyId ?? req?.user?.companyId ?? undefined;
+    const where: any = { status: 'OVERDUE' };
+    if (cid) where.companyId = cid;
+    const data = await this.prisma.bill.findMany({
+      where,
+      take: 10,
+      orderBy: { dueDate: 'asc' },
+      select: { id: true, billNumber: true, total: true, dueDate: true, status: true },
+    }).catch(() => []);
+    return { success: true, data };
+  }
+
+  // ── Pipeline: VAT Form Summary ──────────────────────────────────────────────
+  //
+  // OVD-005 fix — Portal VatFiling page called /ovds/pipeline/vat-form-summary
+  // which did not exist. This endpoint aggregates the data the portal needs:
+  //   GET  → current VAT position for the period (for review)
+  //   POST → submit the declaration (delegates to VatFilingService)
+
+  @Get('pipeline/vat-form-summary')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAXPAYER', 'CLIENT')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'VAT form summary for portal filing page — aggregates output/input VAT for the period' })
+  @ApiQuery({ name: 'period', required: false, description: 'YYYY-MM period (defaults to previous month)' })
+  async getVatFormSummary(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Query('period') period?: string,
+  ) {
+    const companyId: string | undefined =
+      (headers['x-company-id'] as string | undefined) || req?.user?.companyId;
+
+    const resolvedPeriod = period ?? (() => {
+      const d = new Date();
+      d.setMonth(d.getMonth() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    })();
+
+    if (!companyId) {
+      return {
+        success: true,
+        data: {
+          period: resolvedPeriod,
+          part1OutputTax: { localStandardSales: 0, zeroRatedExports: 0, otherExemptSupplies: 0, totalOutputVat: 0 },
+          part2InputTax: { localPurchases: 0, importedGoods: 0, capitalGoods: 0, totalInputVat: 0 },
+          part3NetTax: { finalPayable: 0 },
+          existingFiling: null,
+        },
+      };
+    }
+
+    // Fetch VAT summary from TaxService (reads VatFiling + VatInputLedger/OutputLedger)
+    const [summary, inputLedger, outputLedger, existingFiling] = await Promise.all([
+      this.taxService.getTaxSummary(companyId, resolvedPeriod).catch(() => null),
+      this.taxService.getVatInputLedger(companyId, resolvedPeriod).catch(() => []),
+      this.taxService.getVatOutputLedger(companyId, resolvedPeriod).catch(() => []),
+      this.prisma.vatFiling.findFirst({
+        where: { companyId, period: resolvedPeriod },
+        select: { id: true, status: true, periodLockedAt: true, netPayable: true },
+      }).catch(() => null),
+    ]);
+
+    // Aggregate local sales from invoices for the period
+    const [periodYear, periodMonth] = resolvedPeriod.split('-').map(Number);
+    const periodStart = new Date(periodYear, periodMonth - 1, 1);
+    const periodEnd   = new Date(periodYear, periodMonth, 0, 23, 59, 59, 999);
+
+    const [invoiceAgg, billAgg, importAgg, capitalAgg] = await Promise.all([
+      this.prisma.invoice.aggregate({
+        _sum: { totalAmount: true, vatAmount: true },
+        where: { companyId, date: { gte: periodStart, lte: periodEnd }, status: { not: 'CANCELLED' } },
+      }).catch(() => ({ _sum: { totalAmount: null, vatAmount: null } })),
+      this.prisma.bill.aggregate({
+        _sum: { vatAmount: true },
+        where: { companyId, date: { gte: periodStart, lte: periodEnd }, status: { not: 'CANCELLED' } },
+      }).catch(() => ({ _sum: { vatAmount: null } })),
+      // Import VAT from input ledger entries with category IMPORT
+      Promise.resolve(inputLedger.filter((e: any) => e.category === 'IMPORT')
+        .reduce((s: number, e: any) => s + Number(e.taxAmount ?? 0), 0)),
+      // Capital goods VAT from input ledger entries with category CAPITAL
+      Promise.resolve(inputLedger.filter((e: any) => e.category === 'CAPITAL')
+        .reduce((s: number, e: any) => s + Number(e.taxAmount ?? 0), 0)),
+    ]);
+
+    const localStandardSales = Number(invoiceAgg._sum?.totalAmount ?? 0);
+    const totalOutputVat     = Number(summary?.totalOutputVat ?? invoiceAgg._sum?.vatAmount ?? 0);
+    const localPurchasesVat  = Number(billAgg._sum?.vatAmount ?? 0);
+    const importedGoodsVat   = importAgg as number;
+    const capitalGoodsVat    = capitalAgg as number;
+    const totalInputVat      = Number(summary?.totalInputVat ?? (localPurchasesVat + importedGoodsVat + capitalGoodsVat));
+    const finalPayable       = Math.max(0, totalOutputVat - totalInputVat);
+
+    return {
+      success: true,
+      data: {
+        period: resolvedPeriod,
+        part1OutputTax: {
+          localStandardSales,
+          zeroRatedExports: outputLedger
+            .filter((e: any) => e.category === 'ZERO_RATED')
+            .reduce((s: number, e: any) => s + Number(e.amount ?? 0), 0),
+          otherExemptSupplies: outputLedger
+            .filter((e: any) => e.category === 'EXEMPT')
+            .reduce((s: number, e: any) => s + Number(e.amount ?? 0), 0),
+          totalOutputVat,
+        },
+        part2InputTax: {
+          localPurchases: localPurchasesVat,
+          importedGoods: importedGoodsVat,
+          capitalGoods: capitalGoodsVat,
+          totalInputVat,
+        },
+        part3NetTax: { finalPayable },
+        existingFiling: existingFiling
+          ? { id: existingFiling.id, status: existingFiling.status, periodLockedAt: existingFiling.periodLockedAt }
+          : null,
+      },
+    };
+  }
+
+  @Post('pipeline/vat-form-summary')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'TAXPAYER', 'CLIENT')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Submit a VAT declaration for the period (portal filing action)' })
+  @ApiQuery({ name: 'period', required: true, description: 'YYYY-MM period to submit' })
+  async submitVatDeclaration(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Query('period') period: string,
+  ) {
+    const companyId: string | undefined =
+      (headers['x-company-id'] as string | undefined) || req?.user?.companyId;
+
+    if (!companyId) throw new BadRequestException('x-company-id header is required');
+    if (!period || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+      throw new BadRequestException('period must be in YYYY-MM format');
+    }
+
+    // Upsert a VatFiling record and mark it submitted
+    const existing = await this.prisma.vatFiling.findFirst({
+      where: { companyId, period },
+    });
+
+    if (existing && (existing as any).periodLockedAt) {
+      throw new BadRequestException(`VAT filing for ${period} is locked and cannot be resubmitted`);
+    }
+
+    // Recalculate totals before submitting
+    const [outputRows, inputRows] = await Promise.all([
+      this.prisma.vatOutputLedger.findMany({ where: { companyId, period } }),
+      this.prisma.vatInputLedger.findMany({ where: { companyId, period } }),
+    ]);
+
+    const outputVat  = outputRows.reduce((s: number, r: any) => s + Number(r.vatAmount ?? 0), 0);
+    const inputVat   = inputRows.reduce((s: number, r: any) => s + Number(r.vatAmount ?? 0), 0);
+    const netPayable = Math.max(0, outputVat - inputVat);
+
+    const filing = await this.prisma.vatFiling.upsert({
+      where: { companyId_period: { companyId, period } },
+      create: {
+        companyId, period, outputVat, inputVat, netPayable,
+        status: 'SUBMITTED',
+        submittedAt: new Date(),
+      } as any,
+      update: {
+        outputVat, inputVat, netPayable,
+        status: 'SUBMITTED',
+        submittedAt: new Date(),
+      } as any,
+    });
+
+    // Also create VatDeclaration record for MoR visibility (non-fatal)
+    const assessmentNumber = `ASMT-${period.replace('-', '')}-${companyId.slice(0, 6).toUpperCase()}`;
+    await this.prisma.vatDeclaration.findFirst({
+      where: { companyId, taxPeriod: period },
+      select: { id: true },
+    }).then(async (existing) => {
+      if (!existing) {
+        await this.prisma.vatDeclaration.create({
+          data: {
+            companyId,
+            assessmentNumber,
+            taxPeriod: period,
+            totalVatDue: outputVat,
+            totalVatDeductible: inputVat,
+            netVatPayable: netPayable,
+            status: 'SUBMITTED',
+            submittedAt: new Date(),
+          } as any,
+        });
+      }
+    }).catch(() => null); // non-fatal — VatDeclaration model may differ
+
+    this.logger.log(`VAT declaration submitted: company=${companyId} period=${period} net=${netPayable}`);
+
+    return {
+      success: true,
+      data: {
+        id: filing.id,
+        assessmentNumber,
+        period,
+        status: 'SUBMITTED',
+        netVatPayable: netPayable,
+        submittedAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  // ── Ledger entries alias ────────────────────────────────────────────────────
+  // OVD-004 fix — Portal VatLedgerDashboard now calls /ledger/entries.
+  // The canonical route is GET /accounting/ledger but the portal uses /ledger/entries.
+  // This thin alias bridges the gap without moving the canonical controller.
+
+  @Get('ledger/entries')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAXPAYER', 'CLIENT')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Ledger entries for the authenticated company (portal alias)' })
+  async getLedgerEntries(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Query('take') take = '50',
+    @Query('accountId') accountId?: string,
+    @Query('period') period?: string,
+  ) {
+    const companyId: string | undefined =
+      (headers['x-company-id'] as string | undefined) || req?.user?.companyId;
+
+    if (!companyId) return { success: true, data: [], pagination: { total: 0, page: 1, take: 50, pages: 0 } };
+
+    const takeNum = Math.min(200, parseInt(take, 10) || 50);
+    const where: any = { companyId };
+    if (accountId) where.accountId = accountId;
+    if (period) where.journalEntry = { period };
+
+    const [data, total] = await Promise.all([
+      this.prisma.ledgerEntry.findMany({
+        where,
+        take: takeNum,
+        orderBy: { journalEntry: { date: 'desc' } },
+        include: {
+          account: { select: { code: true, name: true } },
+          journalEntry: { select: { date: true, description: true, period: true } },
+        },
+      }),
+      this.prisma.ledgerEntry.count({ where }),
+    ]);
+
+    return { success: true, data, pagination: { total, page: 1, take: takeNum, pages: Math.ceil(total / takeNum) } };
+  }
+
 }

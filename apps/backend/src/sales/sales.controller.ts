@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards, Request, HttpCode, HttpStatus } from '@nestjs/common';
-import { ValidationPipe } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards, Request, HttpCode, HttpStatus , ValidationPipe } from '@nestjs/common';
+
+import { ApiTags, ApiOperation, ApiBody } from '@nestjs/swagger';
 
 
 import { Permissions } from '../auth/decorators/permissions.decorator';
@@ -103,7 +103,7 @@ export class SalesController {
   }
 
   @Post('invoices/:id/cancel')
-  @Roles('ADMIN', 'SALES')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Cancel invoice' })
   cancel(@Param('id') id: string, @Body() body: { reason: string }, @Request() req: any) {

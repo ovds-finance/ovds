@@ -1,5 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { type FraudAlertStatus, type Prisma } from '@ovds/database';
+import { type Prisma } from '@ovds/database';
 
 import { PrismaService } from '../common/prisma.service';
 

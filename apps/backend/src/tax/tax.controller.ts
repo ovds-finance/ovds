@@ -16,7 +16,6 @@ import {
   Get,
   Post,
   Body,
-  Patch,
   Param,
   Query,
   Headers,
@@ -26,6 +25,7 @@ import {
   HttpStatus,
   BadRequestException,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
 import { PAGINATION_DEFAULT_LIMIT, ETH_TAX } from '@ovds/shared';
@@ -34,13 +34,15 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { PrismaService } from '../common/prisma.service';
-import { calculateLevy } from '../hr/disaster-fund/disaster-fund.service';
 
 import {
   CreateWhtCertificateDto,
   CreateTotFilingDto,
   CreateTaxFilingDto,
   CalculatePenaltyDto,
+  CalculateTaxPenaltiesDto,
+  CalculateTaxInterestDto,
+  CalculateTotalLiabilityDto,
 } from './dto/tax.dto';
 import { TaxService } from './tax.service';
 
@@ -59,6 +61,8 @@ function resolveCompany(
 @Controller('tax')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class TaxController {
+  private readonly logger = new Logger(TaxController.name);
+
   constructor(
     private readonly taxService: TaxService,
     private readonly prisma: PrismaService,
@@ -71,8 +75,8 @@ export class TaxController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List configured tax rates for the company' })
   getTaxRates(
-    @Headers() headers: Record<string, string | undefined>,
-    @Request() req: any,
+    @Headers() _headers: Record<string, string | undefined>,
+    @Request() _req: any,
   ) {
     // getTaxRates is company-agnostic (system-wide rate table)
     return this.taxService.getTaxRates().then(data => ({ success: true, data }));
@@ -95,7 +99,7 @@ export class TaxController {
   getVatFilings(
     @Headers() headers: Record<string, string | undefined>,
     @Request() req: any,
-    @Query('period') period?: string,
+    @Query('period') _period?: string,
   ) {
     const companyId = resolveCompany(headers, req);
     if (!companyId) {
@@ -559,43 +563,200 @@ export class TaxController {
     };
   }
 
-  // ── Period Validation ───────────────────────────────────────────────────────
+  // ── Declaration Readiness Validation ──────────────────────────────────────
+  //
+  // Cross-checks sales/purchase annexure totals vs filed VatFiling record
+  // and returns a structured readiness result for the eTax submission UI.
 
   @Get('validate/:period')
   @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'EMPLOYEE')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Validate a tax period string (YYYY-MM format check)' })
-  validatePeriod(@Param('period') period: string) {
-    // Validate ISO YYYY-MM format
-    const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(period);
-    if (!valid) {
+  @ApiOperation({ summary: 'Declaration readiness check — cross-checks annexures vs filed VAT totals' })
+  async validatePeriod(
+    @Param('period') period: string,
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Query('companyId') qCompanyId?: string,
+  ) {
+    const errors: string[]   = [];
+    const warnings: string[] = [];
+
+    // 1. Validate ISO YYYY-MM format
+    const validFormat = /^\d{4}-(0[1-9]|1[0-2])$/.test(period);
+    if (!validFormat) {
+      errors.push('Period must be in YYYY-MM format (e.g. 2025-07)');
       return {
         success: true,
         data: {
-          valid: false,
-          period,
-          error: 'Period must be in YYYY-MM format (e.g. 2025-07)',
+          ready: false,
+          periodLocked: false,
+          errors,
+          warnings,
+          summary: {
+            salesAnnexureVat: 0, purchaseAnnexureVat: 0,
+            filedOutputVat: 0,   filedInputVat: 0,
+            outputVatDiff: 0,    inputVatDiff: 0,
+            whtCertCount: 0,     whtMissingTin: 0,
+            drrfFromInvoices: 0, drrfFromContribs: 0,
+          },
         },
       };
     }
-    const [year, month] = period.split('-').map(Number);
-    const now = new Date();
-    const isFuture = year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth() + 1);
-    return {
-      success: true,
-      data: {
-        valid: true,
-        period,
-        isFuture,
-        isCurrent: year === now.getFullYear() && month === now.getMonth() + 1,
-      },
-    };
+
+    const companyId = qCompanyId || resolveCompany(headers, req);
+    if (!companyId) {
+      errors.push('Company context is required — select a company first');
+      return {
+        success: true,
+        data: {
+          ready: false, periodLocked: false, errors, warnings,
+          summary: {
+            salesAnnexureVat: 0, purchaseAnnexureVat: 0,
+            filedOutputVat: 0,   filedInputVat: 0,
+            outputVatDiff: 0,    inputVatDiff: 0,
+            whtCertCount: 0,     whtMissingTin: 0,
+            drrfFromInvoices: 0, drrfFromContribs: 0,
+          },
+        },
+      };
+    }
+
+    const [periodStart, periodEnd] = (() => {
+      const [y, m] = period.split('-').map(Number);
+      return [
+        new Date(y, m - 1, 1),
+        new Date(y, m, 0, 23, 59, 59, 999),
+      ];
+    })();
+
+    try {
+      // 2. Check if period is locked
+      const vatFiling = await this.prisma.vatFiling.findFirst({
+        where: { companyId, period },
+      }).catch(() => null);
+
+      const periodLocked = !!(vatFiling as any)?.locked;
+
+      // 3. Output VAT from invoices (sales annexure)
+      const salesAgg = await this.prisma.invoice.aggregate({
+        _sum: { vatAmount: true },
+        where: {
+          companyId,
+          date: { gte: periodStart, lte: periodEnd },
+          status: { not: 'CANCELLED' },
+        },
+      }).catch(() => ({ _sum: { vatAmount: null } }));
+      const salesAnnexureVat = Number(salesAgg._sum?.vatAmount ?? 0);
+
+      // 4. Input VAT from bills (purchase annexure)
+      const purchaseAgg = await this.prisma.bill.aggregate({
+        _sum: { vatAmount: true },
+        where: {
+          companyId,
+          date: { gte: periodStart, lte: periodEnd },
+          status: { not: 'CANCELLED' },
+        },
+      }).catch(() => ({ _sum: { vatAmount: null } }));
+      const purchaseAnnexureVat = Number(purchaseAgg._sum?.vatAmount ?? 0);
+
+      // 5. Filed VAT totals
+      const filedOutputVat = Number((vatFiling as any)?.outputVat ?? 0);
+      const filedInputVat  = Number((vatFiling as any)?.inputVat  ?? 0);
+
+      // 6. Discrepancy check (threshold: ETB 1)
+      const outputVatDiff = Math.round(Math.abs(salesAnnexureVat - filedOutputVat) * 100) / 100;
+      const inputVatDiff  = Math.round(Math.abs(purchaseAnnexureVat - filedInputVat)  * 100) / 100;
+
+      if (!vatFiling) {
+        errors.push(`No VAT filing found for period ${period} — run Calculate before submitting`);
+      }
+      if (outputVatDiff > 1) {
+        errors.push(`Output VAT mismatch: filed ETB ${filedOutputVat.toFixed(2)} vs annexure ETB ${salesAnnexureVat.toFixed(2)} (diff ETB ${outputVatDiff.toFixed(2)})`);
+      }
+      if (inputVatDiff > 1) {
+        warnings.push(`Input VAT difference: filed ETB ${filedInputVat.toFixed(2)} vs purchase annexure ETB ${purchaseAnnexureVat.toFixed(2)} (diff ETB ${inputVatDiff.toFixed(2)})`);
+      }
+
+      // 7. WHT certificates
+      const [whtCertCount, whtMissingTin] = await Promise.all([
+        this.prisma.whtCertificate.count({ where: { companyId, period } }).catch(() => 0),
+        this.prisma.whtCertificate.count({
+          where: { companyId, period, OR: [{ supplierTin: null }, { supplierTin: '' }] },
+        }).catch(() => 0),
+      ]);
+
+      if (whtMissingTin > 0) {
+        warnings.push(`${whtMissingTin} WHT certificate(s) missing vendor TIN — required for MoR annexure`);
+      }
+
+      // 8. DRRF levy from invoices
+      const drrfAgg = await this.prisma.invoice.aggregate({
+        _sum: { drrfAmount: true },
+        where: {
+          companyId,
+          date: { gte: periodStart, lte: periodEnd },
+          status: { not: 'CANCELLED' },
+        },
+      }).catch(() => ({ _sum: { drrfAmount: null } }));
+      const drrfFromInvoices = Number(drrfAgg._sum?.drrfAmount ?? 0);
+
+      const drrfContribAgg = await this.prisma.disasterFundContribution.aggregate({
+        _sum: { levyAmount: true },
+        where: { companyId, period },
+      }).catch(() => ({ _sum: { levyAmount: null } }));
+      const drrfFromContribs = Number(drrfContribAgg._sum?.levyAmount ?? 0);
+
+      if (drrfFromInvoices > 0 && Math.abs(drrfFromInvoices - drrfFromContribs) > 1) {
+        warnings.push(`DRRF levy from invoices (ETB ${drrfFromInvoices.toFixed(2)}) differs from contributions register (ETB ${drrfFromContribs.toFixed(2)})`);
+      }
+
+      return {
+        success: true,
+        data: {
+          ready: errors.length === 0,
+          periodLocked,
+          errors,
+          warnings,
+          summary: {
+            salesAnnexureVat,
+            purchaseAnnexureVat,
+            filedOutputVat,
+            filedInputVat,
+            outputVatDiff,
+            inputVatDiff,
+            whtCertCount,
+            whtMissingTin,
+            drrfFromInvoices,
+            drrfFromContribs,
+          },
+        },
+      };
+    } catch (err: any) {
+      this.logger.error(`validate/${period} failed`, err instanceof Error ? err.stack : String(err));
+      // Return a safe non-blocking response — the submission UI can still proceed
+      return {
+        success: true,
+        data: {
+          ready: false,
+          periodLocked: false,
+          errors: ['Readiness check failed — please retry or proceed manually'],
+          warnings,
+          summary: {
+            salesAnnexureVat: 0, purchaseAnnexureVat: 0,
+            filedOutputVat: 0,   filedInputVat: 0,
+            outputVatDiff: 0,    inputVatDiff: 0,
+            whtCertCount: 0,     whtMissingTin: 0,
+            drrfFromInvoices: 0, drrfFromContribs: 0,
+          },
+        },
+      };
+    }
   }
 
   // ── ERCA Penalty Calculator ─────────────────────────────────────────────────
 
   @Post('calculate-penalty')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'TAXPAYER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Calculate ERCA late-filing penalty (1.5%/month per Proc. 1395/2025)',
@@ -629,6 +790,78 @@ export class TaxController {
         period: body.period ?? null,
       },
     };
+  }
+
+  
+  // ── Enhanced Penalty & Interest Calculation (using @ovds/tax-calculator) ─────
+
+  @Post('penalties/calculate')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'TAXPAYER')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Calculate comprehensive tax penalties per Proc. 1395/2025 (late filing, under-declaration, false return, obstruction, non-compliance)',
+  })
+  async calculateTaxPenalties(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Body() body: CalculateTaxPenaltiesDto,
+  ) {
+    const companyId = resolveCompany(headers, req);
+    if (!companyId) throw new BadRequestException('Company context required');
+    return this.taxService.calculateTaxPenalties(companyId, {
+      taxType: body.taxType,
+      taxDue: body.taxDue,
+      daysLate: body.daysLate,
+      underDeclaredAmount: body.underDeclaredAmount,
+      isFalseReturn: body.isFalseReturn === 1,
+    });
+  }
+
+  @Post('interest/calculate')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'TAXPAYER')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Calculate statutory interest on overdue tax (1.5%/month per Proc. 1395/2025)',
+  })
+  async calculateTaxInterest(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Body() body: CalculateTaxInterestDto,
+  ) {
+    const companyId = resolveCompany(headers, req);
+    if (!companyId) throw new BadRequestException('Company context required');
+    return this.taxService.calculateTaxInterest({
+      taxType: body.taxType,
+      principal: body.principal,
+      dueDate: new Date(body.dueDate),
+      paidDate: body.paidDate ? new Date(body.paidDate) : undefined,
+      compoundMonthly: body.compoundMonthly === 1,
+    });
+  }
+
+  @Post('liability/calculate')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'TAXPAYER')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Calculate total tax liability including penalties and interest',
+  })
+  async calculateTotalLiability(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Body() body: CalculateTotalLiabilityDto,
+  ) {
+    const companyId = resolveCompany(headers, req);
+    if (!companyId) throw new BadRequestException('Company context required');
+    // The DTO carries ISO date strings and 0/1 flags; the service operates on
+    // Date objects and booleans and calls .getTime() on the dates directly.
+    return this.taxService.calculateTotalLiability(companyId, {
+      taxType: body.taxType,
+      taxDue: body.taxDue,
+      dueDate: new Date(body.dueDate),
+      paidDate: body.paidDate ? new Date(body.paidDate) : undefined,
+      underDeclaredAmount: body.underDeclaredAmount,
+      isFalseReturn: body.isFalseReturn === 1,
+    });
   }
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -769,7 +1002,7 @@ export class TaxController {
   @ApiOperation({ summary: 'Mark a DRRF filing as submitted to MoR' })
   async submitDrrfFiling(
     @Param('id') id: string,
-    @Request() req: any,
+    @Request() _req: any,
   ) {
     const existing = await this.prisma.disasterFundReport.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`DRRF filing ${id} not found`);
@@ -829,7 +1062,7 @@ export class TaxController {
   @ApiOperation({ summary: 'Mark a DRRF contribution as remitted' })
   async remitDrrf(
     @Param('id') id: string,
-    @Request() req: any,
+    @Request() _req: any,
   ) {
     const existing = await this.prisma.disasterFundContribution.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Contribution ${id} not found`);
@@ -840,3 +1073,5 @@ export class TaxController {
     return { success: true, data };
   }
 }
+
+

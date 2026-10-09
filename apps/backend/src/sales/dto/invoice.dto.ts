@@ -81,6 +81,20 @@ export class CreateInvoiceDto {
   @ValidateNested() @IsOptional()
   @Type(() => BuyerDetailsDto)
   buyerDetails?: BuyerDetailsDto;
+
+  @IsString() @IsOptional() eimsDocumentNumber?: string;
+  @IsString() @IsOptional() @MaxLength(100) eimsSalesReceiptRrn?: string;
+  @IsString() @IsOptional() @MaxLength(100) eimsWithholdingReceiptRrn?: string;
+  @IsString() @IsOptional() eimsSalesReceiptQr?: string;
+  @IsString() @IsOptional() eimsWhReceiptQr?: string;
+  @IsString() @IsOptional() @MaxLength(50) eimsPaymentMode?: string;
+  @IsBoolean() @IsOptional() eimsApplyWh?: boolean;
+  @IsNumber() @IsOptional() eimsWithholdAmount?: number;
+  @IsNumber() @IsOptional() eimsWithholdRate?: number;
+  @IsNumber() @IsOptional() eimsWithholdPretaxAmount?: number;
+  @IsString() @IsOptional() invoiceAccessToken?: string;
+  @IsString() @IsOptional() @MaxLength(50) walkingCustomerPhone?: string;
+  @IsString() @IsOptional() @MaxLength(200) walkingCustomerEmail?: string;
 }
 
 export class UpdateInvoiceDto {
@@ -114,6 +128,20 @@ export class UpdateInvoiceDto {
   @ValidateNested() @IsOptional()
   @Type(() => BuyerDetailsDto)
   buyerDetails?: BuyerDetailsDto;
+
+  @IsString() @IsOptional() eimsDocumentNumber?: string;
+  @IsString() @IsOptional() @MaxLength(100) eimsSalesReceiptRrn?: string;
+  @IsString() @IsOptional() @MaxLength(100) eimsWithholdingReceiptRrn?: string;
+  @IsString() @IsOptional() eimsSalesReceiptQr?: string;
+  @IsString() @IsOptional() eimsWhReceiptQr?: string;
+  @IsString() @IsOptional() @MaxLength(50) eimsPaymentMode?: string;
+  @IsBoolean() @IsOptional() eimsApplyWh?: boolean;
+  @IsNumber() @IsOptional() eimsWithholdAmount?: number;
+  @IsNumber() @IsOptional() eimsWithholdRate?: number;
+  @IsNumber() @IsOptional() eimsWithholdPretaxAmount?: number;
+  @IsString() @IsOptional() invoiceAccessToken?: string;
+  @IsString() @IsOptional() @MaxLength(50) walkingCustomerPhone?: string;
+  @IsString() @IsOptional() @MaxLength(200) walkingCustomerEmail?: string;
 }
 
 export class QueryInvoicesDto {
@@ -123,6 +151,8 @@ export class QueryInvoicesDto {
   @IsString() @IsOptional()  search?: string;
   @IsDateString() @IsOptional() dateFrom?: string;
   @IsDateString() @IsOptional() dateTo?: string;
+  @IsString() @IsOptional() eimsDocumentNumber?: string;
+  @IsString() @IsOptional() walkingCustomerPhone?: string;
 
   /**
    * #10 — HTTP query params arrive as strings.  @Type(() => Number) tells

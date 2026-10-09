@@ -14,7 +14,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const API_BASE = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3001';
+const API_BASE = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
 
 test.describe('Tenant Subdomain Resolution', () => {
   test('resolves tenant from known subdomain (ovds)', async ({ request }) => {

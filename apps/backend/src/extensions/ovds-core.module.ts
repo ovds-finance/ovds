@@ -1,5 +1,5 @@
 import { Module, DynamicModule, Type, Provider } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 
 export interface OvdsCoreModuleOptions {
   modules?: Type<any>[];

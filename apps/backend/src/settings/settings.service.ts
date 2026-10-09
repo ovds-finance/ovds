@@ -318,6 +318,27 @@ export class SettingsService {
     return { success: true, data: rules };
   }
 
+  async getMergeSourcesForCompany(companyId: string) {
+    const rules = await this.prisma.bankMatchingRule.findMany({
+      where: { companyId },
+      orderBy: { priority: 'asc' },
+    });
+    // Return a merge-sources map: key → { value, source, conflicts }
+    const data: Record<string, { value: string; source: string; conflicts: string[] }> = {};
+    for (const r of rules) {
+      data[r.id] = { value: JSON.stringify(r), source: 'bankMatchingRule', conflicts: [] };
+    }
+    // Also include company-level setting values as merge sources
+    const settingValues = await this.prisma.settingValue.findMany({
+      where: { companyId },
+      orderBy: { key: 'asc' },
+    });
+    for (const sv of settingValues) {
+      data[sv.key] = { value: sv.value, source: 'settingValue', conflicts: [] };
+    }
+    return { success: true, data };
+  }
+
   // ── Security Policy (ABAC per-tenant) ──────────────────────────────────────
 
   /** Default sensitive permissions — mirrors access-policy.service.ts */
@@ -673,5 +694,526 @@ export class SettingsService {
   private hmToMinutes(hm: string): number {
     const [h, m] = hm.split(':').map(Number);
     return (h ?? 0) * 60 + (m ?? 0);
+  }
+
+  // ── Central control panel (per-company) ───────────────────────────────────
+
+  async getCentralControlPanelForCompany(companyId: string) {
+    const company = await this.prisma.company.findUnique({
+      where: { id: companyId },
+      select: { id: true, name: true, settings: true },
+    });
+    if (!company) throw new NotFoundException('Company not found');
+    const invoiceCount = await this.prisma.invoice.count({ where: { companyId } });
+    const billCount    = await this.prisma.bill.count({ where: { companyId } });
+    const userCount    = await this.prisma.user.count({ where: { companyId } });
+    let settings: Record<string, unknown> = {};
+    try { settings = company.settings ? JSON.parse(company.settings) : {}; } catch { settings = {}; }
+    return {
+      success: true,
+      data: {
+        companyId: company.id,
+        companyName: company.name,
+        stats: { invoices: invoiceCount, bills: billCount, users: userCount },
+        settings,
+        health: { ok: true },
+      },
+    };
+  }
+
+  async updateCentralControlPanelSection(companyId: string, section: string, data: Record<string, unknown>) {
+    const company = await this.prisma.company.findUnique({ where: { id: companyId }, select: { id: true, settings: true } });
+    if (!company) throw new NotFoundException('Company not found');
+    let settings: Record<string, unknown> = {};
+    try { settings = company.settings ? JSON.parse(company.settings) : {}; } catch { settings = {}; }
+    settings[section] = { ...(settings[section] as Record<string, unknown> ?? {}), ...data };
+    await this.prisma.company.update({ where: { id: companyId }, data: { settings: JSON.stringify(settings) } });
+    return { success: true, data: { companyId, section, settings } };
+  }
+
+  async migrateLegacySettings(companyId: string) {
+    // Move any systemsetting rows scoped to this company into SettingValue
+    const legacy = await this.prisma.systemsetting.findMany();
+    let migrated = 0;
+    for (const row of legacy) {
+      const existing = await this.prisma.settingValue.findFirst({ where: { key: row.key, companyId } });
+      if (!existing) {
+        await this.prisma.settingValue.create({ data: { key: row.key, value: row.value, companyId, scope: 'migrated' } });
+        migrated++;
+      }
+    }
+    return { success: true, data: { migrated, companyId } };
+  }
+
+  // ── Advanced access overrides ──────────────────────────────────────────────
+
+  async getAdvancedAccess(companyId?: string): Promise<{ success: true; data: unknown[] }> {
+    const key = 'advanced_access_overrides';
+    const row = await this.prisma.settingValue.findFirst({ where: { key, companyId: companyId ?? null } });
+    let overrides: unknown[] = [];
+    try { overrides = row?.value ? JSON.parse(row.value) : []; } catch { overrides = []; }
+    return { success: true, data: overrides };
+  }
+
+  async saveAdvancedAccess(overrides: unknown[], companyId?: string): Promise<{ success: true; data: unknown[] }> {
+    const key = 'advanced_access_overrides';
+    const value = JSON.stringify(overrides);
+    const existing = await this.prisma.settingValue.findFirst({ where: { key, companyId: companyId ?? null } });
+    if (existing) {
+      await this.prisma.settingValue.update({ where: { id: existing.id }, data: { value } });
+    } else {
+      await this.prisma.settingValue.create({ data: { key, value, companyId: companyId ?? null, scope: 'security' } });
+    }
+    return { success: true, data: overrides };
+  }
+
+  // ── Audit logs (system admin) ──────────────────────────────────────────────
+
+  async getAuditLogs(params: { companyId?: string; search?: string; page: number; limit: number }) {
+    const { companyId, search, page, limit } = params;
+    const take = Math.min(limit, 100);
+    const skip = (page - 1) * take;
+    const where: Record<string, unknown> = {};
+    if (companyId) where['companyId'] = companyId;
+    if (search) where['action'] = { contains: search };
+    const [rows, total] = await Promise.all([
+      (this.prisma as any).auditLog.findMany({
+        where, orderBy: { createdAt: 'desc' }, take, skip,
+        select: { id: true, action: true, userId: true, companyId: true, details: true, createdAt: true },
+      }),
+      (this.prisma as any).auditLog.count({ where }),
+    ]);
+    return {
+      success: true,
+      data: {
+        data: rows,
+        pagination: { total, page, take, pages: Math.ceil(total / take) },
+      },
+    };
+  }
+
+  // ── Users (system admin) ───────────────────────────────────────────────────
+
+  async adminListUsers(params: { page: number; limit: number; search?: string }) {
+    const { page, limit, search } = params;
+    const take = Math.min(limit, 100);
+    const skip = (page - 1) * take;
+    const where: Record<string, unknown> = search
+      ? { OR: [{ username: { contains: search } }, { email: { contains: search } }] }
+      : {};
+    const [rows, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where, take, skip,
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, username: true, email: true, role: true, companyId: true, createdAt: true },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+    return {
+      success: true,
+      data: { data: rows, pagination: { total, page, take, pages: Math.ceil(total / take) } },
+    };
+  }
+
+  async adminInviteUser(body: Record<string, unknown>): Promise<{ success: true; data: unknown }> {
+    // Delegate to user creation — minimal stub that records an invitation token
+    const { email, role, companyId } = body as { email?: string; role?: string; companyId?: string };
+    if (!email) throw new BadRequestException('email is required');
+    // Store as a pending-invite setting value
+    const key = `pending_invite_${Date.now()}`;
+    const value = JSON.stringify({ email, role: role ?? 'EMPLOYEE', companyId: companyId ?? null, invitedAt: new Date().toISOString() });
+    await this.prisma.settingValue.create({ data: { key, value, scope: 'invite', companyId: companyId ?? null } });
+    return { success: true, data: { email, role, companyId, status: 'pending' } };
+  }
+
+  async adminUpdateUser(id: string, body: Record<string, unknown>): Promise<{ success: true; data: unknown }> {
+    const { password: _pw, ...safe } = body as any;
+    const updated = await this.prisma.user.update({ where: { id }, data: safe });
+    return { success: true, data: updated };
+  }
+
+  async adminRemoveUser(id: string): Promise<{ success: true }> {
+    await this.prisma.user.delete({ where: { id } });
+    return { success: true };
+  }
+
+  // ── IFRS settings ─────────────────────────────────────────────────────────
+
+  async getIfrsSettings(companyId?: string): Promise<{ success: true; data: unknown }> {
+    const cid = companyId ?? await this.resolveDefaultCompanyId();
+    const company = cid ? await this.prisma.company.findUnique({
+      where: { id: cid },
+      select: { ifrsConfig: true },
+    }) : null;
+    let config: Record<string, unknown> = {};
+    try { config = company?.ifrsConfig ? JSON.parse(company.ifrsConfig) : {}; } catch { config = {}; }
+    const standards = cid ? await this.prisma.ifrsstandard.findMany({
+      where: { companyId: cid },
+      orderBy: [{ type: 'asc' }, { code: 'asc' }],
+    }).catch(() => []) : [];
+    return { success: true, data: { config, standards } };
+  }
+
+  async getIfrsDashboard(companyId?: string): Promise<{ success: true; data: unknown }> {
+    const cid = companyId ?? await this.resolveDefaultCompanyId();
+    const standards = cid ? await this.prisma.ifrsstandard.findMany({
+      where: { companyId: cid },
+      select: { id: true, code: true, type: true, isActive: true },
+    }).catch(() => []) : [];
+    const total = standards.length;
+    const active = standards.filter((s: any) => s.isActive).length;
+    const score = total > 0 ? Math.round((active / total) * 100) : 0;
+    return {
+      success: true,
+      data: {
+        score,
+        total,
+        active,
+        pending: total - active,
+        byType: standards.reduce((acc: Record<string, number>, s: any) => {
+          acc[s.type] = (acc[s.type] ?? 0) + 1;
+          return acc;
+        }, {}),
+      },
+    };
+  }
+
+  async getIfrs18Tasks(companyId?: string): Promise<{ success: true; data: { completedIds: string[] } }> {
+    const cid = companyId ?? await this.resolveDefaultCompanyId();
+    const row = cid ? await this.prisma.settingValue.findFirst({
+      where: { key: 'ifrs18_completed_tasks', companyId: cid },
+    }) : null;
+    let completedIds: string[] = [];
+    try { completedIds = row?.value ? JSON.parse(row.value) : []; } catch { completedIds = []; }
+    return { success: true, data: { completedIds } };
+  }
+
+  async saveIfrs18Tasks(companyId: string, completedIds: string[]): Promise<{ success: true }> {
+    const value = JSON.stringify(completedIds);
+    const existing = await this.prisma.settingValue.findFirst({
+      where: { key: 'ifrs18_completed_tasks', companyId },
+    });
+    if (existing) {
+      await this.prisma.settingValue.update({ where: { id: existing.id }, data: { value } });
+    } else {
+      await this.prisma.settingValue.create({
+        data: { key: 'ifrs18_completed_tasks', value, companyId, scope: 'ifrs' },
+      });
+    }
+    return { success: true };
+  }
+
+  // ── Generic scoped settings (key-prefix approach) ──────────────────────────
+
+  /**
+   * Read all SettingValue rows whose key starts with `<scope>_` for the given
+   * company (or global when companyId is undefined).  Returns a flat
+   * `Record<string, string>` with the prefix stripped so callers get clean
+   * keys (e.g. `timezone`, `locale`).
+   */
+  async getScopedSettings(scope: string, companyId?: string): Promise<{ success: true; data: Record<string, string> }> {
+    const prefix = `${scope}_`;
+    const rows = await this.prisma.settingValue.findMany({
+      where: {
+        key: { startsWith: prefix },
+        companyId: companyId ?? null,
+      },
+      orderBy: { key: 'asc' },
+    });
+    const data: Record<string, string> = {};
+    for (const r of rows) data[r.key.slice(prefix.length)] = r.value;
+    return { success: true, data };
+  }
+
+  /**
+   * Upsert SettingValue rows for a scope.  `body` may contain `companyId`
+   * (stripped before writing) plus arbitrary key→value pairs.
+   */
+  async updateScopedSettings(scope: string, body: Record<string, unknown>): Promise<{ success: true; data: Record<string, string> }> {
+    const { companyId: rawCid, ...rest } = body;
+    const companyId = typeof rawCid === 'string' ? rawCid : undefined;
+    const prefix = `${scope}_`;
+    for (const [k, v] of Object.entries(rest)) {
+      if (v === undefined) continue;
+      const key = k.startsWith(prefix) ? k : `${prefix}${k}`;
+      const value = String(v ?? '');
+      const existing = await this.prisma.settingValue.findFirst({ where: { key, companyId: companyId ?? null } });
+      if (existing) {
+        await this.prisma.settingValue.update({ where: { id: existing.id }, data: { value } });
+      } else {
+        await this.prisma.settingValue.create({ data: { key, value, scope, companyId: companyId ?? null } });
+      }
+    }
+    return this.getScopedSettings(scope, companyId);
+  }
+
+  // ── Company settings ───────────────────────────────────────────────────────
+
+  async getCompanySettings(companyId?: string): Promise<{ success: true; data: Record<string, string> }> {
+    const where = companyId ? { id: companyId } : undefined;
+    const company = await this.prisma.company.findFirst({
+      where,
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, name: true, language: true, currencyCode: true, fiscalYearStart: true, settings: true },
+    });
+    if (!company) return { success: true, data: {} };
+    let extra: Record<string, string> = {};
+    try { extra = company.settings ? JSON.parse(company.settings) : {}; } catch { extra = {}; }
+    return {
+      success: true,
+      data: {
+        name: company.name,
+        language: company.language ?? 'en',
+        currencyCode: company.currencyCode ?? 'ETB',
+        fiscalYearStart: String(company.fiscalYearStart ?? 2024),
+        ...extra,
+      },
+    };
+  }
+
+  async updateCompanySettings(body: Record<string, unknown>): Promise<{ success: true; data: Record<string, string> }> {
+    const { companyId: rawCid, ...rest } = body;
+    const companyId = typeof rawCid === 'string' ? rawCid : undefined;
+    const where = companyId ? { id: companyId } : undefined;
+    const company = await this.prisma.company.findFirst({ where, orderBy: { createdAt: 'desc' }, select: { id: true, settings: true } });
+    if (!company) return { success: true, data: {} };
+    // Merge into the JSON settings blob; well-known columns are updated directly
+    const topLevel: Record<string, unknown> = {};
+    const known = new Set(['name', 'language', 'currencyCode', 'fiscalYearStart']);
+    const extra: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rest)) {
+      if (known.has(k)) topLevel[k] = v;
+      else extra[k] = String(v ?? '');
+    }
+    let prevExtra: Record<string, string> = {};
+    try { prevExtra = company.settings ? JSON.parse(company.settings) : {}; } catch { prevExtra = {}; }
+    await this.prisma.company.update({
+      where: { id: company.id },
+      data: { ...topLevel, settings: JSON.stringify({ ...prevExtra, ...extra }) },
+    });
+    return this.getCompanySettings(company.id);
+  }
+
+  async bulkUpdateCompanySettings(companyId: string, values: Record<string, string>): Promise<{ success: true; data: Record<string, string> }> {
+    return this.updateCompanySettings({ companyId, ...values });
+  }
+
+  // ── System info / maintenance ──────────────────────────────────────────────
+
+  async getSystemInfo(): Promise<{ success: true; data: Record<string, unknown> }> {
+    const [companyCount, userCount] = await Promise.all([
+      this.prisma.company.count(),
+      this.prisma.user.count(),
+    ]);
+    const maintenance = await this.prisma.settingValue.findFirst({ where: { key: 'system_maintenance_mode', companyId: null } });
+    return {
+      success: true,
+      data: {
+        nodeVersion: process.version,
+        env: process.env['NODE_ENV'] ?? 'development',
+        uptime: process.uptime(),
+        companyCount,
+        userCount,
+        maintenanceMode: maintenance?.value === 'true',
+        timestamp: new Date().toISOString(),
+      },
+    };
+  }
+
+  async setMaintenanceMode(enabled: boolean): Promise<{ success: true; data: { maintenanceMode: boolean } }> {
+    const key = 'system_maintenance_mode';
+    const existing = await this.prisma.settingValue.findFirst({ where: { key, companyId: null } });
+    if (existing) {
+      await this.prisma.settingValue.update({ where: { id: existing.id }, data: { value: String(enabled) } });
+    } else {
+      await this.prisma.settingValue.create({ data: { key, value: String(enabled), scope: 'system' } });
+    }
+    return { success: true, data: { maintenanceMode: enabled } };
+  }
+
+  // ── Module enable / disable / check ───────────────────────────────────────
+
+  async enableModule(companyId: string, moduleKey: string, defaults?: Record<string, string>): Promise<{ success: true; data: unknown }> {
+    const existing = await this.prisma.companyModule.findFirst({ where: { companyId, moduleKey } });
+    const settingsJson = defaults ? JSON.stringify(defaults) : undefined;
+    if (existing) {
+      const updated = await this.prisma.companyModule.update({
+        where: { id: existing.id },
+        data: { isEnabled: true, activatedAt: new Date(), ...(settingsJson ? { settings: settingsJson } : {}) },
+      });
+      return { success: true, data: updated };
+    }
+    const created = await this.prisma.companyModule.create({
+      data: { companyId, moduleKey, isEnabled: true, activatedAt: new Date(), ...(settingsJson ? { settings: settingsJson } : {}) },
+    });
+    return { success: true, data: created };
+  }
+
+  async disableModule(companyId: string, moduleKey: string): Promise<{ success: true; data: unknown }> {
+    const existing = await this.prisma.companyModule.findFirst({ where: { companyId, moduleKey } });
+    if (!existing) return { success: true, data: null };
+    const updated = await this.prisma.companyModule.update({
+      where: { id: existing.id },
+      data: { isEnabled: false, activatedAt: null },
+    });
+    return { success: true, data: updated };
+  }
+
+  async checkModule(companyId: string, moduleKey: string): Promise<{ success: true; data: { enabled: boolean } }> {
+    const row = await this.prisma.companyModule.findFirst({ where: { companyId, moduleKey } });
+    return { success: true, data: { enabled: row?.isEnabled ?? false } };
+  }
+
+  // ── Settings catalog — categories ──────────────────────────────────────────
+
+  async listCatalogCategories(): Promise<{ success: true; data: unknown[] }> {
+    const rows = await this.prisma.settingCategory.findMany({
+      orderBy: { sortOrder: 'asc' },
+      include: { groups: { orderBy: { sortOrder: 'asc' } } },
+    });
+    return { success: true, data: rows };
+  }
+
+  async getCatalogCategory(key: string): Promise<{ success: true; data: unknown }> {
+    const row = await this.prisma.settingCategory.findUnique({ where: { key }, include: { groups: true } });
+    if (!row) throw new NotFoundException(`Category '${key}' not found`);
+    return { success: true, data: row };
+  }
+
+  async createCatalogCategory(dto: { key: string; name: string; description?: string; icon?: string }): Promise<{ success: true; data: unknown }> {
+    const row = await this.prisma.settingCategory.create({ data: dto });
+    return { success: true, data: row };
+  }
+
+  async updateCatalogCategory(key: string, dto: Record<string, unknown>): Promise<{ success: true; data: unknown }> {
+    const existing = await this.prisma.settingCategory.findUnique({ where: { key } });
+    if (!existing) throw new NotFoundException(`Category '${key}' not found`);
+    const row = await this.prisma.settingCategory.update({ where: { key }, data: dto as any });
+    return { success: true, data: row };
+  }
+
+  async deleteCatalogCategory(key: string): Promise<{ success: true }> {
+    await this.prisma.settingCategory.deleteMany({ where: { key } });
+    return { success: true };
+  }
+
+  // ── Settings catalog — groups ──────────────────────────────────────────────
+
+  async listCatalogGroups(categoryKey?: string): Promise<{ success: true; data: unknown[] }> {
+    let where: Record<string, unknown> = {};
+    if (categoryKey) {
+      const cat = await this.prisma.settingCategory.findUnique({ where: { key: categoryKey }, select: { id: true } });
+      if (cat) where = { categoryId: cat.id };
+    }
+    const rows = await this.prisma.settingGroup.findMany({ where, orderBy: { sortOrder: 'asc' } });
+    return { success: true, data: rows };
+  }
+
+  async createCatalogGroup(dto: { categoryId: string; key: string; name: string; description?: string }): Promise<{ success: true; data: unknown }> {
+    const row = await this.prisma.settingGroup.create({ data: dto });
+    return { success: true, data: row };
+  }
+
+  async updateCatalogGroup(id: string, dto: Record<string, unknown>): Promise<{ success: true; data: unknown }> {
+    const row = await this.prisma.settingGroup.update({ where: { id }, data: dto as any });
+    return { success: true, data: row };
+  }
+
+  async deleteCatalogGroup(id: string): Promise<{ success: true }> {
+    await this.prisma.settingGroup.delete({ where: { id } });
+    return { success: true };
+  }
+
+  // ── Settings catalog — definitions ─────────────────────────────────────────
+
+  async listCatalogDefinitions(module?: string, categoryKey?: string): Promise<{ success: true; data: unknown[] }> {
+    const where: Record<string, unknown> = {};
+    if (module) where['module'] = module;
+    if (categoryKey) {
+      const cat = await this.prisma.settingCategory.findUnique({ where: { key: categoryKey }, select: { id: true } });
+      if (cat) where['categoryId'] = cat.id;
+    }
+    const rows = await this.prisma.setting.findMany({ where, orderBy: { sortOrder: 'asc' } });
+    return { success: true, data: rows };
+  }
+
+  async createCatalogDefinition(dto: Record<string, unknown>): Promise<{ success: true; data: unknown }> {
+    const row = await this.prisma.setting.create({ data: dto as any });
+    return { success: true, data: row };
+  }
+
+  async updateCatalogDefinition(id: string, dto: Record<string, unknown>): Promise<{ success: true; data: unknown }> {
+    const row = await this.prisma.setting.update({ where: { id }, data: dto as any });
+    return { success: true, data: row };
+  }
+
+  async deleteCatalogDefinition(id: string): Promise<{ success: true }> {
+    await this.prisma.setting.delete({ where: { id } });
+    return { success: true };
+  }
+
+  async deleteCatalogDefinitionByKey(key: string): Promise<{ success: true }> {
+    await this.prisma.setting.deleteMany({ where: { key } });
+    return { success: true };
+  }
+
+  async getCatalogSetting(key: string, companyId?: string): Promise<{ success: true; data: unknown }> {
+    const definition = await this.prisma.setting.findUnique({ where: { key } });
+    const value = await this.prisma.settingValue.findFirst({ where: { key, companyId: companyId ?? null } });
+    return { success: true, data: { ...definition, currentValue: value?.value ?? definition?.value ?? null } };
+  }
+
+  // ── Settings catalog — values ──────────────────────────────────────────────
+
+  async getCatalogValues(companyId?: string): Promise<{ success: true; data: Record<string, { value: string; type?: string | null }> }> {
+    const rows = await this.prisma.settingValue.findMany({
+      where: { companyId: companyId ?? null },
+      orderBy: { key: 'asc' },
+    });
+    const data: Record<string, { value: string; type?: string | null }> = {};
+    for (const r of rows) data[r.key] = { value: r.value, type: r.type };
+    return { success: true, data };
+  }
+
+  async getCatalogValue(key: string, companyId?: string): Promise<{ success: true; data: { key: string; value: string } | null }> {
+    const row = await this.prisma.settingValue.findFirst({ where: { key, companyId: companyId ?? null } });
+    return { success: true, data: row ? { key: row.key, value: row.value } : null };
+  }
+
+  async upsertCatalogValue(key: string, value: string, companyId?: string): Promise<{ success: true; data: { key: string; value: string } }> {
+    const existing = await this.prisma.settingValue.findFirst({ where: { key, companyId: companyId ?? null } });
+    if (existing) {
+      await this.prisma.settingValue.update({ where: { id: existing.id }, data: { value } });
+    } else {
+      await this.prisma.settingValue.create({ data: { key, value, companyId: companyId ?? null, scope: 'catalog' } });
+    }
+    return { success: true, data: { key, value } };
+  }
+
+  async bulkUpdateCatalogValues(values: Record<string, string>, companyId?: string): Promise<{ success: true; data: { updated: number } }> {
+    let updated = 0;
+    for (const [key, value] of Object.entries(values)) {
+      await this.upsertCatalogValue(key, value, companyId);
+      updated++;
+    }
+    return { success: true, data: { updated } };
+  }
+
+  async resetCatalogValues(companyId?: string): Promise<{ success: true; data: Record<string, string> }> {
+    // Delete all company-scoped values (restores to global defaults)
+    if (companyId) {
+      await this.prisma.settingValue.deleteMany({ where: { companyId } });
+    }
+    const globalRows = await this.prisma.settingValue.findMany({ where: { companyId: null }, orderBy: { key: 'asc' } });
+    const data: Record<string, string> = {};
+    for (const r of globalRows) data[r.key] = r.value;
+    return { success: true, data };
+  }
+
+  async getCatalogOptions(key: string): Promise<{ success: true; data: unknown[] }> {
+    const definition = await this.prisma.setting.findUnique({ where: { key }, select: { options: true } });
+    let options: unknown[] = [];
+    try { options = definition?.options ? JSON.parse(definition.options) : []; } catch { options = []; }
+    return { success: true, data: options };
   }
 }

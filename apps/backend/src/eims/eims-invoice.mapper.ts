@@ -68,6 +68,7 @@ export interface BuyerDetailsData {
   subCity?: string;
   wereda?: string;
   country?: string;
+  locality?: string;
 }
 
 export interface OVDSCustomerLike {
@@ -78,6 +79,15 @@ export interface OVDSCustomerLike {
   email?: string | null;
   address?: string | null;
   nationalId?: string | null;
+  identificationNumber?: string | null;
+  identificationType?: string | null;
+  zone?: string | null;
+  kebele?: string | null;
+  wereda?: string | null;
+  subCity?: string | null;
+  houseNumber?: string | null;
+  locality?: string | null;
+  isGovernment?: boolean | null;
 }
 
 export interface OVDSCompanyLike {
@@ -344,16 +354,16 @@ export function mapInvoiceToMorRequest(
     },
     {
       city: buyerDetails?.city ?? (invoice.customerAddress ? (invoice.customerAddress.split(',')[0]?.trim() ?? '') : ''),
-      region: buyerDetails?.region ?? '',
-      wereda: buyerDetails?.wereda ?? '',
-      subCity: buyerDetails?.subCity ?? null,
-      locality: null,
-      zone: buyerDetails?.zone ?? null,
-      kebele: buyerDetails?.kebele ?? null,
-      houseNumber: buyerDetails?.houseNumber ?? null,
+      region: buyerDetails?.region ?? customer.zone ?? '',
+      wereda: buyerDetails?.wereda ?? customer.wereda ?? '',
+      subCity: buyerDetails?.subCity ?? customer.subCity ?? null,
+      locality: buyerDetails?.locality ?? customer.locality ?? null,
+      zone: buyerDetails?.zone ?? customer.zone ?? null,
+      kebele: buyerDetails?.kebele ?? customer.kebele ?? null,
+      houseNumber: buyerDetails?.houseNumber ?? customer.houseNumber ?? null,
       country: buyerDetails?.country ?? defaults.country,
-      idNumber: customer.nationalId ?? null,
-      idType: customer.nationalId ? 'NATIONAL_ID' : null,
+      idNumber: customer.identificationNumber ?? customer.nationalId ?? null,
+      idType: customer.identificationType ?? (customer.nationalId ? 'NATIONAL_ID' : null),
     },
   );
 
