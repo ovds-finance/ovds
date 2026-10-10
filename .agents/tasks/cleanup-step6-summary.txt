@@ -1,0 +1,256 @@
+======================================================================
+OVDS Workspace Cleanup — Step 5: Lint with Auto-Fix
+Run date: 2025 (see git log for exact timestamp)
+Command: npx nx run-many -t lint --fix --parallel=4
+======================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 1: PROJECTS THAT PASSED LINT AFTER AUTO-FIX
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The following projects reported "All files pass linting" after --fix:
+
+  ✓ backend                  (apps/backend/)
+  ✓ portal                   (apps/portal/)
+  ✓ bank                     (apps/bank/ or packages/bank/)
+  ✓ tax-calculator            (packages/tax-calculator/)
+
+NOTE: Several other projects were not fully evaluated because the
+nx run-many command timed out at 300 s. The per-project runs below
+cover the projects that did complete.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 2: REMAINING ERRORS THAT COULD NOT BE AUTO-FIXED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+These errors survived --fix because the rules that trigger them
+(no-explicit-any, rules-of-hooks, import/no-extraneous-dependencies,
+no-unused-vars, no-empty-function) cannot be mechanically corrected
+by ESLint — they require developer judgment.
+
+──────────────────────────────────────────────────────────────────────
+2a. Project: shared-domains-infra (packages/shared-domains/infra/)
+    Total: 96 problems (85 errors, 11 warnings)
+──────────────────────────────────────────────────────────────────────
+
+Rule breakdown (estimated from error lines):
+  • @typescript-eslint/no-explicit-any           ~70 errors
+  • import/no-extraneous-dependencies            ~12 errors
+    – vitest, @nestjs/testing, express, @nestjs/schedule
+  • (warnings)  no-console                       ~11 warnings
+
+Affected files:
+  packages/shared-domains/infra/src/auth/m2m-api-key.store.ts
+  packages/shared-domains/infra/src/auth/scim/scim-provisioner.service.ts
+  packages/shared-domains/infra/src/auth/sso-strategy.resolver.spec.ts
+  packages/shared-domains/infra/src/auth/sso-strategy.resolver.ts
+  packages/shared-domains/infra/src/auth/tenant-auth.controller.ts
+  packages/shared-domains/infra/src/auth/tenant-auth.module.spec.ts
+  packages/shared-domains/infra/src/auth/tenant-auth.service.ts
+  packages/shared-domains/infra/src/auth/tenant-local.strategy.ts
+  packages/shared-domains/infra/src/backup/sqlite-backup.engine.ts
+  packages/shared-domains/infra/src/createTenantClient.ts
+  packages/shared-domains/infra/src/crypto/kms-preflight.validator.spec.ts
+  packages/shared-domains/infra/src/filters/accounting-exception.filter.ts
+  packages/shared-domains/infra/src/guards/feature-flag.guard.ts
+  packages/shared-domains/infra/src/guards/roles.guard.spec.ts
+  packages/shared-domains/infra/src/guards/tenant-subscription.guard.ts
+  packages/shared-domains/infra/src/guards/zone-isolation.guard.spec.ts
+  packages/shared-domains/infra/src/infra.integration.spec.ts
+  packages/shared-domains/infra/src/interceptors/audit-trail.interceptor.ts
+  packages/shared-domains/infra/src/interceptors/sentry-tenant.interceptor.ts
+  packages/shared-domains/infra/src/interceptors/tenant-rate-limiter.interceptor.ts
+  packages/shared-domains/infra/src/lifecycle/connection-pool-manager.spec.ts
+  packages/shared-domains/infra/src/lifecycle/resilient-connector.spec.ts
+  packages/shared-domains/infra/src/locks/distributed-lock.manager.ts
+  packages/shared-domains/infra/src/middleware/tenant-rate-limiter.middleware.ts
+  packages/shared-domains/infra/src/middleware/tenant-whitelist-limiter.middleware.ts
+  packages/shared-domains/infra/src/migration/migration-runner.ts
+  packages/shared-domains/infra/src/monitoring/pool-metrics.exporter.ts
+  packages/shared-domains/infra/src/replica-router.ts
+  packages/shared-domains/infra/src/schema-router.ts
+  packages/shared-domains/infra/src/seed/bulk-chart-seeder.service.ts
+  packages/shared-domains/infra/src/seed/historical-transaction-seeder.service.ts
+  packages/shared-domains/infra/src/seed/identity-seeder.ts
+  packages/shared-domains/infra/src/seed/stress-test-seeder.ts
+  packages/shared-domains/infra/src/seed/tenant-seeder.engine.ts
+  packages/shared-domains/infra/src/sharding/federated-shard-router.ts
+  packages/shared-domains/infra/src/sharding/shard-balancer.service.ts
+  packages/shared-domains/infra/src/strategies/tenant-jwt.strategy.ts
+  packages/shared-domains/infra/src/tenant-cache.service.ts
+  packages/shared-domains/infra/src/tenant/tenant-isolation.extension.ts
+  packages/shared-domains/infra/src/tenant/tenant-routing.middleware.ts
+
+──────────────────────────────────────────────────────────────────────
+2b. Project: contracts (packages/contracts/)
+    Total: 18 problems (14 errors, 4 warnings)
+──────────────────────────────────────────────────────────────────────
+
+Rule breakdown:
+  • import/no-extraneous-dependencies  7 errors
+    – @swc/core, @nestjs/common, rxjs
+  • @typescript-eslint/no-explicit-any 5 errors
+  • @typescript-eslint/no-unused-vars  2 errors
+    – CompanyQuery (assigned but never used)
+    – PaginationQuerySchema (defined but never used)
+  • (warnings) no-console              4 warnings
+
+Affected files:
+  packages/contracts/scripts/build-cjs.ts
+  packages/contracts/src/filters/http-exception.filter.ts
+  packages/contracts/src/index.ts
+  packages/contracts/src/interceptors/serialize-response.interceptor.ts
+  packages/contracts/src/pipes/zod-validation.pipe.ts
+  packages/contracts/src/router/accounting-declaration.ts
+  packages/contracts/src/schemas/accounting-declaration.ts
+
+──────────────────────────────────────────────────────────────────────
+2c. Project: authority (apps/authority/)
+    Total: 30 problems (30 errors, 0 warnings)
+──────────────────────────────────────────────────────────────────────
+
+Rule breakdown:
+  • import/no-extraneous-dependencies  10 errors
+    – react-router-dom, @tanstack/react-query,
+      @testing-library/jest-dom, vitest, @nx/vite
+  • @typescript-eslint/no-explicit-any 16 errors
+  • @typescript-eslint/no-unused-vars   3 errors
+    – ShieldCheck, AlertTriangle, Settings (unused icon imports)
+    – RefreshCw (unused icon import)
+
+Affected files:
+  apps/authority/src/App.tsx
+  apps/authority/src/components/Layout.tsx
+  apps/authority/src/hooks/useAuditorOverview.ts
+  apps/authority/src/hooks/useCompliance.ts
+  apps/authority/src/hooks/useMor.ts
+  apps/authority/src/hooks/usePeriodLocks.ts
+  apps/authority/src/hooks/useTaxpayerDetail.ts
+  apps/authority/src/pages/ComplianceChecklistsPage.tsx
+  apps/authority/src/pages/ForbiddenPage.tsx
+  apps/authority/src/pages/LoginPage.tsx
+  apps/authority/src/pages/SettingsPage.tsx
+  apps/authority/src/pages/TaxpayerDetailPage.tsx
+  apps/authority/src/pages/TaxpayersPage.tsx
+  apps/authority/src/test/setup.ts
+  apps/authority/vitest.config.ts
+
+──────────────────────────────────────────────────────────────────────
+2d. Project: ui (packages/ui/)
+    Total: 92 problems (90 errors, 2 warnings)
+──────────────────────────────────────────────────────────────────────
+
+Rule breakdown:
+  • @typescript-eslint/no-explicit-any  ~65 errors
+  • react-hooks/rules-of-hooks           8 errors
+    – useState/useRef/useEffect called in "ovdsRowActions"
+      (component name doesn't start with uppercase)
+      File: packages/ui/src/components/DataTable.tsx lines 119-122
+    – useModuleInstallation called conditionally
+      File: packages/ui/src/components/DataTable.tsx line 120
+    – useId called conditionally (multiple files)
+      Files: packages/ui/src/components/BaseComponents.tsx
+             packages/ui/src/components/ui/form.tsx
+             packages/ui/src/components/ui/form-field.tsx
+    – useState/useMemo called conditionally
+      File: packages/ui/src/components/ui/form.tsx line 77-78
+    – React.useId called conditionally
+      File: packages/ui/src/components/ui/select.tsx line 46
+  • @typescript-eslint/no-empty-function 3 errors
+    – Empty arrow function
+      File: packages/ui/src/components/DataTable.tsx line 94
+      File: packages/ui/src/enterprise/EnterpriseTable.tsx line 73
+    – Empty method 'toggle'
+      File: packages/ui/src/components/ui/switch.tsx line 17
+  • import/no-extraneous-dependencies    1 error
+    – vitest in packages/ui/src/components/vandv/validate.spec.ts
+  • (warnings) react-hooks/exhaustive-deps 1 warning
+    – packages/ui/src/components/DataTable.tsx line 94
+
+Affected files (sample — 90 errors across ~30 files):
+  packages/ui/src/api-client.ts
+  packages/ui/src/components/BaseComponents.tsx
+  packages/ui/src/components/DataTable.tsx           ← react-hooks violations
+  packages/ui/src/components/FinancialDataPrimitives.tsx
+  packages/ui/src/components/ModuleInstallationOverlay.tsx
+  packages/ui/src/components/Pagination.tsx
+  packages/ui/src/components/PrintLayout.tsx
+  packages/ui/src/components/StatusBadge.tsx
+  packages/ui/src/components/Table.tsx
+  packages/ui/src/components/ui/checkbox.tsx
+  packages/ui/src/components/ui/form-field.tsx
+  packages/ui/src/components/ui/form.tsx             ← conditional hooks
+  packages/ui/src/components/ui/icon.tsx
+  packages/ui/src/components/ui/input.tsx
+  packages/ui/src/components/ui/select.tsx           ← conditional hooks
+  packages/ui/src/components/ui/switch.tsx           ← empty function
+  packages/ui/src/components/ui/textarea.tsx
+  packages/ui/src/components/vandv/VVComparisonModal.tsx
+  packages/ui/src/components/vandv/validate.spec.ts
+  packages/ui/src/context/ThemeContext.tsx
+  packages/ui/src/enterprise/EnterpriseTable.tsx
+  packages/ui/src/enterprise/TreeViewSidebar.tsx
+  packages/ui/src/hooks/ (various)
+  packages/ui/src/shared-ui/lib/components/ (various)
+  packages/ui/src/shared-ui/lib/forms/schema-driven-form.tsx
+  packages/ui/tests/ (various spec files)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 3: CRASHES / TOOL INCOMPATIBILITIES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Root cause: ESLint 9's flat-config (eslint.config.js) dropped the
+--ext flag, but several project.json lint targets still pass
+  eslint <dir> --ext .ts --fix
+This causes ESLint to exit with:
+  "Invalid option '--ext' - perhaps you meant '-c'?"
+
+Affected projects (lint target crashes before checking any file):
+  • shared               (packages/shared/)
+  • @ovds/accounting     (packages/accounting/)
+  • modules-accounting   (packages/modules/accounting/)
+  • modules-accounting-backend   (packages/modules/accounting/backend/)
+  • modules-accounting-frontend  (packages/modules/accounting/frontend/)
+
+Fix required (NOT done — source changes are out of scope for this step):
+  Update each affected project's project.json lint executor command
+  to remove --ext and use eslint.config.js include/exclude patterns
+  instead, OR downgrade to an eslint.config.js-compatible invocation.
+
+Additionally:
+  • The nx run-many --parallel=4 command hit the 300 s timeout,
+    so projects processed late in the queue (frontend, ovds-mor via
+    its proper name, etc.) may not appear in the log. Individual
+    per-project runs should be used for a complete picture.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 4: SUMMARY TABLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Project                      | Outcome          | Errors | Warnings
+-----------------------------|------------------|--------|----------
+backend                      | ✓ PASS           |   0    |    0
+portal                       | ✓ PASS           |   0    |    0
+bank                         | ✓ PASS           |   0    |    0
+tax-calculator               | ✓ PASS           |   0    |    0
+shared-domains-infra         | ✗ FAIL           |  85    |   11
+contracts                    | ✗ FAIL           |  14    |    4
+authority                    | ✗ FAIL           |  30    |    0
+ui                           | ✗ FAIL           |  90    |    2
+shared                       | ✗ CRASH (--ext)  |  n/a   |  n/a
+@ovds/accounting             | ✗ CRASH (--ext)  |  n/a   |  n/a
+modules-accounting           | ✗ CRASH (--ext)  |  n/a   |  n/a
+modules-accounting-backend   | ✗ CRASH (--ext)  |  n/a   |  n/a
+modules-accounting-frontend  | ✗ CRASH (--ext)  |  n/a   |  n/a
+frontend                     | TIMEOUT (no data)|  n/a   |  n/a
+ovds-monorepo / other libs   | PARTIAL/UNKNOWN  |  n/a   |  n/a
+
+Non-auto-fixable error types across all projects:
+  @typescript-eslint/no-explicit-any         — most common (~156 errors)
+  import/no-extraneous-dependencies          — monorepo peer deps (~30 errors)
+  react-hooks/rules-of-hooks                 — conditional/misnamed hooks (~8 errors)
+  @typescript-eslint/no-unused-vars          — unused imports (~5 errors)
+  @typescript-eslint/no-empty-function       — empty callbacks (~3 errors)
+
+Full raw output: .agents/tasks/cleanup-step6-lint.log
+======================================================================

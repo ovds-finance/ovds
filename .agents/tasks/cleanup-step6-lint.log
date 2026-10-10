@@ -1,0 +1,688 @@
+
+ NX   Running target lint for 15 projects:
+
+- modules-accounting-frontend
+- modules-accounting-backend
+- shared-domains-infra
+- modules-accounting
+- tax-calculator
+- @ovds/accounting
+- contracts
+- shared
+- authority
+- frontend
+- backend
+- portal
+- ui
+- bank
+- ovds-monorepo
+
+With additional flags:
+  --fix=true
+
+
+
+> nx run shared:lint --fix
+
+> eslint packages/shared/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+> eslint packages/shared/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+Warning: command "eslint packages/shared/src --ext .ts --fix" exited with non-zero status code
+> nx run tax-calculator:lint --fix
+
+
+Linting "tax-calculator"...
+
+Γ£ö All files pass linting
+
+
+> nx run shared-domains-infra:lint --fix
+
+
+Linting "shared-domains-infra"...
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\auth\m2m-api-key.store.ts[24m[0m
+[0m  [2m16:38[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m17:34[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\auth\scim\scim-provisioner.service.ts[24m[0m
+[0m  [2m11:148[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m14:29[22m   [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m21:95[22m   [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m23:41[22m   [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m25:29[22m   [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\auth\sso-strategy.resolver.spec.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\auth\sso-strategy.resolver.ts[24m[0m
+[0m  [2m23:27[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\auth\tenant-auth.controller.ts[24m[0m
+[0m  [2m37:33[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m45:24[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\auth\tenant-auth.module.spec.ts[24m[0m
+[0m   [2m9:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it                    [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m10:1[22m  [31merror[39m  '@nestjs/testing' should be listed in the project's dependencies. Run 'npm i -S @nestjs/testing' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\auth\tenant-auth.service.ts[24m[0m
+[0m   [2m27:55[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m   [2m28:52[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m   [2m70:84[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m   [2m95:23[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m117:56[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m145:76[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m146:15[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m147:48[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\auth\tenant-local.strategy.ts[24m[0m
+[0m  [2m12:1[22m   [31merror[39m  'express' should be listed in the project's dependencies. Run 'npm i -S express' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m34:76[22m  [31merror[39m  Unexpected any. Specify a different type                                                    [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m35:32[22m  [31merror[39m  Unexpected any. Specify a different type                                                    [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\backup\sqlite-backup.engine.ts[24m[0m
+[0m   [2m5:1[22m   [31merror[39m    '@nestjs/schedule' should be listed in the project's dependencies. Run 'npm i -S @nestjs/schedule' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m14:5[22m   [33mwarning[39m  Unexpected console statement                                                                                  [2mno-console[22m[0m
+[0m  [2m16:57[22m  [33mwarning[39m  Unexpected console statement                                                                                  [2mno-console[22m[0m
+[0m  [2m22:7[22m   [33mwarning[39m  Unexpected console statement                                                                                  [2mno-console[22m[0m
+[0m  [2m34:68[22m  [33mwarning[39m  Unexpected console statement                                                                                  [2mno-console[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\createTenantClient.ts[24m[0m
+[0m  [2m3:115[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\crypto\kms-preflight.validator.spec.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\filters\accounting-exception.filter.ts[24m[0m
+[0m  [2m2:1[22m  [31merror[39m  'express' should be listed in the project's dependencies. Run 'npm i -S express' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\guards\feature-flag.guard.ts[24m[0m
+[0m  [2m4:1[22m  [31merror[39m  'express' should be listed in the project's dependencies. Run 'npm i -S express' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\guards\roles.guard.spec.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\guards\tenant-subscription.guard.ts[24m[0m
+[0m  [2m13:45[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\guards\zone-isolation.guard.spec.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\infra.integration.spec.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\interceptors\audit-trail.interceptor.ts[24m[0m
+[0m   [2m2:1[22m   [31merror[39m    'rxjs' should be listed in the project's dependencies. Run 'npm i -S rxjs' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m   [2m3:1[22m   [31merror[39m    'rxjs' should be listed in the project's dependencies. Run 'npm i -S rxjs' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m   [2m7:71[22m  [31merror[39m    Unexpected any. Specify a different type                                              [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m15:25[22m  [33mwarning[39m  Unexpected console statement                                                          [2mno-console[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\interceptors\sentry-tenant.interceptor.ts[24m[0m
+[0m  [2m3:1[22m   [31merror[39m  'rxjs' should be listed in the project's dependencies. Run 'npm i -S rxjs' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m4:1[22m   [31merror[39m  'rxjs' should be listed in the project's dependencies. Run 'npm i -S rxjs' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m9:71[22m  [31merror[39m  Unexpected any. Specify a different type                                              [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\interceptors\tenant-rate-limiter.interceptor.ts[24m[0m
+[0m   [2m2:1[22m   [31merror[39m    'rxjs' should be listed in the project's dependencies. Run 'npm i -S rxjs' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m   [2m3:1[22m   [31merror[39m    'rxjs' should be listed in the project's dependencies. Run 'npm i -S rxjs' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m   [2m7:71[22m  [31merror[39m    Unexpected any. Specify a different type                                              [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m10:5[22m   [33mwarning[39m  Unexpected console statement                                                          [2mno-console[22m[0m
+[0m  [2m11:41[22m  [31merror[39m    Unexpected empty arrow function                                                       [2m@typescript-eslint/no-empty-function[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\lifecycle\connection-pool-manager.spec.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\lifecycle\resilient-connector.spec.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\locks\distributed-lock.manager.ts[24m[0m
+[0m  [2m12:69[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m12:82[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m12:96[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\middleware\tenant-rate-limiter.middleware.ts[24m[0m
+[0m  [2m3:1[22m  [31merror[39m  'express' should be listed in the project's dependencies. Run 'npm i -S express' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\middleware\tenant-whitelist-limiter.middleware.ts[24m[0m
+[0m  [2m3:1[22m  [31merror[39m  'express' should be listed in the project's dependencies. Run 'npm i -S express' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\migration\migration-runner.ts[24m[0m
+[0m   [2m61:5[22m  [33mwarning[39m  Unexpected console statement  [2mno-console[22m[0m
+[0m   [2m92:5[22m  [33mwarning[39m  Unexpected console statement  [2mno-console[22m[0m
+[0m  [2m103:5[22m  [33mwarning[39m  Unexpected console statement  [2mno-console[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\monitoring\pool-metrics.exporter.ts[24m[0m
+[0m   [2m6:45[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m10:49[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\replica-router.ts[24m[0m
+[0m  [2m27:32[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m33:9[22m   [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\schema-router.ts[24m[0m
+[0m  [2m10:47[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m12:27[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m17:9[22m   [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\seed\bulk-chart-seeder.service.ts[24m[0m
+[0m  [2m50:22[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m50:51[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\seed\historical-transaction-seeder.service.ts[24m[0m
+[0m  [2m15:39[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m34:24[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m34:53[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\seed\identity-seeder.ts[24m[0m
+[0m  [2m17:22[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\seed\stress-test-seeder.ts[24m[0m
+[0m  [2m15:39[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m25:26[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m25:55[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\seed\tenant-seeder.engine.ts[24m[0m
+[0m   [2m9:5[22m  [33mwarning[39m  Unexpected console statement  [2mno-console[22m[0m
+[0m  [2m30:5[22m  [33mwarning[39m  Unexpected console statement  [2mno-console[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\sharding\federated-shard-router.ts[24m[0m
+[0m  [2m17:51[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\sharding\shard-balancer.service.ts[24m[0m
+[0m  [2m21:69[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m22:39[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m23:38[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m27:50[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m37:50[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\strategies\tenant-jwt.strategy.ts[24m[0m
+[0m  [2m69:93[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\tenant-cache.service.ts[24m[0m
+[0m   [2m3:1[22m   [31merror[39m  '@nestjs/cache-manager' should be listed in the project's dependencies. Run 'npm i -S @nestjs/cache-manager' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m17:86[22m  [31merror[39m  Unexpected any. Specify a different type                                                                                [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\tenant\tenant-isolation.extension.ts[24m[0m
+[0m  [2m27:47[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m47:39[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m48:37[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m51:39[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m52:37[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m55:39[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m56:37[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m59:9[22m   [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m63:21[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\shared-domains\infra\src\tenant\tenant-routing.middleware.ts[24m[0m
+[0m  [2m2:1[22m  [31merror[39m  'express' should be listed in the project's dependencies. Run 'npm i -S express' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[31m[1mΓ£û 96 problems (85 errors, 11 warnings)[22m[39m[0m
+[0m[31m[1m[22m[39m[0m
+Γ£û 96 problems (85 errors, 11 warnings)
+
+
+> nx run @ovds/accounting:lint --fix
+
+> eslint packages/accounting/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+> eslint packages/accounting/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+Warning: command "eslint packages/accounting/src --ext .ts --fix" exited with non-zero status code
+> nx run contracts:lint --fix
+
+
+Linting "contracts"...
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\contracts\scripts\build-cjs.ts[24m[0m
+[0m    [2m1:1[22m  [31merror[39m    '@swc/core' should be listed in the project's dependencies. Run 'npm i -S @swc/core' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m   [2m90:1[22m  [33mwarning[39m  Unexpected console statement                                                                    [2mno-console[22m[0m
+[0m  [2m103:3[22m  [33mwarning[39m  Unexpected console statement                                                                    [2mno-console[22m[0m
+[0m  [2m105:3[22m  [33mwarning[39m  Unexpected console statement                                                                    [2mno-console[22m[0m
+[0m  [2m135:1[22m  [33mwarning[39m  Unexpected console statement                                                                    [2mno-console[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\contracts\src\filters\http-exception.filter.ts[24m[0m
+[0m  [2m25:1[22m   [31merror[39m  '@nestjs/common' should be listed in the project's dependencies. Run 'npm i -S @nestjs/common' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m69:49[22m  [31merror[39m  Unexpected any. Specify a different type                                                                  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m81:88[22m  [31merror[39m  Unexpected any. Specify a different type                                                                  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\contracts\src\index.ts[24m[0m
+[0m  [2m40:27[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\contracts\src\interceptors\serialize-response.interceptor.ts[24m[0m
+[0m  [2m24:1[22m   [31merror[39m  '@nestjs/common' should be listed in the project's dependencies. Run 'npm i -S @nestjs/common' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m25:1[22m   [31merror[39m  'rxjs' should be listed in the project's dependencies. Run 'npm i -S rxjs' to add it                      [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m26:1[22m   [31merror[39m  'rxjs' should be listed in the project's dependencies. Run 'npm i -S rxjs' to add it                      [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m49:71[22m  [31merror[39m  Unexpected any. Specify a different type                                                                  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m98:29[22m  [31merror[39m  Unexpected any. Specify a different type                                                                  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m98:56[22m  [31merror[39m  Unexpected any. Specify a different type                                                                  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\contracts\src\pipes\zod-validation.pipe.ts[24m[0m
+[0m  [2m23:1[22m  [31merror[39m  '@nestjs/common' should be listed in the project's dependencies. Run 'npm i -S @nestjs/common' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\contracts\src\router\accounting-declaration.ts[24m[0m
+[0m  [2m22:7[22m  [31merror[39m  'CompanyQuery' is assigned a value but never used. Allowed unused vars must match /^_/u  [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\contracts\src\schemas\accounting-declaration.ts[24m[0m
+[0m  [2m11:10[22m  [31merror[39m  'PaginationQuerySchema' is defined but never used. Allowed unused vars must match /^_/u  [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m[0m
+[0m[31m[1mΓ£û 18 problems (14 errors, 4 warnings)[22m[39m[0m
+[0m[31m[1m[22m[39m[0m
+Γ£û 18 problems (14 errors, 4 warnings)
+
+
+> nx run authority:lint --fix
+
+
+Linting "authority"...
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\App.tsx[24m[0m
+[0m   [2m3:10[22m  [31merror[39m  'ShieldCheck' is defined but never used. Allowed unused vars must match /^_/u    [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m   [2m3:23[22m  [31merror[39m  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u  [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m   [2m3:65[22m  [31merror[39m  'Settings' is defined but never used. Allowed unused vars must match /^_/u       [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m  [2m29:55[22m  [31merror[39m  Unexpected any. Specify a different type                                         [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\components\Layout.tsx[24m[0m
+[0m   [2m1:1[22m   [31merror[39m  'react-router-dom' should be listed in the project's dependencies. Run 'npm i -S react-router-dom' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m87:27[22m  [31merror[39m  Unexpected any. Specify a different type                                                                      [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m88:33[22m  [31merror[39m  Unexpected any. Specify a different type                                                                      [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m88:60[22m  [31merror[39m  Unexpected any. Specify a different type                                                                      [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m89:30[22m  [31merror[39m  Unexpected any. Specify a different type                                                                      [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\hooks\useAuditorOverview.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  '@tanstack/react-query' should be listed in the project's dependencies. Run 'npm i -S @tanstack/react-query' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\hooks\useCompliance.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  '@tanstack/react-query' should be listed in the project's dependencies. Run 'npm i -S @tanstack/react-query' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\hooks\useMor.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  '@tanstack/react-query' should be listed in the project's dependencies. Run 'npm i -S @tanstack/react-query' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\hooks\usePeriodLocks.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  '@tanstack/react-query' should be listed in the project's dependencies. Run 'npm i -S @tanstack/react-query' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\hooks\useTaxpayerDetail.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  '@tanstack/react-query' should be listed in the project's dependencies. Run 'npm i -S @tanstack/react-query' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\pages\ComplianceChecklistsPage.tsx[24m[0m
+[0m   [2m60:43[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m228:16[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\pages\ForbiddenPage.tsx[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'react-router-dom' should be listed in the project's dependencies. Run 'npm i -S react-router-dom' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\pages\LoginPage.tsx[24m[0m
+[0m  [2m2:1[22m  [31merror[39m  'react-router-dom' should be listed in the project's dependencies. Run 'npm i -S react-router-dom' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\pages\SettingsPage.tsx[24m[0m
+[0m   [2m85:19[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m   [2m85:52[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m   [2m85:93[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m106:65[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m110:65[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m114:66[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\pages\TaxpayerDetailPage.tsx[24m[0m
+[0m  [2m2:1[22m   [31merror[39m  'react-router-dom' should be listed in the project's dependencies. Run 'npm i -S react-router-dom' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m4:35[22m  [31merror[39m  'RefreshCw' is defined but never used. Allowed unused vars must match /^_/u                                   [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\pages\TaxpayersPage.tsx[24m[0m
+[0m  [2m3:1[22m  [31merror[39m  'react-router-dom' should be listed in the project's dependencies. Run 'npm i -S react-router-dom' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\src\test\setup.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  '@testing-library/jest-dom' should be listed in the project's dependencies. Run 'npm i -S @testing-library/jest-dom' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m2:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it                                        [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\apps\authority\vitest.config.ts[24m[0m
+[0m  [2m2:1[22m  [31merror[39m  '@nx/vite' should be listed in the project's dependencies. Run 'npm i -S @nx/vite' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[31m[1mΓ£û 30 problems (30 errors, 0 warnings)[22m[39m[0m
+[0m[31m[1m[22m[39m[0m
+Γ£û 30 problems (30 errors, 0 warnings)
+
+
+> nx run ui:lint --fix
+
+
+Linting "ui"...
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\api-client.ts[24m[0m
+[0m  [2m64:20[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m70:80[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\BaseComponents.tsx[24m[0m
+[0m  [2m110:52[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m270:47[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\DataTable.tsx[24m[0m
+[0m   [2m66:52[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m107:30[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m186:61[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m191:63[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\FinancialDataPrimitives.tsx[24m[0m
+[0m  [2m119:27[22m  [31merror[39m  React Hook "useState" is called in function "ovdsRowActions: React.FC<ovdsRowActionsProps>" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"   [2mreact-hooks/rules-of-hooks[22m[0m
+[0m  [2m120:15[22m  [31merror[39m  React Hook "useRef" is called in function "ovdsRowActions: React.FC<ovdsRowActionsProps>" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"     [2mreact-hooks/rules-of-hooks[22m[0m
+[0m  [2m122:3[22m   [31merror[39m  React Hook "useEffect" is called in function "ovdsRowActions: React.FC<ovdsRowActionsProps>" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\ModuleInstallationOverlay.tsx[24m[0m
+[0m  [2m120:30[22m  [31merror[39m  React Hook "useModuleInstallation" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\Pagination.tsx[24m[0m
+[0m  [2m94:9[22m   [33mwarning[39m  The 'go' logical expression could make the dependencies of useCallback Hook (at line 106) change on every render. To fix this, wrap the initialization of 'go' in its own useMemo() Hook  [2mreact-hooks/exhaustive-deps[22m[0m
+[0m  [2m94:54[22m  [31merror[39m    Unexpected empty arrow function                                                                                                                                                           [2m@typescript-eslint/no-empty-function[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\PrintLayout.tsx[24m[0m
+[0m  [2m56:53[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\StatusBadge.tsx[24m[0m
+[0m  [2m79:31[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\Table.tsx[24m[0m
+[0m  [2m68:33[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\ui\checkbox.tsx[24m[0m
+[0m  [2m27:27[22m  [31merror[39m  React Hook "useId" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\ui\form-field.tsx[24m[0m
+[0m  [2m36:29[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m36:46[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m36:62[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m37:35[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m38:35[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\ui\form.tsx[24m[0m
+[0m   [2m5:18[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m10:35[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m40:42[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\ui\icon.tsx[24m[0m
+[0m  [2m184:64[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\ui\input.tsx[24m[0m
+[0m   [2m46:27[22m  [31merror[39m  React Hook "React.useId" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m   [2m89:39[22m  [31merror[39m  Unexpected any. Specify a different type                                                                                        [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m133:40[22m  [31merror[39m  Unexpected any. Specify a different type                                                                                        [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\ui\select.tsx[24m[0m
+[0m   [2m47:41[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m107:19[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m155:53[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\ui\switch.tsx[24m[0m
+[0m  [2m24:28[22m  [31merror[39m  React Hook "useId" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m  [2m73:40[22m  [31merror[39m  Unexpected empty arrow function                                                                                           [2m@typescript-eslint/no-empty-function[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\ui\textarea.tsx[24m[0m
+[0m  [2m23:30[22m  [31merror[39m  React Hook "useId" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\vandv\VVComparisonModal.tsx[24m[0m
+[0m  [2m77:41[22m  [31merror[39m  React Hook "useState" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m  [2m78:19[22m  [31merror[39m  React Hook "useMemo" is called conditionally. React Hooks must be called in the exact same order in every component render   [2mreact-hooks/rules-of-hooks[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\components\vandv\validate.spec.ts[24m[0m
+[0m  [2m8:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\context\ThemeContext.tsx[24m[0m
+[0m  [2m17:17[22m  [31merror[39m  Unexpected empty method 'toggle'  [2m@typescript-eslint/no-empty-function[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\enterprise\EnterpriseTable.tsx[24m[0m
+[0m   [2m30:58[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m   [2m88:30[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m270:70[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m285:70[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m300:70[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m457:34[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\enterprise\TreeViewSidebar.tsx[24m[0m
+[0m  [2m382:22[22m  [31merror[39m  React Hook "useDismiss" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m  [2m410:22[22m  [31merror[39m  React Hook "useDismiss" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m  [2m431:22[22m  [31merror[39m  React Hook "useDismiss" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m  [2m467:22[22m  [31merror[39m  React Hook "useDismiss" is called conditionally. React Hooks must be called in the exact same order in every component render  [2mreact-hooks/rules-of-hooks[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\hooks\useAsyncState.ts[24m[0m
+[0m  [2m16:42[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m16:50[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m27:44[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m27:52[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\hooks\useDebounceCallback.ts[24m[0m
+[0m  [2m19:50[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m19:60[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m27:57[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m27:67[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\hooks\useDesignTokens.ts[24m[0m
+[0m  [2m108:18[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\hooks\useFocusTrap.ts[24m[0m
+[0m  [2m31:23[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\hooks\useFormValidation.ts[24m[0m
+[0m  [2m42:43[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m46:67[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m51:66[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m85:66[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\hooks\useNetworkStatus.ts[24m[0m
+[0m   [2m42:19[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m100:32[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\hooks\usePersistedState.ts[24m[0m
+[0m  [2m48:71[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\hooks\useTableSort.ts[24m[0m
+[0m  [2m40:55[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m76:26[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m  [2m76:46[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\shared-ui\lib\components\AmendmentAuditView.tsx[24m[0m
+[0m   [2m3:1[22m   [31merror[39m  'big.js' should be listed in the project's dependencies. Run 'npm i -S big.js' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m29:14[22m  [31merror[39m  'err' is defined but never used. Allowed unused caught errors must match /^_/u            [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\shared-ui\lib\components\CurrencyConverterInput.tsx[24m[0m
+[0m   [2m2:21[22m  [31merror[39m    'DollarSign' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                             [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m   [2m3:1[22m   [31merror[39m    'big.js' should be listed in the project's dependencies. Run 'npm i -S big.js' to add it                                                                                                                                                                 [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m32:6[22m   [33mwarning[39m  React Hook useEffect has a missing dependency: 'onConversionComplete'. Either include it or remove the dependency array. If 'onConversionComplete' changes too often, find the parent component that defines it and wrap that definition in useCallback  [2mreact-hooks/exhaustive-deps[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\shared-ui\lib\components\LedgerSummaryTable.tsx[24m[0m
+[0m  [2m2:1[22m  [31merror[39m  'big.js' should be listed in the project's dependencies. Run 'npm i -S big.js' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\shared-ui\lib\components\ThresholdProgressGauge.tsx[24m[0m
+[0m  [2m2:10[22m  [31merror[39m  'ShieldCheck' is defined but never used. Allowed unused vars must match /^_/u             [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m  [2m2:23[22m  [31merror[39m  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u           [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m  [2m3:1[22m   [31merror[39m  'big.js' should be listed in the project's dependencies. Run 'npm i -S big.js' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\shared-ui\lib\components\VatFormEngine.tsx[24m[0m
+[0m   [2m3:1[22m   [31merror[39m  'big.js' should be listed in the project's dependencies. Run 'npm i -S big.js' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m14:35[22m  [31merror[39m  'watch' is assigned a value but never used. Allowed unused vars must match /^_/u          [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m  [2m30:33[22m  [31merror[39m  Unexpected any. Specify a different type                                                  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\shared-ui\lib\forms\schema-driven-form.tsx[24m[0m
+[0m  [2m3:1[22m  [31merror[39m  'big.js' should be listed in the project's dependencies. Run 'npm i -S big.js' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\test\setup.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  '@testing-library/jest-dom' should be listed in the project's dependencies. Run 'npm i -S @testing-library/jest-dom' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m2:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it                                        [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\src\utils\errors.ts[24m[0m
+[0m  [2m91:31[22m  [31merror[39m  Unexpected any. Specify a different type  [2m@typescript-eslint/no-explicit-any[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\tests\ModuleDiscoveryGallery.spec.tsx[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\tests\ModuleInstallationOverlay.spec.tsx[24m[0m
+[0m   [2m1:1[22m   [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m  [2m68:11[22m  [31merror[39m  'el' is assigned a value but never used. Allowed unused vars must match /^_/u             [2m@typescript-eslint/no-unused-vars[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\tests\SecuritySandbox.spec.tsx[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\tests\exports.spec.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[4mC:\xampp\htdocs\ovds\packages\ui\tests\useModuleInstallation.spec.ts[24m[0m
+[0m  [2m1:1[22m  [31merror[39m  'vitest' should be listed in the project's dependencies. Run 'npm i -S vitest' to add it  [2mimport/no-extraneous-dependencies[22m[0m
+[0m[0m
+[0m[31m[1mΓ£û 92 problems (90 errors, 2 warnings)[22m[39m[0m
+[0m[31m[1m[22m[39m[0m
+Γ£û 92 problems (90 errors, 2 warnings)
+
+
+> nx run modules-accounting-frontend:lint --fix
+
+> eslint packages/modules/accounting/frontend/src --ext .ts,.tsx --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+> eslint packages/modules/accounting/frontend/src --ext .ts,.tsx --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+Warning: command "eslint packages/modules/accounting/frontend/src --ext .ts,.tsx --fix" exited with non-zero status code
+> nx run modules-accounting-backend:lint --fix
+
+> eslint packages/modules/accounting/backend/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+> eslint packages/modules/accounting/backend/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+Warning: command "eslint packages/modules/accounting/backend/src --ext .ts --fix" exited with non-zero status code
+> nx run backend:lint --fix
+
+
+Linting "backend"...
+
+Γ£ö All files pass linting
+
+
+> nx run modules-accounting:lint --fix
+
+> pnpm nx run-many --target=lint --projects=modules-accounting-backend,modules-accounting-frontend --parallel=2 --fix
+
+[43m[30mΓÇëWARNΓÇë[39m[49m Unsupported engine: wanted: {"node":"^20.19.0 || ^22.12.0"} (current: {"node":"v25.2.1","pnpm":"9.4.0"})
+
+> ovds-core@2.0.0 nx C:\xampp\htdocs\ovds
+> nx "run-many" "--target=lint" "--projects=modules-accounting-backend,modules-accounting-frontend" "--parallel=2" "--fix"
+
+
+[0m[7m[1m[36m NX [39m[22m[27m[0m  [36mRunning target [1mlint[22m for 2 projects:[39m
+
+[2m-[22m modules-accounting-backend
+[2m-[22m modules-accounting-frontend
+
+[2mWith additional flags:[22m
+  --fix=true
+
+
+
+[2m> [22m[2mnx run[22m modules-accounting-backend:lint --fix
+
+[2m> [22meslint packages/modules/accounting/backend/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+[2m> [22meslint packages/modules/accounting/backend/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+Warning: command "eslint packages/modules/accounting/backend/src --ext .ts --fix" exited with non-zero status code
+[2m> [22m[2mnx run[22m modules-accounting-frontend:lint --fix
+
+[2m> [22meslint packages/modules/accounting/frontend/src --ext .ts,.tsx --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+[2m> [22meslint packages/modules/accounting/frontend/src --ext .ts,.tsx --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+Warning: command "eslint packages/modules/accounting/frontend/src --ext .ts,.tsx --fix" exited with non-zero status code
+
+
+[0m[7m[1m[31m NX [39m[22m[27m[0m  [31mRunning target [1mlint[22m for 2 projects failed[39m
+
+[2mFailed tasks:[22m
+
+[2m-[22m modules-accounting-backend:lint
+[2m-[22m modules-accounting-frontend:lint
+
+[41m[30mΓÇëELIFECYCLEΓÇë[39m[49m [31mCommand failed with exit code 1.[39m
+> pnpm nx run-many --target=lint --projects=modules-accounting-backend,modules-accounting-frontend --parallel=2 --fix
+
+[43m[30mΓÇëWARNΓÇë[39m[49m Unsupported engine: wanted: {"node":"^20.19.0 || ^22.12.0"} (current: {"node":"v25.2.1","pnpm":"9.4.0"})
+
+> ovds-core@2.0.0 nx C:\xampp\htdocs\ovds
+> nx "run-many" "--target=lint" "--projects=modules-accounting-backend,modules-accounting-frontend" "--parallel=2" "--fix"
+
+
+[0m[7m[1m[36m NX [39m[22m[27m[0m  [36mRunning target [1mlint[22m for 2 projects:[39m
+
+[2m-[22m modules-accounting-backend
+[2m-[22m modules-accounting-frontend
+
+[2mWith additional flags:[22m
+  --fix=true
+
+
+
+[2m> [22m[2mnx run[22m modules-accounting-backend:lint --fix
+
+[2m> [22meslint packages/modules/accounting/backend/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+[2m> [22meslint packages/modules/accounting/backend/src --ext .ts --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+Warning: command "eslint packages/modules/accounting/backend/src --ext .ts --fix" exited with non-zero status code
+[2m> [22m[2mnx run[22m modules-accounting-frontend:lint --fix
+
+[2m> [22meslint packages/modules/accounting/frontend/src --ext .ts,.tsx --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+[2m> [22meslint packages/modules/accounting/frontend/src --ext .ts,.tsx --fix
+
+Invalid option '--ext' - perhaps you meant '-c'?
+You're using eslint.config.js, some command line flags are no longer available. Please see https://eslint.org/docs/latest/use/command-line-interface for details.
+Warning: command "eslint packages/modules/accounting/frontend/src --ext .ts,.tsx --fix" exited with non-zero status code
+
+
+[0m[7m[1m[31m NX [39m[22m[27m[0m  [31mRunning target [1mlint[22m for 2 projects failed[39m
+
+[2mFailed tasks:[22m
+
+[2m-[22m modules-accounting-backend:lint
+[2m-[22m modules-accounting-frontend:lint
+
+[41m[30mΓÇëELIFECYCLEΓÇë[39m[49m [31mCommand failed with exit code 1.[39m
+Warning: command "pnpm nx run-many --target=lint --projects=modules-accounting-backend,modules-accounting-frontend --parallel=2 --fix" exited with non-zero status code
+> nx run portal:lint --fix
+
+
+Linting "portal"...
+
+Γ£ö All files pass linting
+
+
+> nx run bank:lint --fix
+
+
+Linting "bank"...
+
+Γ£ö All files pass linting
+
