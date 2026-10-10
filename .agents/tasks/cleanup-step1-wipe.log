@@ -1,0 +1,117 @@
+OVDS Workspace Cleanup — Step 1 Log
+====================================
+Date: 2025-07-14
+Workspace: C:\xampp\htdocs\ovds
+
+--- Nx Cache Reset ---
+npx nx reset failed: EPERM on .nx\workspace-data (file lock — Nx daemon likely running).
+Fallback: manually removed .nx\cache folder successfully.
+
+--- Folders Discovered for Removal ---
+
+Root level:
+  C:\xampp\htdocs\ovds\node_modules
+  C:\xampp\htdocs\ovds\dist
+  C:\xampp\htdocs\ovds\tmp
+
+apps\authority:
+  C:\xampp\htdocs\ovds\apps\authority\node_modules
+
+apps\backend:
+  C:\xampp\htdocs\ovds\apps\backend\node_modules
+
+apps\bank:
+  C:\xampp\htdocs\ovds\apps\bank\node_modules
+
+apps\frontend:
+  C:\xampp\htdocs\ovds\apps\frontend\node_modules
+  C:\xampp\htdocs\ovds\apps\frontend\dist
+
+apps\ovds-mor:
+  C:\xampp\htdocs\ovds\apps\ovds-mor\node_modules
+  C:\xampp\htdocs\ovds\apps\ovds-mor\dist
+
+apps\ovds-sync:
+  C:\xampp\htdocs\ovds\apps\ovds-sync\node_modules
+
+apps\portal:
+  C:\xampp\htdocs\ovds\apps\portal\node_modules
+
+packages\accounting:
+  C:\xampp\htdocs\ovds\packages\accounting\node_modules
+  C:\xampp\htdocs\ovds\packages\accounting\dist
+
+packages\banking:
+  C:\xampp\htdocs\ovds\packages\banking\node_modules
+  C:\xampp\htdocs\ovds\packages\banking\dist
+
+packages\contracts:
+  C:\xampp\htdocs\ovds\packages\contracts\node_modules
+  C:\xampp\htdocs\ovds\packages\contracts\dist
+
+packages\core:
+  C:\xampp\htdocs\ovds\packages\core\node_modules
+  C:\xampp\htdocs\ovds\packages\core\dist
+
+packages\database:
+  C:\xampp\htdocs\ovds\packages\database\node_modules
+  C:\xampp\htdocs\ovds\packages\database\dist
+
+packages\design-system:
+  C:\xampp\htdocs\ovds\packages\design-system\dist
+
+packages\ledger:
+  C:\xampp\htdocs\ovds\packages\ledger\node_modules
+  C:\xampp\htdocs\ovds\packages\ledger\dist
+
+packages\shared:
+  C:\xampp\htdocs\ovds\packages\shared\node_modules
+  C:\xampp\htdocs\ovds\packages\shared\dist
+
+packages\tax-calculator:
+  C:\xampp\htdocs\ovds\packages\tax-calculator\node_modules
+  C:\xampp\htdocs\ovds\packages\tax-calculator\dist
+
+packages\ui:
+  C:\xampp\htdocs\ovds\packages\ui\node_modules
+  C:\xampp\htdocs\ovds\packages\ui\dist
+
+Total: 3 root-level + 28 app/package-level folders = 31 folders targeted for removal.
+
+--- Removal Output (see below) ---
+FAILED:  C:\xampp\htdocs\ovds\node_modules — Access to the path 'C:\xampp\htdocs\ovds\node_modules\@rollup\rollup-win32-x64-msvc\rollup.win32-x64-msvc.node' is denied.
+REMOVED: C:\xampp\htdocs\ovds\dist
+REMOVED: C:\xampp\htdocs\ovds\tmp
+REMOVED: C:\xampp\htdocs\ovds\apps\authority\node_modules
+REMOVED: C:\xampp\htdocs\ovds\apps\backend\node_modules
+REMOVED: C:\xampp\htdocs\ovds\apps\bank\node_modules
+FAILED:  C:\xampp\htdocs\ovds\apps\frontend\node_modules — Access to the path 'C:\xampp\htdocs\ovds\apps\frontend\node_modules\@esbuild\win32-x64\esbuild.exe' is denied.
+REMOVED: C:\xampp\htdocs\ovds\apps\frontend\dist
+REMOVED: C:\xampp\htdocs\ovds\apps\ovds-mor\node_modules
+REMOVED: C:\xampp\htdocs\ovds\apps\ovds-mor\dist
+REMOVED: C:\xampp\htdocs\ovds\apps\ovds-sync\node_modules
+REMOVED: C:\xampp\htdocs\ovds\apps\portal\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\accounting\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\accounting\dist
+REMOVED: C:\xampp\htdocs\ovds\packages\banking\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\banking\dist
+REMOVED: C:\xampp\htdocs\ovds\packages\contracts\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\contracts\dist
+REMOVED: C:\xampp\htdocs\ovds\packages\core\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\core\dist
+REMOVED: C:\xampp\htdocs\ovds\packages\database\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\database\dist
+REMOVED: C:\xampp\htdocs\ovds\packages\design-system\dist
+REMOVED: C:\xampp\htdocs\ovds\packages\ledger\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\ledger\dist
+REMOVED: C:\xampp\htdocs\ovds\packages\shared\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\shared\dist
+REMOVED: C:\xampp\htdocs\ovds\packages\tax-calculator\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\tax-calculator\dist
+REMOVED: C:\xampp\htdocs\ovds\packages\ui\node_modules
+REMOVED: C:\xampp\htdocs\ovds\packages\ui\dist
+
+--- Final Verification ---
+All targeted node_modules, dist, tmp, and .next folders confirmed REMOVED.
+Two folders required cmd rd /s /q due to locked native binaries (rollup, esbuild).
+Verification result: CLEAN — no targeted folders remain.

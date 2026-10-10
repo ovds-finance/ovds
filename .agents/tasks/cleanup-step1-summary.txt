@@ -1,0 +1,48 @@
+OVDS Workspace Cleanup — Step 1 Summary
+========================================
+Date: 2025-07-14
+
+## Nx Cache
+- npx nx reset: failed with EPERM on .nx\workspace-data (Nx daemon file lock)
+- Fallback: .nx\cache deleted manually — succeeded
+
+## Folders Removed (31 total)
+
+Root level (3):
+  ✅ node_modules      (root — ~1.28 GB, required cmd rd due to locked rollup binary)
+  ✅ dist              (root)
+  ✅ tmp               (root)
+
+apps (9):
+  ✅ apps\authority\node_modules
+  ✅ apps\backend\node_modules
+  ✅ apps\bank\node_modules
+  ✅ apps\frontend\node_modules  (required cmd rd due to locked esbuild.exe)
+  ✅ apps\frontend\dist
+  ✅ apps\ovds-mor\node_modules
+  ✅ apps\ovds-mor\dist
+  ✅ apps\ovds-sync\node_modules
+  ✅ apps\portal\node_modules
+
+packages (19):
+  ✅ packages\accounting\node_modules + dist
+  ✅ packages\banking\node_modules + dist
+  ✅ packages\contracts\node_modules + dist
+  ✅ packages\core\node_modules + dist
+  ✅ packages\database\node_modules + dist
+  ✅ packages\design-system\dist
+  ✅ packages\ledger\node_modules + dist
+  ✅ packages\shared\node_modules + dist
+  ✅ packages\tax-calculator\node_modules + dist
+  ✅ packages\ui\node_modules + dist
+
+## Notes
+- No source files, package.json files, migration files, or configuration were modified.
+- Two folders had locked native binaries held by a running process (rollup, esbuild).
+  These were successfully removed using cmd /c rd /s /q as a fallback.
+- Final verification: CLEAN — no node_modules, dist, tmp, or .next folders remain
+  anywhere in apps/ or packages/.
+
+## Next Step
+Run: pnpm install  (from workspace root C:\xampp\htdocs\ovds)
+to reinstall all dependencies from scratch before subsequent cleanup steps.
