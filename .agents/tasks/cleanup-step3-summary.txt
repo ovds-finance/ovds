@@ -1,0 +1,32 @@
+## Cleanup Step 3 — Prisma Regeneration & Database Build Summary
+
+Status: SUCCESS
+
+### Step 1: Prisma Client Generation
+- Command: node scripts/run-generate.mjs C:\xampp\htdocs\ovds\.env
+- Result: SUCCESS
+- Client generated to: packages/database/prisma/generated/client/
+- Prisma version: v7.10.0
+- Generator 'client' completed in ~24s
+- Generator 'zod' (zod-prisma-types): expected failure on Node 25 (fs.rmdir recursive API removed).
+  The run-generate.mjs script handles this gracefully — zod stash was restored, Prisma client is valid.
+
+### Step 2: core:build (prerequisite)
+- core package had no dist/ (wiped in cleanup step 1)
+- Built @ovds/core successfully before building shared and database
+
+### Step 3: shared:build (prerequisite)
+- Built @ovds/shared successfully
+- Nx "flaky task" notice is an Nx Cloud advisory, not a build failure
+
+### Step 4: database:build (nx run database:build)
+- Result: SUCCESS
+- Output: packages/database/dist/index.js (4635 bytes, 10/10/2026 07:39)
+- Output: packages/database/dist/index.d.ts (2009 bytes, 10/10/2026 07:39)
+
+### Notes
+- The zod-prisma-types generator fails on Node >= 22 due to removed fs.rmdir recursive option.
+  This is a known issue per run-generate.mjs comments. The Prisma client itself is fully valid.
+- packages/contracts/src/prisma-zod/ was restored from stash (unchanged from previous state).
+
+Full output log: cleanup-step3-prisma.log
