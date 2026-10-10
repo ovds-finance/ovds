@@ -1,0 +1,490 @@
+================================================================================
+OVDS MONOREPO — KNIP DEAD CODE ANALYSIS REPORT
+Generated: Step 4 of workspace cleanup pipeline
+Tool: knip v5 (via `npx knip --reporter json`)
+Mode: REPORTING ONLY — no files modified
+================================================================================
+
+EXECUTIVE SUMMARY
+-----------------
+  Total unused files:        668
+  Files with unused exports: 183
+  Files with unlisted deps:  277 (deps imported but not declared in package.json)
+  Files with duplicate exports: 41
+  Root package.json unused deps:    16 (prod) + 8 (dev) = 24
+  Per-workspace unused deps: ~131 additional entries across all workspaces
+
+ACTION REQUIRED: Human review before any deletion. Many of these may be
+legitimate NestJS DI-registered modules, future scaffolding, or entry points
+not covered by the current knip config.
+
+================================================================================
+SECTION 1 — UNUSED FILES (668 total)
+================================================================================
+
+Grouped by workspace/area (files flagged as completely unreachable from any
+entry point knip knows about):
+
+  packages/modules/accounting      : 80 files
+  packages/modules/compliance      : 68 files
+  apps/frontend                    : 43 files
+  apps/portal                      : 42 files
+  packages/modules/settings        : 34 files
+  packages/modules/vat-declarations: 31 files
+  packages/modules/hr              : 28 files
+  apps/backend                     : 24 files
+  packages/shared/dto              : 22 files
+  packages/modules/notifications   : 21 files
+  apps/authority                   : 20 files
+  packages/shared-domains/infra    : 19 files
+  packages/modules/reports         : 19 files
+  packages/modules/inventory       : 18 files
+  packages/modules/banking         : 18 files
+  packages/integration/src         : 17 files
+  packages/database/prisma         : 13 files
+  packages/declaration/src         : 13 files
+  packages/features/settings       : 12 files
+  packages/features/compliance     : 12 files
+  packages/shared/database         : 11 files
+  packages/modules/security        : 11 files
+  packages/modules/sales           : 11 files
+  packages/shared/ui               :  9 files
+  packages/shared/src              :  8 files
+  packages/features/banking        :  8 files
+  packages/ui/src                  :  7 files
+  packages/features/tax            :  6 files
+  packages/features/accounting     :  6 files
+  packages/modules/purchases       :  5 files
+  packages/features/reporting      :  5 files
+  packages/domains/double-entry    :  5 files
+  packages/modules/customers       :  4 files
+  packages/audit-trail/src         :  3 files
+  packages/domains/invoice         :  2 files
+  packages/contracts/scripts       :  2 files
+  packages/shared/metrics          :  2 files
+  packages/features/invoice        :  2 files
+  packages/features/hr             :  2 files
+  packages/database/scripts        :  1 file
+  packages/domains/vat             :  1 file
+  packages/modules/tax             :  1 file
+  other (root-level)               :  2 files
+
+Key individual unused files (first 50 from knip output):
+  ecosystem.config.js
+  jest.preset.js
+  packages/declaration/src/index.ts
+  packages/audit-trail/src/index.ts
+  packages/integration/src/index.ts
+  packages/audit-trail/src/lib/ledger-verifier.service.ts
+  packages/declaration/src/lib/archiver/pdfa-compiler.service.ts
+  packages/declaration/src/lib/exporters/esterometro-transformer.service.ts
+  packages/declaration/src/lib/exporters/facturx-transformer.service.ts
+  packages/declaration/src/lib/exporters/fec-transformer.service.ts
+  packages/declaration/src/lib/exporters/gobd-transformer.service.ts
+  packages/declaration/src/lib/exporters/jurisdiction-form-registry.service.ts
+  packages/declaration/src/lib/exporters/saft-compiler.service.ts
+  packages/declaration/src/lib/exporters/saft-xml-generator.service.ts
+  packages/declaration/src/lib/exporters/tax-form-compiler.service.ts
+  packages/declaration/src/lib/exporters/xml-form-translator.service.ts
+  packages/declaration/src/lib/signature/hsm-signer.service.ts
+  packages/declaration/src/lib/signature/pkcs11-hsm-signer.service.ts
+  packages/audit-trail/src/lib/backup/ledger-snapshot.service.ts
+  packages/integration/src/lib/analytics/clickhouse-analytics.service.ts
+  packages/integration/src/lib/banking/iso-parser.service.ts
+  packages/integration/src/lib/banking/split-payment.service.ts
+  packages/integration/src/lib/compliance/sii-spain-transformer.service.ts
+  packages/integration/src/lib/compliance/vies-validator.service.ts
+  packages/integration/src/lib/einvoicing/rejection-recovery.processor.ts
+  packages/integration/src/lib/einvoicing/sdi-invoice-compiler.service.ts
+  packages/integration/src/lib/erp/netsuite-transformer.service.ts
+  packages/integration/src/lib/kafka/confluent-registry.service.ts
+  packages/integration/src/lib/kafka/declaration-stream.producer.ts
+  packages/integration/src/lib/kafka/fault-isolation.consumer.ts
+  packages/integration/src/lib/kafka/kafka-topic-provisioner.service.ts
+  packages/integration/src/lib/kafka/schema-governance.service.ts
+  packages/integration/src/lib/kafka/transactional-ledger.consumer.ts
+  packages/integration/src/lib/queue/erp-sync.processor.ts
+  packages/integration/src/lib/webhooks/audit-webhook.dispatcher.ts
+  packages/modules/banking/backend/src/bank-accounts.controller.ts
+  packages/modules/banking/backend/src/bank-transactions.controller.ts
+  packages/modules/banking/backend/src/banking.controller.ts
+  packages/modules/banking/backend/src/banking.module.ts
+  packages/modules/banking/backend/src/banking.service.ts
+  packages/modules/banking/backend/src/reconciliation.controller.ts
+  packages/modules/banking/frontend/src/index.ts
+  packages/modules/compliance/backend/src/agm.controller.ts
+  packages/modules/compliance/backend/src/certificate-encryption.service.ts
+  packages/modules/compliance/backend/src/compliance.controller.ts
+  packages/modules/compliance/backend/src/compliance.module.ts
+
+NOTE: The full list of 668 files is in cleanup-step5-knip.log (JSON "files" array).
+
+================================================================================
+SECTION 2 — UNUSED EXPORTS (183 files)
+================================================================================
+
+These files exist and are reachable, but specific named exports are never
+imported anywhere in the codebase.
+
+HIGH-PRIORITY / NOTABLE UNUSED EXPORTS
+(condensed — file: [export names])
+
+  apps/frontend/src/hooks/index.ts:
+    useCountUp, useDebounceCallback, usePrevious, useTableSort, useFormDirty,
+    useFormValidation, useNetworkStatus, useEthiopianTax, usePersistedState,
+    useMediaQuery, useVirtualList, useUrlState, useClipboard, useOfflineQueue,
+    useOrpcQuery, useOrpcMutation, useCustomFields, useInventory*, useRbac,
+    useRoleRedirect, useOvdsSummary, useMonetization, useRecentItems,
+    useExport, useBulkAction, useInlineMath, usePrefetch, useErrorHandler
+    → Barrel re-exports but nothing consumes them via this index
+
+  apps/frontend/src/components/ui/index.ts:
+    tk, colors, typography, spacing, DataTable, KpiStrip, StatsCard,
+    SortableHeader, DualAuthorizationGate, AuditTrailDrawer, SmartSaveButton,
+    SmartSearchInput, GridLayout, GridItem, WidgetCard, AttendanceTrendChart,
+    PayrollCompareChart, RevenueExpenseChart, InvoiceStatusChart, CashFlowChart,
+    Sparkline, DonutGauge, BarGroup, AttendanceHeatmap ... (100+ exports)
+    → Large design-system barrel — most tokens/components are re-exported but
+      never consumed through this path
+
+  apps/frontend/src/rbac/rbac.ts:
+    RESOURCE_DOMAINS, DEFAULT_ROUTE, CONTEXTUAL_RULES, requiresMfa
+
+  apps/frontend/src/components/index.ts:
+    Skeleton, StatusBadge, StatsCard, Pagination, SortableHeader, PageHeader,
+    ApiErrorState, LoadMoreButton, PipelineJourney, PipelineProgressBar,
+    Auth0Badge, Can, RoleBadge, PermissionTooltip, RBACMatrix, StepUpProvider,
+    ActivityFeedDrawer, GlobalSearchModal, PaymentBatchModal, DeductionResolver,
+    CashForecastChart, CollectionsTable, InvoicesTable, InvoiceAnalytics,
+    LivePnLWidget, PITCalculator, EthiopianComplianceGuide, IASBUpdateBanner,
+    DefaultTabPin, AdvancedFilterBuilder, KPIWidgetPreview, WhiteLabelSettings,
+    Blade, BladeLoading, BladeError, BladeSuccess, BladeEmpty, DonutGauge,
+    AttendanceTrendChart ... (all chart components)
+    → Component barrel unused - consumers import directly from component files
+
+  apps/frontend/src/router/index.ts:
+    normalizeMode, RouteUIContext, RouteUIProvider, useSliderConfig,
+    useWizardConfig, useModalConfig, NavigationLayoutService, useNavigation,
+    ROUTE_TITLE_EVENT, RouteLayoutDispatcher, FullPageShell, WizardShell,
+    SliderShell, ModalShell
+
+  apps/backend/src/auth/guards/roles.guard.ts:
+    ROLES_KEY, Roles
+    → Likely shadowed by packages/shared/auth versions
+
+  apps/backend/src/auth/decorators/roles.decorator.ts:
+    ROLES_KEY
+    → Duplicate of shared/auth version
+
+  apps/backend/src/common/security-utils.ts:
+    randomString, maskSensitiveData
+
+  apps/backend/src/common/socket-cors.ts:
+    bindSocketCorsValidator, getSocketCorsValidator, resetSocketCorsValidator
+
+  packages/shared/auth/src/lib/guards/roles.guard.ts:    RolesGuard
+  packages/shared/auth/src/lib/guards/jwt-auth.guard.ts: JwtAuthGuard
+  packages/shared/auth/src/lib/guards/mtls-certificate.guard.ts: MtlsCertificateGuard
+  packages/shared/auth/src/lib/decorators/roles.decorator.ts: Roles
+    → All guards/decorators registered via NestJS DI — knip cannot trace
+
+  packages/shared/database/src/index.ts:
+    PrismaClient, PrismaService
+    → Used via DI injection; knip cannot trace static imports
+
+  packages/ui/src/lib/ethiopian-tax.ts:
+    PIT_BRACKETS, getWhtLabel, calculateCorporateBIT, calcDRRF,
+    getEthFiscalYearDates, getBITFilingDeadline, getNextVatDeadline,
+    getNextDrrfDeadline, classifyIfrs18
+
+  packages/shared/src/tax-invoice-qr.ts:
+    sha256TaxInvoiceHashAsync
+
+  packages/features/double-entry/src/plugin.ts:
+    TrialBalanceWidget, LedgerSettingsPanel
+
+  packages/features/tax/src/plugin.ts:
+    VatDashboardWidget, VatSettingsPanel
+
+  packages/database/prisma/generated/client/runtime/client.js:
+    default  (generated file — should be ignored in knip config)
+
+FULL LIST: See cleanup-step5-knip.log JSON "issues[].exports" arrays.
+
+================================================================================
+SECTION 3 — UNUSED / UNLISTED DEPENDENCIES (277 files with import issues)
+================================================================================
+
+3A. ROOT package.json — Unused Production Dependencies (16)
+------------------------------------------------------------
+  These are declared in root package.json dependencies{} but knip cannot
+  find any static import in the project source. Many may be used at runtime
+  via NestJS DI or bundler injection — verify before removing.
+
+  @aws-sdk/client-s3           (possibly used in backend storage modules)
+  @aws-sdk/lib-storage         (possibly used in backend storage modules)
+  @azure/storage-blob          (possibly used in backend storage modules)
+  @clickhouse/client           (possibly used in integration/analytics)
+  @kafkajs/confluent-schema-registry
+  bullmq                       (used via @nestjs/bullmq decorator pattern)
+  fast-xml-parser              (possibly used in XML processing)
+  kafkajs                      (possibly used via NestJS microservices)
+  lucide-react                 (icons — used in UI packages, root may be redundant)
+  pdfkit                       (used in declaration exporters)
+  pkcs11js                     (used in HSM signer service)
+  prom-client                  (used in prometheus telemetry)
+  react-dom                    (UI apps have their own — root may be redundant)
+  react-hook-form              (UI apps have their own — root may be redundant)
+  react-router-dom             (UI apps have their own — root may be redundant)
+  xmlbuilder2                  (possibly used in XML exporters)
+
+3B. ROOT package.json — Unused Dev Dependencies (8)
+----------------------------------------------------
+  @nx/devkit           (used by custom Nx generators if any)
+  @nx/eslint-plugin    (used if ESLint config extends @nx/ rules)
+  @nx/nest             (required by Nx build targets in project.json files)
+  @nx/react            (required by Nx build targets in project.json files)
+  @nx/workspace        (used by workspace-level Nx operations)
+  @types/pdfkit        (pair with pdfkit — remove if pdfkit removed)
+  @types/react-dom     (pair with react-dom — remove if react-dom removed)
+  @vitejs/plugin-react (used in Vite configs in app subfolders)
+
+  ⚠️ CAUTION: @nx/* packages at root are often required even if not directly
+  imported — they back Nx executor plugins. Do NOT remove without verifying
+  all project.json targets still resolve.
+
+3C. Per-Workspace Notable Unused Dependencies
+---------------------------------------------
+
+  apps/backend/package.json (unused deps):
+    @aws-sdk/client-kms, @aws-sdk/client-s3, @keyv/redis, @nestjs/axios,
+    @orpc/nest
+    @ovds/features-accounting, @ovds/features-appstore, @ovds/features-banking,
+    @ovds/features-compliance, @ovds/features-double-entry, @ovds/features-eims,
+    @ovds/features-hr, @ovds/features-invoice, @ovds/features-notifications,
+    @ovds/features-reporting, @ovds/features-sales, @ovds/features-security,
+    @ovds/features-settings, @ovds/features-tax, @ovds/modules-tax
+    → All @ovds/features-* packages listed but not imported in backend source;
+      may be registered lazily via dynamic module loading
+    cookie-parser, helmet, jose, pino, pino-pretty
+    [DEV] @types/cookie-parser, eslint, jest, ts-jest
+
+  apps/portal/package.json (unused deps):
+    react-hook-form, big.js, lucide-react, react-router-dom,
+    @tanstack/react-query, axios, socket.io-client, i18next, date-fns, @ovds/shared
+    [DEV] @types/big.js
+
+  apps/authority/package.json:
+    big.js, @ovds/shared
+    [DEV] @types/big.js
+
+  apps/bank/package.json:
+    big.js, lucide-react, @ovds/shared, @ovds/ui
+    [DEV] @types/big.js
+
+  apps/frontend/package.json:
+    clsx
+    [DEV] @vitest/coverage-v8, globals, msw
+
+  apps/ovds-sync/package.json:
+    @ovds/shared, @prisma/client
+    [DEV] @typescript-eslint/eslint-plugin, @typescript-eslint/parser, tsx,
+          ts-node, eslint
+
+  packages/features/*/package.json (repeated pattern):
+    @ovds/ui, @ovds/shared, @ovds/design-system
+    → Many feature packages declare these as deps but don't directly import them
+      (imports go through barrel index of parent package instead)
+
+  packages/modules/accounting/package.json:
+    @ovds/contracts, @ovds/core, @ovds/shared, @ovds/database,
+    @nestjs/typeorm, class-validator, typeorm, rxjs
+    [DEV] jest, ts-jest
+
+  packages/banking/package.json:
+    @ovds/shared, decimal.js
+
+  packages/shared/package.json:
+    class-validator, class-transformer
+    → Used in DTOs via decorators — knip may miss decorator-based usage
+
+  packages/database/package.json:
+    [DEV] @types/bcryptjs, @types/uuid, tsx
+
+  packages/shared-domains/infra/package.json:
+    @sentry/node, cache-manager
+
+3D. Unlisted / Missing from package.json (imported but not declared)
+--------------------------------------------------------------------
+  These are imported in source files but missing from the corresponding
+  package.json. These will cause build errors in isolated environments.
+
+  apps/backend/src/auth/auth.service.ts         → uuid (not in backend pkg)
+  apps/backend/src/ovds/vat/vat-declaration.orchestrator.ts → @ovds/modules
+  apps/ovds-sync/src/sync.controller.ts         → uuid
+  apps/frontend/vite.config.ts                  → rollup-plugin-visualizer
+  apps/frontend/src/app.tsx                     → @ovds/ui, @ovds/shared
+  apps/frontend/src/index.css                   → @ovds-styles/globals.css
+  apps/frontend/src/services/api.ts             → @ovds/ui
+  apps/frontend/src/hooks/index.ts              → @ovds/ui
+  apps/frontend/src/lib/utils.ts                → @ovds/ui
+  apps/frontend/src/rbac/rbac.ts                → @ovds/shared
+  apps/frontend/src/context/AppModuleRegistry.tsx → @ovds/features
+  packages/banking/src/prisma/prisma.service.ts → @prisma/adapter-mariadb
+  packages/modules/sales/backend/...            → @ovds/shared
+  apps/authority/src/test/setup.ts              → @testing-library/jest-dom
+  packages/shared/vitest.config.ts              → @vitest/coverage-v8
+  (multiple project.json files)                 → @nx/eslint (executor plugin)
+
+================================================================================
+SECTION 4 — DUPLICATE EXPORTS (41 entries across 41 files)
+================================================================================
+
+Files that export the same symbol under two different names (both named + default,
+or two alias names). These create ambiguity for consumers.
+
+  apps/frontend/src/hooks/useRbac.ts
+    useRbac (line 72) ↔ useRBAC (line 149)
+    → Two hooks doing the same thing; pick one name
+
+  apps/frontend/src/services/setupApi.ts
+    setupApi (named) ↔ default (line 73)
+
+  apps/ovds-mor/src/services/api.ts
+    api (named) ↔ default
+
+  apps/frontend/src/components/roleBadge.tsx
+    RoleBadge ↔ default
+
+  apps/frontend/src/components/permissionTooltip.tsx
+    PermissionTooltip ↔ default
+
+  apps/frontend/src/components/paymentBatchModal.tsx
+    PaymentBatchModal ↔ default
+
+  apps/frontend/src/components/invoicesTable.tsx
+    InvoicesTable ↔ default
+
+  apps/frontend/src/components/invoice/previewModal.tsx
+    PreviewModal ↔ default
+
+  apps/frontend/src/hooks/useFetchQuery.ts
+    useFetchQuery ↔ default
+
+  apps/frontend/src/services/unifiedControlApi.ts
+    unifiedControlApi ↔ default
+
+  apps/frontend/src/components/ovds/ovdsQuickActions.tsx
+    ovdsQuickActions ↔ default
+
+  apps/frontend/src/components/ovds/ovdsRecentActivity.tsx
+    ovdsRecentActivity ↔ default
+
+  packages/ui/src/components/dashboard/MetricCard.tsx
+    MetricCard ↔ default
+
+  packages/ui/src/components/DataTable.tsx
+    DataTable ↔ default
+
+  packages/ui/src/components/ovds/DashboardLayout.tsx .. OvdsHealthScore.tsx
+    (all 10 OVDS UI components export both named and default)
+
+  packages/ui/src/components/ErrorBoundary.tsx
+    OvdsErrorBoundary ↔ ErrorBoundary (two different names for the same component)
+
+  packages/shared-domains/infra/src/auth/tenant-login.dto.ts
+    TenantLoginDto ↔ LoginDto (aliased DTO)
+
+  packages/shared/src/types/entities.ts
+    AppEnvironment ↔ AppEnv (type alias duplication)
+
+  packages/shared/src/constants.ts
+    PIT_BRACKETS_2025 ↔ PIT_BRACKETS (line 180 vs 199)
+
+  packages/shared/src/rbac/route-policy.ts
+    ROUTE_POLICY ↔ ROUTE_PERMISSIONS (line 6 vs 357)
+
+  apps/frontend/src/components/can.tsx
+    Can ↔ default
+
+  packages/ui/src/components/PageWrapper.tsx .. ModuleInstallationOverlay.tsx
+    (6 more UI components with named + default double-exports)
+
+================================================================================
+SECTION 5 — RECOMMENDED ACTIONS (priority order)
+================================================================================
+
+⚠️  ALL ACTIONS BELOW REQUIRE HUMAN REVIEW AND APPROVAL BEFORE EXECUTION ⚠️
+
+HIGH CONFIDENCE (safe to remove / fix):
+
+  1. ecosystem.config.js, jest.preset.js (root-level, unused config files)
+
+  2. packages/database/prisma/generated/* — generated artifacts; should be
+     in .gitignore and regenerated, not committed. Add knip ignore for these.
+
+  3. Duplicate alias exports in packages/shared/src/:
+     - AppEnvironment vs AppEnv → pick one, deprecate the other
+     - PIT_BRACKETS_2025 vs PIT_BRACKETS → pick one
+     - ROUTE_POLICY vs ROUTE_PERMISSIONS → pick one
+
+  4. useRbac vs useRBAC in apps/frontend/src/hooks/useRbac.ts — consolidate
+
+  5. TenantLoginDto vs LoginDto in tenant-login.dto.ts — remove alias
+
+MEDIUM CONFIDENCE (verify before removing):
+
+  6. packages/declaration/* and packages/audit-trail/* and packages/integration/*
+     — all three package index files are unused. If these packages are
+     scaffolded for future use, mark them explicitly in knip ignorePaths.
+
+  7. Backend duplicate ROLES_KEY / Roles decorators:
+     apps/backend/src/auth/ mirrors packages/shared/auth/ — one set is redundant.
+     Determine canonical location and remove duplicate.
+
+  8. apps/frontend barrel index files (components/index.ts, hooks/index.ts,
+     components/ui/index.ts) — large re-export barrels where most items are
+     unused. Consider tree-shaking-friendly direct imports.
+
+  9. Per-workspace @ovds/* deps declared but unused — likely due to Nx project
+     references replacing direct imports. Audit each workspace's package.json.
+
+LOW CONFIDENCE (DO NOT REMOVE without thorough investigation):
+
+  10. NestJS guards, interceptors, decorators flagged as unused exports —
+      these are always registered via DI/decorators, not static imports.
+      knip.config.ts already ignores NestJS runtime deps; the source files
+      themselves may need ignorePaths entries.
+
+  11. The 668 unused files in packages/modules/* — many are full NestJS modules
+      (controllers, services, DTOs) that may be wired via module imports, not
+      direct file imports. Run a manual audit before mass deletion.
+
+  12. @ovds/features-* in apps/backend/package.json — these may be loaded
+      dynamically via module federation or lazy loading.
+
+================================================================================
+SECTION 6 — KNIP CONFIG IMPROVEMENTS SUGGESTED
+================================================================================
+
+The current knip.config.ts references some apps that may not exist
+(apps/frontend, apps/public, apps/authority, apps/bank, apps/ovds-sync)
+while others exist but are not in the workspace list. Consider:
+
+  - Add ignoreExportsUsedInFile: true to suppress named+default duplicate noise
+  - Add generated files to ignore: 'packages/database/prisma/generated/**'
+  - Suppress @nx/eslint unlisted dep warnings by adding it to ignoreDependencies
+  - Consider splitting into per-package knip runs for large module packages
+
+================================================================================
+RAW DATA FILES
+================================================================================
+
+  .agents/tasks/cleanup-step5-knip.log  — full JSON output from `npx knip --reporter json`
+                                          Contains complete arrays for files, issues
+                                          (exports, dependencies, devDependencies,
+                                           unlisted, duplicates) per file.
+
+================================================================================
+END OF REPORT
+================================================================================
