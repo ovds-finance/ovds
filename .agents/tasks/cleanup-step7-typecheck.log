@@ -1,0 +1,544 @@
+
+ NX   Running target typecheck for 41 projects and 32 tasks they depend on:
+
+- modules-accounting-frontend
+- modules-accounting-backend
+- domains-infrastructure
+- features-notifications
+- features-double-entry
+- domains-double-entry
+- shared-domains-infra
+- features-accounting
+- features-compliance
+- domains-accounting
+- features-reporting
+- modules-accounting
+- features-appstore
+- features-security
+- features-settings
+- features-banking
+- features-invoice
+- domains-invoice
+- features-sales
+- design-system
+- features-eims
+- features-tax
+- domains-vat
+- features-hr
+- modules-tax
+- @ovds/accounting
+- dto
+- contracts
+- database
+- banking
+- ledger
+- shared
+- authority
+- ovds-sync
+- core
+- frontend
+- ovds-mor
+- backend
+- portal
+- ui
+- bank
+
+
+
+> nx run shared:build  [existing outputs match the cache, left as is]
+
+> pnpm run build
+
+
+> @ovds/shared@1.0.0 build C:\xampp\htdocs\ovds\packages\shared
+> tsc -p tsconfig.lib.json
+
+
+> nx run database:build  [existing outputs match the cache, left as is]
+
+
+> nx run design-system:build
+
+> pnpm run build
+
+
+> @ovds/design-system@0.1.0 build C:\xampp\htdocs\ovds\packages\design-system
+> node ../../scripts/bin-run.mjs typescript/bin/tsc
+
+
+> nx run core:build
+
+> pnpm run build
+
+
+> @ovds/core@1.0.0 build C:\xampp\htdocs\ovds\packages\core
+> node ../../scripts/bin-run.mjs typescript/bin/tsc
+
+
+> nx run tax-calculator:build
+
+Compiling TypeScript files for project "tax-calculator"...
+Done compiling TypeScript files for project "tax-calculator".
+
+> nx run features-sales:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run ledger:build
+
+Compiling TypeScript files for project "ledger"...
+Done compiling TypeScript files for project "ledger".
+(node:10076) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 exit listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> nx run dto:build
+
+> pnpm run build
+
+
+> @ovds/dto@0.1.0 build C:\xampp\htdocs\ovds\packages\shared\dto
+> node ../../../scripts/bin-run.mjs typescript/bin/tsc
+
+
+> nx run domains-invoice:build
+
+> pnpm run build
+
+
+> @ovds/domains-invoice@0.0.1 build C:\xampp\htdocs\ovds\packages\domains\invoice
+> tsc -p tsconfig.json
+
+
+> nx run domains-infrastructure:build
+
+> pnpm run build
+
+
+> @ovds/domains-infrastructure@0.0.1 build C:\xampp\htdocs\ovds\packages\domains\infrastructure
+> tsc -p tsconfig.json
+
+
+> nx run contracts:build
+
+Compiling TypeScript files for project "contracts"...
+Done compiling TypeScript files for project "contracts".
+
+> nx run shared-domains-infra:build
+
+Compiling TypeScript files for project "shared-domains-infra"...
+Done compiling TypeScript files for project "shared-domains-infra".
+
+> nx run domains-vat:build
+
+> pnpm run build
+
+
+> @ovds/domains-vat@0.0.1 build C:\xampp\htdocs\ovds\packages\domains\vat
+> node ../../../scripts/bin-run.mjs typescript/bin/tsc -p tsconfig.json
+
+
+> nx run banking:build
+
+Compiling TypeScript files for project "banking"...
+Done compiling TypeScript files for project "banking".
+(node:10076) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:10076) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:10076) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGHUP listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+
+> nx run domains-accounting:build
+
+> pnpm run build
+
+
+> @ovds/domains-accounting@0.0.1 build C:\xampp\htdocs\ovds\packages\domains\accounting
+> tsc -p tsconfig.json
+
+
+> nx run features-eims:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run @ovds/accounting:build
+
+> pnpm run build
+
+
+> @ovds/accounting@0.0.1 build C:\xampp\htdocs\ovds\packages\accounting
+> node ../../scripts/bin-run.mjs typescript/bin/tsc -p tsconfig.build.json
+
+
+> nx run ui:build
+
+Compiling TypeScript files for project "ui"...
+Done compiling TypeScript files for project "ui".
+
+> nx run features-tax:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-reporting:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-invoice:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-double-entry:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-banking:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-accounting:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-appstore:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-compliance:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-hr:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-notifications:build
+
+> echo build skipped (source-only package)
+
+build skipped (source-only package)
+
+> nx run features-security:build
+
+> pnpm run build
+
+
+> @ovds/features-security@0.0.1 build C:\xampp\htdocs\ovds\packages\features\security
+> tsc -p tsconfig.json
+
+
+> nx run modules-tax:build
+
+> pnpm run build
+
+
+> @ovds/modules-tax@1.0.0 build C:\xampp\htdocs\ovds\packages\modules\tax
+> tsc -p tsconfig.build.json
+
+
+> nx run features-settings:build
+
+> pnpm run build
+
+
+> @ovds/features-settings@0.0.1 build C:\xampp\htdocs\ovds\packages\features\settings
+> tsc -p tsconfig.json
+
+
+> nx run shared:typecheck
+
+> tsc --noEmit -p packages/shared/tsconfig.lib.json
+
+
+> nx run domains-double-entry:build
+
+> pnpm run build
+
+
+> @ovds/domains-double-entry@0.0.1 build C:\xampp\htdocs\ovds\packages\domains\double-entry
+> tsc -p tsconfig.json
+
+
+> nx run core:typecheck
+
+> pnpm run typecheck
+
+
+> @ovds/core@1.0.0 typecheck C:\xampp\htdocs\ovds\packages\core
+> node ../../scripts/bin-run.mjs typescript/bin/tsc --noEmit
+
+
+> nx run design-system:typecheck
+
+> pnpm run typecheck
+
+
+> @ovds/design-system@0.1.0 typecheck C:\xampp\htdocs\ovds\packages\design-system
+> node ../../scripts/bin-run.mjs typescript/bin/tsc --noEmit
+
+
+> nx run database:typecheck
+
+> pnpm run typecheck
+
+
+> @ovds/database@0.1.0 typecheck C:\xampp\htdocs\ovds\packages\database
+> node ../../scripts/bin-run.mjs --max-old-space-size=3072 typescript/bin/tsc --noEmit
+
+
+> nx run dto:typecheck
+
+> pnpm run typecheck
+
+
+> @ovds/dto@0.1.0 typecheck C:\xampp\htdocs\ovds\packages\shared\dto
+> node ../../../scripts/bin-run.mjs typescript/bin/tsc --noEmit
+
+
+> nx run ledger:typecheck
+
+> tsc --noEmit -p packages/ledger/tsconfig.json
+
+
+> nx run domains-infrastructure:typecheck
+
+> pnpm run typecheck
+
+
+> @ovds/domains-infrastructure@0.0.1 typecheck C:\xampp\htdocs\ovds\packages\domains\infrastructure
+> tsc --noEmit
+
+
+> nx run contracts:typecheck
+
+> tsc --noEmit -p packages/contracts/tsconfig.lib.json
+
+
+============================================================
+PER-PROJECT TYPECHECK RESULTS (run individually)
+============================================================
+
+=== ovds-mor ===
+
+ NX   Running target typecheck for project ovds-mor and 5 tasks it depends on:
+
+
+
+> nx run shared:build  [existing outputs match the cache, left as is]
+
+
+> nx run design-system:build  [existing outputs match the cache, left as is]
+
+
+> nx run dto:build  [existing outputs match the cache, left as is]
+
+
+> nx run contracts:build  [existing outputs match the cache, left as is]
+
+
+> nx run ui:build  [existing outputs match the cache, left as is]
+
+
+> nx run ovds-mor:typecheck
+
+> tsc --noEmit -p apps/ovds-mor/tsconfig.json
+
+
+
+
+ NX   Successfully ran target typecheck for project ovds-mor and 5 tasks it depends on
+
+Nx read the output from the cache instead of running the command for 5 out of 6 tasks.
+
+
+ NX   Nx detected a flaky task
+
+  shared:build
+
+Flaky tasks can disrupt your CI pipeline. Automatically retry them with Nx Cloud. Learn more at https://nx.dev/ci/features/flaky-tasks
+
+
+
+=== portal ===
+
+ NX   Running target typecheck for project portal and 6 tasks it depends on:
+
+
+
+> nx run shared:build  [existing outputs match the cache, left as is]
+
+
+> nx run design-system:build  [existing outputs match the cache, left as is]
+
+
+> nx run dto:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-sales:build  [existing outputs match the cache, left as is]
+
+
+> nx run contracts:build  [existing outputs match the cache, left as is]
+
+
+> nx run ui:build  [existing outputs match the cache, left as is]
+
+
+> nx run portal:typecheck
+
+> npx tsc --noEmit -p apps/portal/tsconfig.json
+
+
+
+
+ NX   Successfully ran target typecheck for project portal and 6 tasks it depends on
+
+Nx read the output from the cache instead of running the command for 6 out of 7 tasks.
+
+
+ NX   Nx detected a flaky task
+
+  shared:build
+
+Flaky tasks can disrupt your CI pipeline. Automatically retry them with Nx Cloud. Learn more at https://nx.dev/ci/features/flaky-tasks
+
+
+
+=== backend ===
+
+ NX   Running target typecheck for project backend and 32 tasks it depends on:
+
+
+
+> nx run shared:build  [existing outputs match the cache, left as is]
+
+
+> nx run design-system:build  [existing outputs match the cache, left as is]
+
+
+> nx run core:build  [existing outputs match the cache, left as is]
+
+
+> nx run database:build  [existing outputs match the cache, left as is]
+
+
+> nx run dto:build  [existing outputs match the cache, left as is]
+
+
+> nx run ledger:build  [existing outputs match the cache, left as is]
+
+
+> nx run shared-domains-infra:build  [existing outputs match the cache, left as is]
+
+
+> nx run contracts:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-infrastructure:build  [existing outputs match the cache, left as is]
+
+
+> nx run @ovds/accounting:build  [existing outputs match the cache, left as is]
+
+
+> nx run ui:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-vat:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-invoice:build  [existing outputs match the cache, left as is]
+
+
+> nx run tax-calculator:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-sales:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-tax:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-reporting:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-invoice:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-double-entry:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-banking:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-accounting:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-double-entry:build  [existing outputs match the cache, left as is]
+
+
+> nx run banking:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-accounting:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-security:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-eims:build  [existing outputs match the cache, left as is]
+
+
+> nx run modules-tax:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-appstore:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-compliance:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-hr:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-notifications:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-settings:build  [existing outputs match the cache, left as is]
+
+
+> nx run backend:typecheck
+
+> node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc --noEmit -p apps/backend/tsconfig.app.json
+
+
+
+
+ NX   Successfully ran target typecheck for project backend and 32 tasks it depends on
+
+Nx read the output from the cache instead of running the command for 32 out of 33 tasks.
+
+
+ NX   Nx detected a flaky task
+
+  shared:build
+
+Flaky tasks can disrupt your CI pipeline. Automatically retry them with Nx Cloud. Learn more at https://nx.dev/ci/features/flaky-tasks
+
+

@@ -1,0 +1,41 @@
+
+ NX   Running target typecheck for project portal and 6 tasks it depends on:
+
+
+
+> nx run shared:build  [existing outputs match the cache, left as is]
+
+
+> nx run design-system:build  [existing outputs match the cache, left as is]
+
+
+> nx run dto:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-sales:build  [existing outputs match the cache, left as is]
+
+
+> nx run contracts:build  [existing outputs match the cache, left as is]
+
+
+> nx run ui:build  [existing outputs match the cache, left as is]
+
+
+> nx run portal:typecheck
+
+> npx tsc --noEmit -p apps/portal/tsconfig.json
+
+
+
+
+ NX   Successfully ran target typecheck for project portal and 6 tasks it depends on
+
+Nx read the output from the cache instead of running the command for 6 out of 7 tasks.
+
+
+ NX   Nx detected a flaky task
+
+  shared:build
+
+Flaky tasks can disrupt your CI pipeline. Automatically retry them with Nx Cloud. Learn more at https://nx.dev/ci/features/flaky-tasks
+

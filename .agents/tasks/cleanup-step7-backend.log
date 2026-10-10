@@ -1,0 +1,119 @@
+
+ NX   Running target typecheck for project backend and 32 tasks it depends on:
+
+
+
+> nx run shared:build  [existing outputs match the cache, left as is]
+
+
+> nx run design-system:build  [existing outputs match the cache, left as is]
+
+
+> nx run core:build  [existing outputs match the cache, left as is]
+
+
+> nx run database:build  [existing outputs match the cache, left as is]
+
+
+> nx run dto:build  [existing outputs match the cache, left as is]
+
+
+> nx run ledger:build  [existing outputs match the cache, left as is]
+
+
+> nx run shared-domains-infra:build  [existing outputs match the cache, left as is]
+
+
+> nx run contracts:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-infrastructure:build  [existing outputs match the cache, left as is]
+
+
+> nx run @ovds/accounting:build  [existing outputs match the cache, left as is]
+
+
+> nx run ui:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-vat:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-invoice:build  [existing outputs match the cache, left as is]
+
+
+> nx run tax-calculator:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-sales:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-tax:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-reporting:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-invoice:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-double-entry:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-banking:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-accounting:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-double-entry:build  [existing outputs match the cache, left as is]
+
+
+> nx run banking:build  [existing outputs match the cache, left as is]
+
+
+> nx run domains-accounting:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-security:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-eims:build  [existing outputs match the cache, left as is]
+
+
+> nx run modules-tax:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-appstore:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-compliance:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-hr:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-notifications:build  [existing outputs match the cache, left as is]
+
+
+> nx run features-settings:build  [existing outputs match the cache, left as is]
+
+
+> nx run backend:typecheck
+
+> node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc --noEmit -p apps/backend/tsconfig.app.json
+
+
+
+
+ NX   Successfully ran target typecheck for project backend and 32 tasks it depends on
+
+Nx read the output from the cache instead of running the command for 32 out of 33 tasks.
+
+
+ NX   Nx detected a flaky task
+
+  shared:build
+
+Flaky tasks can disrupt your CI pipeline. Automatically retry them with Nx Cloud. Learn more at https://nx.dev/ci/features/flaky-tasks
+
