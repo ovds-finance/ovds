@@ -396,7 +396,7 @@ Production EIMS → Network Error → Fallback URL → Queue → Manual Retry
 
 | Document | Purpose | Location |
 |----------|---------|----------|
-| Master Compliance Checklist | EIRMS rollout readiness — functional tests, system-type checks, sign-off | [`compliance/master-compliance-checklist.md`](../../compliance/master-compliance-checklist.md) |
+| Master Compliance Checklist | EIRMS rollout readiness — functional tests, system-type checks, sign-off | [`compliance/compliance-checklist.md`](../../compliance/compliance-checklist.md) |
 | OF/AEAD/001 Cybersecurity Audit Checklist | INSA device-level security controls — secure boot, firmware, hardware, physical security | [`compliance/of-aead-001-cybersecurity-audit-checklist.md`](../../compliance/of-aead-001-cybersecurity-audit-checklist.md) |
 | MoR EIMS Functional Requirements Gap Analysis | Maps MoR EIMS Compliance Document v1.0 requirements to OVDS implementation | [`compliance/mor-eims-gap-analysis.md`](../../compliance/mor-eims-gap-analysis.md) |
 | Compliance Status Dashboard | Consolidated compliance status with gap summary, remediation roadmap, and compliance score | [`compliance/compliance-status-dashboard.md`](../../compliance/compliance-status-dashboard.md) |

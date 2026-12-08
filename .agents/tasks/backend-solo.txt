@@ -1,0 +1,143 @@
+
+> @ovds/backend@0.1.0 dev C:\xampp\htdocs\ovds\apps\backend
+> nest start --watch --builder swc
+
+>  SWC  Running...
+Successfully compiled: 554 files with swc (715.74ms)
+(node:17300) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Watching for file changes.
+node:internal/modules/cjs/loader:1423
+  throw err;
+  ^
+
+Error: Cannot find module '@ovds/tax-calculator'
+Require stack:
+- C:\xampp\htdocs\ovds\apps\backend\dist\tax\tax.service.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\orpc\orpc-backend-handler.service.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\orpc\orpc.controller.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\orpc\orpc.module.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\core\core.module.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\app.module.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\main.js
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1420:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1058:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1063:22)
+    at Module._load (node:internal/modules/cjs/loader:1226:37)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+    at Module.require (node:internal/modules/cjs/loader:1503:12)
+    at require (node:internal/modules/helpers:152:16)
+    at Object.<anonymous> (C:\xampp\htdocs\ovds\apps\backend\src\tax\tax.service.ts:5:31)
+    at Module._compile (node:internal/modules/cjs/loader:1760:14) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\tax\\tax.service.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\orpc\\orpc-backend-handler.service.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\orpc\\orpc.controller.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\orpc\\orpc.module.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\core\\core.module.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\app.module.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\main.js'
+  ]
+}
+
+Node.js v25.2.1
+Successfully compiled src\tax\tax.service.ts with swc (555.87ms)
+node:internal/modules/cjs/loader:532
+      throw err;
+      ^
+
+Error: Cannot find module 'C:\xampp\htdocs\ovds\apps\backend\node_modules\@ovds\domains-vat\dist\index.js'. Please verify that the package.json has a valid "main" entry
+    at tryPackage (node:internal/modules/cjs/loader:524:19)
+    at Module._findPath (node:internal/modules/cjs/loader:792:18)
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1405:27)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1058:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1063:22)
+    at Module._load (node:internal/modules/cjs/loader:1226:37)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+    at Module.require (node:internal/modules/cjs/loader:1503:12)
+    at require (node:internal/modules/helpers:152:16) {
+  code: 'MODULE_NOT_FOUND',
+  path: '\\\\?\\C:\\xampp\\htdocs\\ovds\\apps\\backend\\node_modules\\@ovds\\domains-vat\\package.json',
+  requestPath: '@ovds/domains-vat'
+}
+
+Node.js v25.2.1
+Successfully compiled src\settings\settings.module.ts with swc (225.2ms)
+Successfully compiled src\auth\auth.service.ts with swc (279.57ms)
+Successfully compiled src\orpc\orpc-backend-handler.service.ts with swc (236.19ms)
+Successfully compiled src\tax\tax.service.ts with swc (238.01ms)
+node:internal/modules/cjs/loader:1423
+  throw err;
+  ^
+
+Error: Cannot find module './compliance-checklist'
+Require stack:
+- C:\xampp\htdocs\ovds\packages\shared\dist\index.js
+- C:\xampp\htdocs\ovds\packages\database\dist\index.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\common\prisma.service.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\common\prisma.module.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\accounting\accounting.module.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\app.module.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\main.js
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1420:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1058:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1063:22)
+    at Module._load (node:internal/modules/cjs/loader:1226:37)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+    at Module.require (node:internal/modules/cjs/loader:1503:12)
+    at require (node:internal/modules/helpers:152:16)
+    at Object.<anonymous> (C:\xampp\htdocs\ovds\packages\shared\src\index.ts:30:1)
+    at Module._compile (node:internal/modules/cjs/loader:1760:14) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\xampp\\htdocs\\ovds\\packages\\shared\\dist\\index.js',
+    'C:\\xampp\\htdocs\\ovds\\packages\\database\\dist\\index.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\common\\prisma.service.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\common\\prisma.module.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\accounting\\accounting.module.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\app.module.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\main.js'
+  ]
+}
+
+Node.js v25.2.1
+node:internal/modules/cjs/loader:1423
+  throw err;
+  ^
+
+Error: Cannot find module './compliance-checklist'
+Require stack:
+- C:\xampp\htdocs\ovds\packages\shared\dist\index.js
+- C:\xampp\htdocs\ovds\packages\database\dist\index.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\common\prisma.service.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\common\prisma.module.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\accounting\accounting.module.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\app.module.js
+- C:\xampp\htdocs\ovds\apps\backend\dist\main.js
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1420:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1058:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1063:22)
+    at Module._load (node:internal/modules/cjs/loader:1226:37)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+    at Module.require (node:internal/modules/cjs/loader:1503:12)
+    at require (node:internal/modules/helpers:152:16)
+    at Object.<anonymous> (C:\xampp\htdocs\ovds\packages\shared\src\index.ts:30:1)
+    at Module._compile (node:internal/modules/cjs/loader:1760:14) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\xampp\\htdocs\\ovds\\packages\\shared\\dist\\index.js',
+    'C:\\xampp\\htdocs\\ovds\\packages\\database\\dist\\index.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\common\\prisma.service.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\common\\prisma.module.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\accounting\\accounting.module.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\app.module.js',
+    'C:\\xampp\\htdocs\\ovds\\apps\\backend\\dist\\main.js'
+  ]
+}
+
+Node.js v25.2.1

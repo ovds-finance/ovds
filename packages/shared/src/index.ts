@@ -27,7 +27,7 @@ export * from './integration';
 // export * from './license-crypto.native';
 export * from './license-crypto.types';
 export * from './license-crypto.web';
-export * from './master-compliance-checklist';
+export * from './compliance-checklist';
 export * from './accreditation-checklist';
 export * from './monetization';
 export * from './notifications';
@@ -182,3 +182,6 @@ export * from './exchange-transformer';
 
 // Invoice domain event constants + payload types — for cross-domain observers
 export * from './invoice-events';
+
+// Integration service tokens and interfaces
+export * from './integration-extras';

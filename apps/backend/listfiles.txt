@@ -1179,7 +1179,7 @@ C:/xampp/htdocs/ovds/packages/shared/dist/integration.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/license-crypto.types.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/license-crypto.native.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/license-crypto.web.d.ts
-C:/xampp/htdocs/ovds/packages/shared/dist/master-compliance-checklist.d.ts
+C:/xampp/htdocs/ovds/packages/shared/dist/compliance-checklist.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/accreditation-checklist.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/monetization.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/notifications.d.ts

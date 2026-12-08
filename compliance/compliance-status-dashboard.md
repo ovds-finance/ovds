@@ -2,7 +2,7 @@
 
 **Generated:** 2026-08-25  
 **Reference Documents:** 
-- [`master-compliance-checklist.md`](./master-compliance-checklist.md)
+- [`compliance-checklist.md`](./compliance-checklist.md)
 - [`of-aead-001-cybersecurity-audit-checklist.md`](./of-aead-001-cybersecurity-audit-checklist.md)
 - [`mor-eims-gap-analysis.md`](./mor-eims-gap-analysis.md)
 

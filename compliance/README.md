@@ -6,7 +6,7 @@ This directory contains OVDS compliance artifacts for Ethiopian Ministry of Reve
 
 | Document | Purpose | Status |
 |----------|---------|--------|
-| [`master-compliance-checklist.md`](./master-compliance-checklist.md) | Master EIRMS rollout readiness checklist covering functional requirements, test cases, and OF/AEAD/001 alignment | DRAFT |
+| [`compliance-checklist.md`](./compliance-checklist.md) | Master EIRMS rollout readiness checklist covering functional requirements, test cases, and OF/AEAD/001 alignment | DRAFT |
 | [`of-aead-001-cybersecurity-audit-checklist.md`](./of-aead-001-cybersecurity-audit-checklist.md) | INSA cybersecurity audit checklist for ERP/POS/Electronic Invoice Machine security controls | DRAFT |
 | [`mor-eims-gap-analysis.md`](./mor-eims-gap-analysis.md) | Functional requirements gap analysis against MoR EIMS Compliance Document v1.0 | DRAFT |
 | [`compliance-status-dashboard.md`](./compliance-status-dashboard.md) | Consolidated compliance status dashboard with gap summary, remediation roadmap, and compliance score | DRAFT |
@@ -14,7 +14,7 @@ This directory contains OVDS compliance artifacts for Ethiopian Ministry of Reve
 ## Document Relationships
 
 ```
-master-compliance-checklist.md (functional tests + rollout readiness)
+compliance-checklist.md (functional tests + rollout readiness)
     │
     ├──► of-aead-001-cybersecurity-audit-checklist.md (device/hardware security controls)
     │

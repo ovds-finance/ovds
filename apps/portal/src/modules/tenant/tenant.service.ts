@@ -1,7 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable , Inject } from '@nestjs/common';
 import { PrismaClient, ModuleCode } from '@ovds/database';
 import { PrismaClientToken } from '../../prisma/prisma.module';
-import { Inject } from '@nestjs/common';
 
 @Injectable()
 export class TenantService {
