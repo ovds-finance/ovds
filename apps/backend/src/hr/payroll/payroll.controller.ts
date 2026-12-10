@@ -15,6 +15,8 @@ import { Roles } from '../../auth/decorators/roles.decorator';
 import { AccessPolicyGuard } from '../../auth/guards/access-policy.guard';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../../common/guards/module.guard';
 import { PrismaService } from '../../common/prisma.service';
 import { Throttle } from '../../common/throttle.decorator';
 import { HrService } from '../hr.service';
@@ -26,7 +28,8 @@ function cid(h: Record<string, string | undefined>, req: any) {
 @ApiTags('payroll')
 @ApiHeader({ name: 'x-company-id', required: false })
 @Controller('payroll')
-@UseGuards(JwtAuthGuard, RolesGuard, AccessPolicyGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, AccessPolicyGuard, ModuleGuard)
+@RequireModule('payroll')
 export class PayrollController {
   constructor(
     private readonly hrService: HrService,

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 
 import { QR_CODE_SERVICE_URL } from '../../utils/constants';
 import { fmtDecimal } from '../../utils/fmt';
+import { ETH_TAX } from '../../utils/ethiopianTax';
 // Route all QR generation through the first-party backend proxy so TINs,
 // invoice amounts, and reference numbers never leave the OVDS infrastructure.
 // MoR data-privacy obligation: invoice data must not be sent to third parties.
@@ -108,13 +109,15 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
       ? subtotal * (invoiceDiscVal / 100)
       : invoiceDiscVal;
   const subtotalAfterDisc = Math.max(0, subtotal - invoiceDiscAmt);
-  const drrf  = Math.round(subtotalAfterDisc * 0.01 * 100) / 100;
+  // DRRF 1% — single source of truth (@ovds/tax-engine via ETH_TAX).
+  const drrf  = Math.round(subtotalAfterDisc * ETH_TAX.DRRF_RATE * 100) / 100;
   const total = subtotalAfterDisc + vatAmount + drrf;
-  // WHT rate read from settings (wht_rate key, fallback ovds_default_wht_rate, fallback 2%)
-  // Statutory rates: 2% goods, 3% services (Proclamation 1395/2025 Art. 52)
+  // WHT rate read from settings (wht_rate key, fallback ovds_default_wht_rate,
+  // fallback statutory 3% — Proc. 1395/2025 Art. 94; the old 2% default
+  // under-withheld).
   const whtRatePct = parseFloat(
-    settings?.wht_rate ?? settings?.ovds_default_wht_rate ?? '2'
-  ) || 2;
+    settings?.wht_rate ?? settings?.ovds_default_wht_rate ?? String(ETH_TAX.WHT_GOODS_RATE * 100)
+  ) || ETH_TAX.WHT_GOODS_RATE * 100;
   const whtEnabled = settings?.wht_enabled !== 'false' && settings?.wht_enabled !== false;
   const wht = whtEnabled ? Math.round(subtotalAfterDisc * (whtRatePct / 100) * 100) / 100 : 0;
   const effectiveVatPct = subtotal > 0 ? Math.round((vatAmount / subtotal) * 100) : 0;

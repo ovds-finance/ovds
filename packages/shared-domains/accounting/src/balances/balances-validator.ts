@@ -182,12 +182,14 @@ export class BalancesValidator {
       select: { id: true, parentId: true },
     });
 
-    const parentMap = new Map(accounts.map(a => [a.id, a.parentId]));
+    const parentMap = new Map<string, string | null>(
+      accounts.map((a: { id: string; parentId: string | null }) => [a.id, a.parentId ?? null])
+    );
 
-    return balances.map(b => ({
+    return balances.map((b): TrialBalanceEntry => ({
       ...b,
       level: this.calculateLevel(b.accountId, parentMap),
-      parentId: parentMap.get(b.accountId) || null,
+      parentId: parentMap.get(b.accountId) ?? null,
     }));
   }
 

@@ -14,4 +14,3 @@ export interface AuthUser {
     employeeId: string | null;
     hasAuth0: boolean;
 }
-//# sourceMappingURL=auth-user.d.ts.map

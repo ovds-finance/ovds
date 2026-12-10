@@ -1,7 +1,13 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
+import { computeBillTotals } from '@ovds/tax-engine';
 
 import { PrismaService } from '../common/prisma.service';
+
+// Single source of truth for document tax math — @ovds/tax-engine.
+// Bills use the SAME per-line VAT arithmetic as sales invoices so input VAT
+// mirrors output VAT exactly (previously this service used a whole-base
+// formula that drifted from the invoicing path).
 
 @Injectable()
 export class PurchasesService {
@@ -43,19 +49,16 @@ export class PurchasesService {
     return bill;
   }
 
+  /**
+   * Bill totals — DELEGATED to @ovds/tax-engine (computeBillTotals).
+   * Kept as a thin wrapper so call sites are unchanged. Uses the canonical
+   * per-line VAT rounding; no DRRF (the levy is charged on sales only).
+   */
   private calculateBillTotals(
-    items: Array<{ price?: number; unitPrice?: number; quantity?: number; discount?: number }>,
+    items: Array<{ price?: number; unitPrice?: number; quantity?: number; discount?: number; discountValue?: number; discountType?: string; showTax?: boolean }>,
     vatRate = 15,
   ): { subtotal: number; vatAmount: number; total: number } {
-    const subtotal = items.reduce((acc, item) => {
-      const price    = Number(item.price ?? item.unitPrice ?? 0);
-      const quantity = Number(item.quantity ?? 1);
-      const discount = Number(item.discount ?? 0);
-      return acc + Math.max(0, price * quantity - discount);
-    }, 0);
-    const vatAmount = Math.round(subtotal * (vatRate / 100) * 100) / 100;
-    const total     = Math.round((subtotal + vatAmount) * 100) / 100;
-    return { subtotal, vatAmount, total };
+    return computeBillTotals(items as any[], { vatRate });
   }
 
   /**

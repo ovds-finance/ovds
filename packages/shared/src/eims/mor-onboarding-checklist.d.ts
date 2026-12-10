@@ -32,4 +32,3 @@ export declare const INSA_CSR_REQUIREMENTS: {
     opensslCommand: string;
 };
 export type MorSourceRegistrationStep = 'ENTERPRISE_SELECTED' | 'ESTABLISHMENT_SELECTED' | 'SOURCE_ADDED' | 'PENDING_APPROVAL' | 'APPROVED';
-//# sourceMappingURL=mor-onboarding-checklist.d.ts.map

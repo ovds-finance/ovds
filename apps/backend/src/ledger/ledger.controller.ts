@@ -13,6 +13,8 @@
  * Company context is resolved from x-company-id header (preferred) or the
  * authenticated user's companyId JWT claim.
  */
+import { randomUUID } from 'crypto';
+
 import {
   Controller,
   Get,
@@ -32,9 +34,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
-import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 import { Prisma, type JournalEntryStatus } from '@ovds/database';
-import { randomUUID } from 'crypto';
+import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';

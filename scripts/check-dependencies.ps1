@@ -46,18 +46,18 @@ $issues = 0
 $warnings = 0
 $fixed = 0
 
-# Check npm audit
-Write-Host "--- NPM Audit ---"
+# Check pnpm audit
+Write-Host "--- pnpm Audit ---"
 if (Test-Path "package.json") {
     if ($Fix) {
-        Write-Host "Running npm audit fix..." -ForegroundColor Yellow
-        npm audit fix --audit-level=$AuditLevel 2>&1 | Tee-Object -FilePath "$Output-audit-fix.log"
+        Write-Host "Running pnpm audit fix..." -ForegroundColor Yellow
+        pnpm audit fix --audit-level=$AuditLevel 2>&1 | Tee-Object -FilePath "$Output-audit-fix.log"
     } else {
-        npm audit --audit-level=$AuditLevel 2>&1 | Tee-Object -FilePath "$Output-audit.log"
+        pnpm audit --audit-level=$AuditLevel 2>&1 | Tee-Object -FilePath "$Output-audit.log"
     }
     
     # Parse audit results
-    $auditOutput = npm audit --audit-level=$AuditLevel 2>&1 || $auditOutput = ""
+    $auditOutput = pnpm audit --audit-level=$AuditLevel 2>&1 || $auditOutput = ""
     
     if ($auditOutput -match "found") {
         Write-Host ""
@@ -88,7 +88,7 @@ Write-Host ""
 # Check for outdated dependencies
 Write-Host "--- Outdated Dependencies ---"
 if (Test-Path "package.json") {
-    $outdated = npm outdated 2>&1 || $outdated = ""
+    $outdated = pnpm outdated 2>&1 || $outdated = ""
     if ($outdated) {
         Write-Host "⚠️  Outdated dependencies found:" -ForegroundColor Yellow
         Write-Host $outdated

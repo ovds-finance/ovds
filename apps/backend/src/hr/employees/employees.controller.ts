@@ -12,6 +12,8 @@ import { THROTTLE_TTL_MS, PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../../common/guards/module.guard';
 import { PrismaService } from '../../common/prisma.service';
 import { Throttle } from '../../common/throttle.decorator';
 import { HrService } from '../hr.service';
@@ -23,7 +25,8 @@ function cid(h: Record<string, string | undefined>, req: any) {
 @ApiTags('employees')
 @ApiHeader({ name: 'x-company-id', required: false })
 @Controller('employees')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, ModuleGuard)
+@RequireModule('hr')
 export class EmployeesController {
   constructor(
     private readonly hrService: HrService,

@@ -186,7 +186,7 @@ Once all items are green, the **Lock Period** button becomes active. See [Tax & 
 | VAT filing | [VAT & TOT](./vat-and-tot.md) |
 | WHT types and filing | [WHT & Other Taxes](./wht-and-other-taxes.md) |
 | Period lock workflow | [IFRS & Audit → Period Lock](./ifrs-and-audit.md#compliance-sign-off-period-lock) |
-| General Ledger and period-end entries | [Financial Ops → GL & Journal Entries](../04-financial-ops/general-ledger-and-journals.md#period-end-closing-sequence) |
+| General Ledger and period-end entries | [Financial Ops → GL & Journal Entries](../04-financial-ops/ledger-and-journals.md#period-end-closing-sequence) |
 
 
 

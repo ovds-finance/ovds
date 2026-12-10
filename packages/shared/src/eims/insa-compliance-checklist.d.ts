@@ -12,4 +12,3 @@ export declare function getInsaComplianceSummary(): {
     gaps: number;
     score: number;
 };
-//# sourceMappingURL=insa-compliance-checklist.d.ts.map

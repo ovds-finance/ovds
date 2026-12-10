@@ -71,7 +71,7 @@ export const financialStatementsApi = {
   trialBalance:     (params: { companyId?: string; date?: string } = {}) =>
     get<any>(`/ovds/reports/trial-balance${qs(params)}`),
   generalLedger:    (params: { companyId?: string; accountId?: string; dateFrom?: string; dateTo?: string; page?: number; limit?: number } = {}) =>
-    get<any>(`/ovds/reports/general-ledger${qs(params)}`),
+    get<any>(`/ovds/reports/ledger${qs(params)}`),
   healthScore:      (companyId?: string) =>
     get<any>(`/ovds/reports/health-score${qs({ companyId })}`),
   financialRatios:  (companyId?: string, date?: string) =>

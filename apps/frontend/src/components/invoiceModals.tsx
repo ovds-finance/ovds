@@ -8,7 +8,7 @@ import { invoicesApi } from '../services/ovdsApi';
 import { prompt } from '../utils/confirm';
 
 import type { CapturedInvoiceData } from './invoice/invoiceCaptureModal';
-import type { ReceiptEvidence } from './receiptViewer';
+import type { ReceiptEvidence } from './ReceiptViewer';
 
 // -- Lazy-loaded modal sub-components ----------------------------------------
 // Each modal is only fetched when it's first opened, keeping the initial
@@ -17,7 +17,7 @@ const AddInvoiceModal      = lazy(() => import('./invoice/addInvoiceModal'));
 const PreviewModalLazy     = lazy(() => import('./invoice/previewModal').then(m => ({ default: m.PreviewModal })));
 const RecordPaymentModal   = lazy(() => import('./invoice/recordPaymentModal'));
 const InvoiceCaptureModal  = lazy(() => import('./invoice/invoiceCaptureModal'));
-const TelecomReceiptViewer = lazy(() => import('./receiptViewer'));
+const TelecomReceiptViewer = lazy(() => import('./ReceiptViewer'));
 const CustomerRegistryModal = lazy(() => import('./invoice/customerRegistryModal'));
 const InvoiceBatchModal    = lazy(() => import('./invoice/invoiceBatchModal'));
 const IngestionHubModal    = lazy(() => import('./invoice/ingestionHubModal').then(m => ({ default: m.IngestionHubModal })));

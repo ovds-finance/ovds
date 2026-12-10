@@ -22,12 +22,14 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import { Response } from 'express';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { Response } from 'express';
+
 import { PrismaService } from '../../common/prisma.service';
-import { DocumentTokenService } from './document-token.service';
 import { EimsService } from '../eims.service';
+
+import { DocumentTokenService } from './document-token.service';
 
 @ApiTags('eims-public')
 @Controller('eims/public')

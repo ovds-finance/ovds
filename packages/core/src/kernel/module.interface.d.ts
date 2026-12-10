@@ -83,4 +83,3 @@ export interface LoggerInterface {
     warn(message: string, context?: string): void;
     debug(message: string, context?: string): void;
 }
-//# sourceMappingURL=module.interface.d.ts.map

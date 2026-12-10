@@ -1032,7 +1032,12 @@ export class SettingsService {
   }
 
   // ── Module enable / disable / check ───────────────────────────────────────
+  // NOTE: enable/disable here duplicate POST /api/system/modules/toggle
+  // (SystemModulesController + ModuleActivationService), which also
+  // validates dependencies and emits module.activated/deactivated events.
+  // Prefer the canonical toggle for new code; these remain for compatibility.
 
+  /** @deprecated Use ModuleActivationService.activateModule via POST /api/system/modules/toggle. */
   async enableModule(companyId: string, moduleKey: string, defaults?: Record<string, string>): Promise<{ success: true; data: unknown }> {
     const existing = await this.prisma.companyModule.findFirst({ where: { companyId, moduleKey } });
     const settingsJson = defaults ? JSON.stringify(defaults) : undefined;
@@ -1049,6 +1054,7 @@ export class SettingsService {
     return { success: true, data: created };
   }
 
+  /** @deprecated Use ModuleActivationService.deactivateModule via POST /api/system/modules/toggle. */
   async disableModule(companyId: string, moduleKey: string): Promise<{ success: true; data: unknown }> {
     const existing = await this.prisma.companyModule.findFirst({ where: { companyId, moduleKey } });
     if (!existing) return { success: true, data: null };

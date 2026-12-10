@@ -12,6 +12,8 @@ import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../../common/guards/module.guard';
 import { HrService } from '../hr.service';
 
 
@@ -22,7 +24,8 @@ function cid(h: Record<string, string | undefined>, req: any) {
 @ApiTags('departments')
 @ApiHeader({ name: 'x-company-id', required: false })
 @Controller('departments')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, ModuleGuard)
+@RequireModule('hr')
 export class DepartmentsController {
   constructor(private readonly hrService: HrService) {}
 

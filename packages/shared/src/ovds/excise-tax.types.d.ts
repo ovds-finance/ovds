@@ -85,4 +85,3 @@ export interface ExciseCalcResult {
     notes: string;
 }
 export declare function calculateExciseTax(input: ExciseCalcInput): ExciseCalcResult;
-//# sourceMappingURL=excise-tax.types.d.ts.map

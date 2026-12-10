@@ -11,4 +11,3 @@ export interface CyberAuditMetricSeed {
     explanation: string;
 }
 export declare const INSA_CYBER_AUDIT_CHECKLIST: CyberAuditMetricSeed[];
-//# sourceMappingURL=cyber-audit-checklist.d.ts.map

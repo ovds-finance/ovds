@@ -21,6 +21,6 @@ export interface IQueryBus {
 export declare abstract class BaseQuery<T = unknown, R = unknown> implements Query<T, R> {
     readonly type: string;
     readonly payload: T;
-    readonly metadata?: QueryMetadata;
-    constructor(type: string, payload: T, metadata?: QueryMetadata);
+    readonly metadata?: QueryMetadata | undefined;
+    constructor(type: string, payload: T, metadata?: QueryMetadata | undefined);
 }

@@ -1,7 +1,7 @@
 /**
  * deploy.mjs — OVDS server-side deploy script (runs ON the Plesk server)
  *
- * Triggered by: bash scripts/deploy-plesk.sh  OR  npm run deploy
+ * Triggered by: bash scripts/deploy-plesk.sh  OR  pnpm run deploy
  * Do NOT run this locally on Windows — use scripts/deploy-ftp.ps1 instead.
  */
 import { execSync } from 'child_process';
@@ -106,7 +106,7 @@ console.log('  Written packages/database/prisma.config.js');
 // Always wipe and reinstall — never copy node_modules from Windows.
 console.log('[3/7] Wiping node_modules and reinstalling for Linux...');
 del(resolve(root, 'node_modules'));
-run('npm install --legacy-peer-deps');
+run('pnpm install --legacy-peer-deps');
 
 // Fix execute permissions immediately after install — Plesk file uploads
 // often strip +x, causing exit code 126 ("Permission denied") on any binary.
@@ -115,7 +115,7 @@ if (!isWindows) {
 }
 
 // Force Prisma 7 at root level
-run('npm install prisma@7.8.0 @prisma/client@7.8.0 @prisma/adapter-mariadb@7.8.0 --save-exact --legacy-peer-deps');
+run('pnpm install prisma@7.8.0 @prisma/client@7.8.0 @prisma/adapter-mariadb@7.8.0 --save-exact --legacy-peer-deps');
 
 // Re-fix permissions after second install (new packages may lack +x too)
 if (!isWindows) {
@@ -126,21 +126,21 @@ if (!isWindows) {
 console.log('[4/7] Generating Prisma client...');
 // Use the workspace script — it calls prisma via its JS entry point (not the
 // bash wrapper in .bin/prisma) so it works on both Linux and Windows.
-run('npm run generate:plesk -w @ovds/database', {
+run('pnpm run generate:plesk -w @ovds/database', {
   env: { ...process.env, PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK: '1' }
 });
 
 // ── Step 5: Push schema to DB ─────────────────────────────────────────────────
 console.log('[5/7] Pushing schema to MySQL...');
-run('npm run db:push:prod -w @ovds/database');
+run('pnpm run db:push:prod -w @ovds/database');
 
 // ── Step 6: Build libraries ───────────────────────────────────────────────────
 console.log('[6/7] Building shared libraries...');
-run('npm run build:libs');
+run('pnpm run build:libs');
 
 // ── Step 7: Build apps ────────────────────────────────────────────────────────
 console.log('[7/7] Building backend + frontend...');
-run('npm run build -w @ovds/backend');
-run('npm run build -w ovds-frontend');
+run('pnpm run build -w @ovds/backend');
+run('pnpm run build -w ovds-frontend');
 
 console.log('\n=== Done! Go to Plesk → Node.js → Restart ===\n');

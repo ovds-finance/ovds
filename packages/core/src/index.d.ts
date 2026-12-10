@@ -27,4 +27,4 @@ export { AbstractVatRuleEngine } from './vat/vat-rule-engine';
 export { VatModule } from './vat/vat-module';
 export { VatModuleRegistry, getVatModuleRegistry, resetVatModuleRegistry } from './vat/vat-module-registry';
 export { VatReportEngine, getVatReportEngine, resetVatReportEngine } from './vat/report/vat-report-engine';
-//# sourceMappingURL=index.d.ts.map
+export * from './cqrs';

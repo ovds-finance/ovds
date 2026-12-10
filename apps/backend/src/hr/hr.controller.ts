@@ -6,13 +6,16 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { RequireModule } from '../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../common/guards/module.guard';
 import { PrismaService } from '../common/prisma.service';
 
 import { HrService } from './hr.service';
 
 @ApiTags('hr')
 @Controller('hr')
-@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard, ModuleGuard)
+@RequireModule('hr')
 export class HrController {
   constructor(
     private readonly hrService: HrService,

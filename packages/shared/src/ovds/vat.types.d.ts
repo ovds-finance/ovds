@@ -18,21 +18,61 @@ export declare enum VatRateCategory {
 }
 export declare const VatLineItemSchema: z.ZodObject<{
     invoiceReference: z.ZodString;
-    rateCategory: z.ZodEnum<typeof VatRateCategory>;
+    rateCategory: z.ZodNativeEnum<typeof VatRateCategory>;
     percentage: z.ZodString;
     netAmount: z.ZodString;
-}, z.core.$strip>;
+}, "strip", z.ZodTypeAny, {
+    invoiceReference: string;
+    rateCategory: VatRateCategory;
+    percentage: string;
+    netAmount: string;
+}, {
+    invoiceReference: string;
+    rateCategory: VatRateCategory;
+    percentage: string;
+    netAmount: string;
+}>;
 export declare const VatDeclarationSchema: z.ZodObject<{
     companyId: z.ZodString;
     taxPeriod: z.ZodString;
     countryCode: z.ZodString;
     lineItems: z.ZodArray<z.ZodObject<{
         invoiceReference: z.ZodString;
-        rateCategory: z.ZodEnum<typeof VatRateCategory>;
+        rateCategory: z.ZodNativeEnum<typeof VatRateCategory>;
         percentage: z.ZodString;
         netAmount: z.ZodString;
-    }, z.core.$strip>>;
-}, z.core.$strip>;
+    }, "strip", z.ZodTypeAny, {
+        invoiceReference: string;
+        rateCategory: VatRateCategory;
+        percentage: string;
+        netAmount: string;
+    }, {
+        invoiceReference: string;
+        rateCategory: VatRateCategory;
+        percentage: string;
+        netAmount: string;
+    }>, "many">;
+}, "strip", z.ZodTypeAny, {
+    companyId: string;
+    taxPeriod: string;
+    countryCode: string;
+    lineItems: {
+        invoiceReference: string;
+        rateCategory: VatRateCategory;
+        percentage: string;
+        netAmount: string;
+    }[];
+}, {
+    companyId: string;
+    taxPeriod: string;
+    countryCode: string;
+    lineItems: {
+        invoiceReference: string;
+        rateCategory: VatRateCategory;
+        percentage: string;
+        netAmount: string;
+    }[];
+}>;
 export type VatDeclarationInput = z.infer<typeof VatDeclarationSchema>;
 /** VAT Filing from /api/ovds/vat/filings */
 export interface VatFiling {
@@ -274,4 +314,3 @@ export interface VatReturnPdf {
     /** MoR reference number (kept as ercaRef for DB compat) */
     ercaRef?: string;
 }
-//# sourceMappingURL=vat.types.d.ts.map

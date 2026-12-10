@@ -23,7 +23,8 @@
     "paths": {
       "@ovds/shared": ["packages/shared/dist/index.d.ts"],
       "@ovds/design-system": ["packages/design-system/dist/index.d.ts"],
-      "@ovds/dto": ["packages/shared/dto/src/index.ts"]
+      "@ovds/dto": ["packages/shared/dto/src/index.ts"],
+      "@ovds/tax-engine": ["packages/tax-engine/dist/index.d.ts"]
     }
   },
   "references": [

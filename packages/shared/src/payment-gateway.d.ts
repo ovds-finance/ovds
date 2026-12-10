@@ -133,4 +133,3 @@ export declare const GATEWAY_FEES: Record<PaymentGateway, {
 export declare function calcGatewayFee(gateway: PaymentGateway, amount: number): number;
 /** Get display label for a gateway */
 export declare const GATEWAY_LABELS: Record<PaymentGateway, string>;
-//# sourceMappingURL=payment-gateway.d.ts.map

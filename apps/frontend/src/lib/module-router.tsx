@@ -1,4 +1,4 @@
-﻿import { ModuleInterface, ModuleRoute, EventBus } from '@ovds/core';
+import { ModuleInterface, ModuleRoute, EventBus } from '@ovds/core';
 import React, { useState, useEffect, Suspense, type ReactNode } from 'react';
 import { Routes, Route } from 'react-router-dom';
 
@@ -21,8 +21,8 @@ function resolveComponent(componentPath: string): React.LazyExoticComponent<Reac
     mapped = `../modules/hr/pages/${componentPath.split('/').pop()}`;
   } else if (componentPath.startsWith('@ovds/modules/ovds/pages/')) {
     mapped = `../modules/ovds/pages/${componentPath.split('/').pop()}`;
-  } else if (componentPath.startsWith('@ovds/modules/maintaining-technology/pages/')) {
-    mapped = `../modules/maintaining-technology/pages/${componentPath.split('/').pop()}`;
+  } else if (componentPath.startsWith('@ovds/modules/maintaining/pages/')) {
+    mapped = `../modules/maintaining/pages/${componentPath.split('/').pop()}`;
   }
 
   if (!mapped) return null;
@@ -122,3 +122,4 @@ export function useModuleEvents(modules: ModuleInterface[]) {
 
   return events;
 }
+

@@ -4,4 +4,4 @@
  * The authoritative implementation now lives in
  * `packages/shared-domains/infra/src/guards/jwt-auth.guard.ts`.
  */
-export { JwtAuthGuard } from '@ovds/infra';
+export { JwtAuthGuard } from '@ovds/shared-domains-infra';

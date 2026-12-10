@@ -16,7 +16,7 @@ import React, {
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
-import { Can } from '../components/can';
+import { Can } from '../components/Can';
 import EstimateModal from '../components/invoice/estimateModal';
 import { useBusiness } from '../context/businessContext';
 import { useDebounce } from '../hooks';

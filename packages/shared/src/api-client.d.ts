@@ -39,4 +39,3 @@ export declare const api: {
     patch: <T>(path: string, body: unknown, config?: ApiClientConfig) => Promise<T>;
     del: <T>(path: string, config?: ApiClientConfig) => Promise<T>;
 };
-//# sourceMappingURL=api-client.d.ts.map

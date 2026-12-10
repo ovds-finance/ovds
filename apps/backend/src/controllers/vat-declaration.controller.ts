@@ -1,7 +1,8 @@
-import { Controller, Post, Body, UseGuards, Req, HttpCode, HttpStatus } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { JwtAuthGuard , RolesGuard , Roles } from '@ovds/shared/auth';
+
+import { Controller, Post, Body, UseGuards, Req, HttpCode, HttpStatus } from '@nestjs/common';
 import { AccountingService } from '@ovds/accounting';
+import { JwtAuthGuard, RolesGuard, Roles } from '@ovds/shared-domains-infra';
 
 interface DeclInboundDto {
   invoiceRef: string;

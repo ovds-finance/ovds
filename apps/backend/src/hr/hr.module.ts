@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { AuthModule } from '../auth/auth.module';
+import { ModuleGuard } from '../common/guards/module.guard';
 import { PrismaModule } from '../common/prisma.module';
 import { PrismaService } from '../common/prisma.service';
 
@@ -38,7 +39,7 @@ import { ShiftsController } from './shifts/shifts.controller';
   // resolves the dependency graph correctly. PrismaService is re-exported by
   // PrismaModule but listed here as well so sub-controllers can inject it
   // directly without importing PrismaModule themselves.
-  providers: [HrService, AttendanceService, BiometricsService, PrismaService, DisasterFundService],
+  providers: [HrService, AttendanceService, BiometricsService, PrismaService, DisasterFundService, ModuleGuard],
   exports: [HrService, AttendanceService, BiometricsService, DisasterFundService],
 })
 export class HrModule {}

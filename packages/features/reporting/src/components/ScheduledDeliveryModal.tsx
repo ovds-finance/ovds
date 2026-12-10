@@ -98,7 +98,7 @@ export default function ScheduledDeliveryModal({ onBack }: Props) {
       icon={<Calendar size={16} className="text-white" />}
       iconBg="bg-emerald-600"
       crumbs={[
-        { label: 'Reports', to: '/reports-dashboard' },
+        { label: 'Reports', to: '/reports' },
         { label: 'Scheduled Exports' },
       ]}
       actions={
@@ -228,3 +228,4 @@ export default function ScheduledDeliveryModal({ onBack }: Props) {
     </AppPage>
   );
 }
+

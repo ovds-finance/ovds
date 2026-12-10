@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma, AccountType, JournalEntryStatus } from '@ovds/database';
-import { BalancesValidator } from '../balances/balances-validator';
+import { BalancesValidator } from '../balances/balances-validator.js';
 
 export interface ReportPeriod {
   startDate: Date;
@@ -104,7 +104,7 @@ export class FinancialReportGenerator {
     return {
       ...trialBalance,
       accounts: trialBalance.accounts.filter(a =>
-        a.type === AccountType.REVENUE || a.type === AccountType.EXPENSE
+        a.type === AccountType.INCOME || a.type === AccountType.EXPENSE
       ),
     };
   }
@@ -154,7 +154,7 @@ export class FinancialReportGenerator {
     const openingBalance = await this.getAccountOpeningBalance(accountId, period.startDate);
     let runningBalance = openingBalance;
 
-    const entries: GeneralLedgerEntry[] = lines.map(line => {
+    const entries: GeneralLedgerEntry[] = lines.map((line: { debit: unknown; credit: unknown; journalEntry: { postedAt: Date | null; entryNumber: string; description: string; reference: string | null } }) => {
       const debit = Number(line.debit);
       const credit = Number(line.credit);
       runningBalance += debit - credit;
@@ -178,8 +178,8 @@ export class FinancialReportGenerator {
         type: account.type,
         currency: account.currency,
         openingBalance,
-        debitTurnover: lines.reduce((sum, l) => sum + Number(l.debit), 0),
-        creditTurnover: lines.reduce((sum, l) => sum + Number(l.credit), 0),
+        debitTurnover: lines.reduce((sum: number, l: { debit: unknown }) => sum + Number(l.debit), 0),
+        creditTurnover: lines.reduce((sum: number, l: { credit: unknown }) => sum + Number(l.credit), 0),
         closingBalance: runningBalance,
         level: 0,
       },
@@ -226,7 +226,7 @@ export class FinancialReportGenerator {
       select: { debit: true, credit: true },
     });
 
-    return lines.reduce((sum, l) => sum + Number(l.debit) - Number(l.credit), 0);
+    return lines.reduce((sum: number, l: { debit: unknown; credit: unknown }) => sum + Number(l.debit) - Number(l.credit), 0);
   }
 
   private calculateTotals(accounts: ReportAccount[]): ReportTotals {
@@ -234,10 +234,10 @@ export class FinancialReportGenerator {
       totalDebits: accounts.reduce((sum, a) => sum + a.debitTurnover, 0),
       totalCredits: accounts.reduce((sum, a) => sum + a.creditTurnover, 0),
       netIncome: accounts
-        .filter(a => a.type === AccountType.REVENUE || a.type === AccountType.EXPENSE)
-        .reduce((sum, a) => {
+        .filter(a => a.type === AccountType.INCOME || a.type === AccountType.EXPENSE)
+        .reduce((sum: number, a: ReportAccount) => {
           const balance = a.closingBalance - a.openingBalance;
-          return a.type === AccountType.REVENUE ? sum + balance : sum - balance;
+          return a.type === AccountType.INCOME ? sum + balance : sum - balance;
         }, 0),
     };
   }

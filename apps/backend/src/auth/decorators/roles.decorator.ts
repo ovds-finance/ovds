@@ -6,4 +6,4 @@
  * kept re-exported here because the NestJS `Reflector` metadata key and the
  * `@Roles()` decorator must resolve to the same string.
  */
-export { ROLES_KEY, Roles } from '@ovds/infra';
+export { ROLES_KEY, Roles } from '@ovds/shared-domains-infra';

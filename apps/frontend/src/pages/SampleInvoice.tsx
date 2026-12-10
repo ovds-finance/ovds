@@ -17,6 +17,7 @@ import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 import { usePageTitle } from '../hooks/usePageTitle';
+import { calcLineTax, ETH_TAX } from '../utils/ethiopianTax';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sample data — mirrors a real Starter plan invoice
@@ -67,7 +68,8 @@ const INVOICE = {
 
 function calcItem(it: typeof INVOICE.items[0]) {
   const subtotal  = it.qty * it.unitPrice;
-  const vatAmount = Math.round(subtotal * (it.vatRate / 100) * 100) / 100;
+  // Canonical per-line VAT — @ovds/tax-engine
+  const vatAmount = calcLineTax(subtotal, it.vatRate);
   return { subtotal, vatAmount, total: subtotal + vatAmount };
 }
 
@@ -75,7 +77,7 @@ const itemsCalc = INVOICE.items.map(it => ({ ...it, ...calcItem(it) }));
 const grandSubtotal = itemsCalc.reduce((s, it) => s + it.subtotal, 0);
 const grandVat      = itemsCalc.reduce((s, it) => s + it.vatAmount, 0);
 const grandTotal    = grandSubtotal + grandVat;
-const drrf          = Math.round(grandSubtotal * 0.01 * 100) / 100; // 1% DRRF
+const drrf          = Math.round(grandSubtotal * ETH_TAX.DRRF_RATE * 100) / 100; // 1% DRRF
 
 const fmt = (n: number) => n.toLocaleString('en-ET', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

@@ -876,7 +876,7 @@ async saveConfig(dto: MyModuleConfigDto) {
         <CodeBlock language="typescript" code={`// frontend/src/components/MyModule/MyModuleSettings.tsx
 import { useState, useEffect } from 'react';
 import { apiGet, apiPost } from '../../services/api';
-import { Can } from '../can';
+import { Can } from '../Can';
 import toast from 'react-hot-toast';
 
 export const MyModuleSettings: React.FC = () => {

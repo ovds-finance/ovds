@@ -20,7 +20,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
-import { Can } from '../components/can';
+import { Can } from '../components/Can';
 import { useBusiness } from '../context/businessContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 import api from '../services/api';

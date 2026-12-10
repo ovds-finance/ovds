@@ -1,0 +1,4 @@
+
+> @ovds/shared@0.1.0 build C:\xampp\htdocs\ovds\packages\shared
+> node ../../scripts/bin-run.mjs typescript/bin/tsc
+

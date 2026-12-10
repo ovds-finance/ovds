@@ -58,7 +58,10 @@ export const useIsTablet  = () => useMediaQuery('(min-width: 640px) and (max-wid
 export const useIsDesktop = () => useMediaQuery('(min-width: 1024px)');
 
 /** true when viewport width ≥ 1280px */
-export const useIsWide    = () => useMediaQuery('(min-width: 1280px)');
+export const useIsLargeDesktop = () => useMediaQuery('(min-width: 1280px)');
+
+/** true when viewport width ≥ 1536px */
+export const useIsWide    = () => useMediaQuery('(min-width: 1536px)');
 
 /** true when OS/browser dark mode preference is active */
 export const usePrefersDark  = () => useMediaQuery('(prefers-color-scheme: dark)');

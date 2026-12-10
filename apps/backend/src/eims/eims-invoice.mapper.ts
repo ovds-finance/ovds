@@ -19,6 +19,9 @@ import {
   EimsPartyDetails,
 } from '@ovds/shared';
 
+// Canonical per-line tax — @ovds/tax-engine (single source of truth).
+import { computeLineTax } from '@ovds/tax-engine';
+
 /** Minimal structural view of the Prisma `Invoice` aggregate we read. */
 export interface OVDSInvoiceLike {
   id: string;
@@ -242,7 +245,7 @@ function mapLines(
     // MoR requires at least one line — synthesise a single summary line so the
     // registration never fails schema validation on an empty ItemList.
     const total = toNumber(invoice.subtotal) || toNumber(invoice.totalAmount);
-    const tax = isVat ? total * vatRateFrac : 0;
+    const tax = isVat ? computeLineTax(total, vatRateFrac) : 0;
     return [
       {
         LineNumber: 1,
@@ -268,7 +271,7 @@ function mapLines(
     const unitPrice = toNumber(item.salePrice);
     const discount = toNumber(item.discount);
     const preTax = unitPrice * qty - discount;
-    const tax = isVat ? preTax * vatRateFrac : 0;
+    const tax = isVat ? computeLineTax(preTax, vatRateFrac) : 0;
     return {
       LineNumber: idx + 1,
       ItemCode: item.itemId || `ITEM-${idx + 1}`,

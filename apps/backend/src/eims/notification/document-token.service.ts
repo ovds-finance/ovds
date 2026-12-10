@@ -10,9 +10,11 @@
  * - Time-limited (default 7 days, configurable via EIMS_DOCUMENT_TOKEN_TTL_HOURS)
  * - Scoped to company for isolation
  */
+import { randomBytes } from 'crypto';
+
 import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomBytes } from 'crypto';
+
 import { PrismaService } from '../../common/prisma.service';
 
 export interface CreateTokenOptions {

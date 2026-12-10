@@ -281,7 +281,7 @@ const Customers: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <button
-                      onClick={() => navigate(`/customer-summary/${c.id}`)}
+                      onClick={() => navigate(`/customers/${c.id}`)}
                       className="text-[12px] font-semibold text-slate-800 hover:text-[var(--pro-azure)] transition-colors truncate block max-w-[160px] text-left"
                     >
                       {c.name}
@@ -342,7 +342,7 @@ const Customers: React.FC = () => {
               <AppTd align="right">
                 <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
-                    onClick={() => navigate(`/customer-summary/${c.id}`)}
+                    onClick={() => navigate(`/customers/${c.id}`)}
                     className="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:bg-sky-50 hover:text-sky-600 transition-all"
                     title="View"
                   >
@@ -399,5 +399,6 @@ const Customers: React.FC = () => {
 };
 
 export default Customers;
+
 
 

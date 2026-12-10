@@ -161,7 +161,7 @@ const GeneralLedgerCompliance: React.FC = () => {
     setLoading(true);
     try {
       const q = cId ? `?companyId=${cId}` : '';
-      const res = await api.get(`/general-ledger-compliance/dashboard${q}`, {
+      const res = await api.get(`/compliance/dashboard${q}`, {
         headers: { 'x-background': '1' },
       });
       setData(res.data?.data ?? res.data ?? null);

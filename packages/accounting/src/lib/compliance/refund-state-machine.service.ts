@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '@ovds/database';
-import { FraudEngineService, RiskScore } from './fraud-engine.service';
-import { AuditWebhookDispatcher } from '@ovds/integration';
+import { FraudEngineService, RiskScore } from './fraud-engine.service.js';
+import { AuditWebhookDispatcherWithRefund } from '@ovds/shared';
 import { Big } from 'big.js';
 
 export enum RefundState {
@@ -18,7 +18,7 @@ export class RefundStateMachineService {
   constructor(
     private prisma: PrismaService,
     private fraudEngine: FraudEngineService,
-    private webhookDispatcher: AuditWebhookDispatcher
+    private webhookDispatcher: AuditWebhookDispatcherWithRefund
   ) {}
 
   async advanceRefundWorkflow(declarationId: string, tenantId: string): Promise<RefundState> {

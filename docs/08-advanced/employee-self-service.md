@@ -229,7 +229,7 @@ When an employee actually takes leave:
        Cr  Cash / Bank
    ```
 
-> Add a **Recurring Journal Template** for the monthly leave accrual in **Accounting → Journal → Templates** to avoid re-entering it each month. See [GL & Journal Entries → Recurring Templates](../04-financial-ops/general-ledger-and-journals.md#recurring-journal-templates).
+> Add a **Recurring Journal Template** for the monthly leave accrual in **Accounting → Journal → Templates** to avoid re-entering it each month. See [GL & Journal Entries → Recurring Templates](../04-financial-ops/ledger-and-journals.md#recurring-journal-templates).
 
 ---
 

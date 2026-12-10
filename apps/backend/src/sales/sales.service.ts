@@ -1,6 +1,7 @@
+import { randomUUID } from 'crypto';
+
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'crypto';
 import {
   DEFAULT_DUE_DAYS_MS,
   PAGINATION_DEFAULT_LIMIT,
@@ -9,9 +10,13 @@ import {
   applyWithholdingToInvoice,
   computeWithholdingTax,
 } from '@ovds/shared';
+import { computeInvoiceTotals, splitGoodsServices } from '@ovds/tax-engine';
 
 import { PrismaService } from '../common/prisma.service';
 import { EimsService } from '../eims/eims.service';
+
+// Single source of truth for document tax math — @ovds/tax-engine.
+// Never compute subtotal / VAT / DRRF locally in a service again.
 
 import { CreateInvoiceDto, UpdateInvoiceDto, RecordPaymentDto } from './dto/invoice.dto';
 import { InvoiceDomainEventService } from './invoice-domain-event.service';
@@ -82,16 +87,24 @@ export class SalesService {
     return invoice;
   }
 
-  private calcLineTotal(price: number, quantity: number, discountValue: number, showDiscount: boolean, discountType: string): number {
-    const gross = price * quantity;
-    const disc = showDiscount && discountType === 'PERCENT'
-      ? gross * (discountValue / 100)
-      : discountValue;
-    return Math.max(0, gross - disc);
-  }
-
-  private calcLineTax(net: number, rate: number): number {
-    return Math.round(net * (rate / 100) * 100) / 100;
+  /**
+   * Invoice totals — DELEGATED to @ovds/tax-engine (computeInvoiceTotals).
+   * Kept as a thin wrapper so call sites are unchanged. The engine performs
+   * per-line VAT (2dp), invoice-discount-then-DRRF ordering and grand-total
+   * rounding identically for invoicing, billing and fiscal registration.
+   */
+  private calculateInvoiceTotals(
+    items: any[],
+    vatRate: number,
+    invoiceDiscountValue = 0,
+    invoiceDiscountType: 'PERCENT' | 'FIXED' = 'FIXED',
+  ) {
+    return computeInvoiceTotals(items, {
+      vatRate,
+      discountValue: invoiceDiscountValue,
+      discountType: invoiceDiscountType,
+      applyDrrf: true,
+    });
   }
 
   /**
@@ -134,48 +147,56 @@ export class SalesService {
     return out;
   }
 
-  private calculateInvoiceTotals(items: any[], vatRate: number, invoiceDiscountValue = 0, invoiceDiscountType: 'PERCENT' | 'FIXED' = 'FIXED') {
-    const subtotal = items.reduce((acc, item) => {
-      return acc + this.calcLineTotal(
-        Number(item.price || 0),
-        Number(item.quantity || 1),
-        Number(item.discountValue || 0),
-        !!item.showDiscount,
-        item.discountType || 'FIXED'
-      );
-    }, 0);
 
-    // BUG FIX: apply invoice-level discount before computing DRRF so the base
-    // matches what the frontend shows. Previously DRRF was computed on the raw
-    // subtotal (before discount), causing the stored amount to be higher than
-    // displayed — a systematic overcharge that mismatched the PDF and the DB.
-    const invoiceDisc = invoiceDiscountType === 'PERCENT'
-      ? subtotal * (invoiceDiscountValue / 100)
-      : invoiceDiscountValue;
-    const subtotalAfterDisc = Math.max(0, subtotal - invoiceDisc);
+  /**
+   * calculateProgressiveTariffEtb
+   *
+   * Computes the electricity bill amount (ETB) for a given kWh consumption
+   * using the EEU progressive residential tariff schedule.
+   *
+   * EEU Residential Tariff Bands (Proc. 1395/2025 — rates match EEU boot.md spec):
+   *   0 – 50 kWh   →  0.27 ETB/kWh
+   *   51 – 100     →  0.76 ETB/kWh
+   *   101 – 200    →  1.62 ETB/kWh
+   *   201 – 300    →  2.00 ETB/kWh
+   *   > 300        →  2.48 ETB/kWh
+   *
+   * Used by invoice-creation flows where `category === 'ELECTRICITY'`.
+   * Returns the total ETB amount rounded to 2 decimal places.
+   */
+  static calculateProgressiveTariffEtb(kwhConsumed: number): number {
+    if (kwhConsumed <= 0) return 0;
 
-    const vatAmount = items.reduce((acc, item) => {
-      const net = this.calcLineTotal(
-        Number(item.price || 0),
-        Number(item.quantity || 1),
-        Number(item.discountValue || 0),
-        !!item.showDiscount,
-        item.discountType || 'FIXED'
-      );
-      return acc + (item.showTax !== false ? this.calcLineTax(net, vatRate) : 0);
-    }, 0);
+    const bands = [
+      { upto: 50,  rate: 0.27 },
+      { upto: 100, rate: 0.76 },
+      { upto: 200, rate: 1.62 },
+      { upto: 300, rate: 2.00 },
+      { upto: Infinity, rate: 2.48 },
+    ];
 
-    const drrfAmount = Math.round(subtotalAfterDisc * ETH_TAX.DRRF_RATE * 100) / 100;
-    const grandTotal = Math.round((subtotalAfterDisc + vatAmount + drrfAmount) * 100) / 100;
+    let remaining = kwhConsumed;
+    let total = 0;
+    let prevBand = 0;
 
-    return { subtotal, subtotalAfterDisc, vatAmount, drrfAmount, grandTotal };
+    for (const band of bands) {
+      if (remaining <= 0) break;
+      const inBand = Math.min(remaining, band.upto - prevBand);
+      total += inBand * band.rate;
+      remaining -= inBand;
+      prevBand = band.upto;
+    }
+
+    return Math.round(total * 100) / 100;
   }
 
   async create(data: CreateInvoiceDto, userId?: string) {
     const { items, ...rawRest } = data as any;
     const rest = this.sanitizeInvoicePayload(rawRest);
     const itemsData = items || [];
-    const vatRate = Number((data as any).vatRate || (data as any).settings?.ovds_default_vat_rate || ETH_TAX.VAT_RATE);
+    // Percent (15). The old default (ETH_TAX.VAT_RATE = 0.15, a FRACTION)
+    // fed 0.15 into a percent formula — 0.15% VAT. Normalised by the engine.
+    const vatRate = Number((data as any).vatRate || (data as any).settings?.ovds_default_vat_rate || 15);
     const totals = this.calculateInvoiceTotals(
       itemsData,
       vatRate,
@@ -312,26 +333,9 @@ export class SalesService {
     return applyWithholdingToInvoice(result);
   }
 
-  /** Split line-item nets into goods vs services subtotals. */
+  /** Split line-item nets into goods vs services subtotals — @ovds/tax-engine. */
   private splitGoodsServices(items: any[]): { goods: number; services: number } {
-    let goods = 0;
-    let services = 0;
-    for (const item of items || []) {
-      const net = this.calcLineTotal(
-        Number(item.price || 0),
-        Number(item.quantity || 1),
-        Number(item.discountValue || 0),
-        !!item.showDiscount,
-        item.discountType || 'FIXED',
-      );
-      const type = String(item.itemType || item.category || item.type || '').toUpperCase();
-      if (type === 'SERVICE' || type === 'SERVICES' || item.isService === true) {
-        services += net;
-      } else {
-        goods += net;
-      }
-    }
-    return { goods, services };
+    return splitGoodsServices(items);
   }
 
   /**
@@ -430,7 +434,7 @@ export class SalesService {
     const { items, ...rawRest } = data as any;
     const rest = this.sanitizeInvoicePayload(rawRest);
     const itemsData = items || [];
-    const vatRate = Number((data as any).vatRate || ETH_TAX.VAT_RATE);
+    const vatRate = Number((data as any).vatRate || 15);
     const totals = this.calculateInvoiceTotals(
       itemsData,
       vatRate,
@@ -615,7 +619,7 @@ export class SalesService {
     const itemsData: any[] = (() => {
       try { return JSON.parse(original.items as string ?? '[]'); } catch { return []; }
     })();
-    const vatRate = Number(original.vatRate ?? ETH_TAX.VAT_RATE);
+    const vatRate = Number(original.vatRate ?? 15);
     const totals = this.calculateInvoiceTotals(itemsData, vatRate);
 
     const duplicated = await this.prisma.invoice.create({

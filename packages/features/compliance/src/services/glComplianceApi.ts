@@ -1,5 +1,5 @@
 /**
- * General ledger compliance domain API client — @ovds/features/general-ledger-compliance
+ * General ledger compliance domain API client — @ovds/features/compliance
  *
  * Covers: Period-close checklist, GL audit, posting compliance,
  * locked periods, segregation of duties.

@@ -15,6 +15,8 @@
  * Submission endpoints are RBAC-guarded at the controller (ADMIN/FINANCE to
  * submit, ADMIN to cancel) so a low-privilege user can never file to the MoR.
  */
+import { readFileSync } from 'fs';
+
 import {
   Injectable,
   Logger,
@@ -23,6 +25,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@ovds/database';
 import {
   EimsInvoiceRegistrationRequest,
   EimsSalesReceiptRequest,
@@ -45,12 +48,11 @@ import {
   EimsRegistrationResponse,
   toMorTimestamp,
 } from '@ovds/shared';
-import { Prisma } from '@ovds/database';
-import { readFileSync } from 'fs';
 
 import { PrismaService } from '../common/prisma.service';
 
 import { EimsCertificateService } from './eims-certificate.service';
+import { EimsDataRegistryService } from './eims-data-registry.service';
 import {
   mapInvoiceToMorRequest,
   MorMappingDefaults,
@@ -71,7 +73,6 @@ import {
   normalizePaymentMode,
 } from './eims.dto';
 import { MorEimsClient, MorEimsError } from './mor-eims.client';
-import { EimsDataRegistryService } from './eims-data-registry.service';
 import { NotificationService } from './notification/notification.service';
 
 @Injectable()
@@ -1028,7 +1029,7 @@ export class EimsService {
     const irnByInvoice = new Map(registrations.map((r) => [r.invoiceId, r.irn]));
 
     const items: EimsBulkCancellationItem[] = dto.items.map((i) => ({
-      Irn: irnByInvoice.get(i.invoiceId) ?? i.invoiceId,
+      Irn: (irnByInvoice.get(i.invoiceId) ?? i.invoiceId) as string,
       ReasonCode: i.reasonCode,
       Remark: i.remark,
     }));

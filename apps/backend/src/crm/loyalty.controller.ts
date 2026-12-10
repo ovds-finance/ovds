@@ -17,6 +17,8 @@ import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { PrismaService } from '../common/prisma.service';
+import { RequireModule } from '../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../common/guards/module.guard';
 
 
 function cid(h: Record<string, string | undefined>, req: any): string | undefined {
@@ -26,7 +28,8 @@ function cid(h: Record<string, string | undefined>, req: any): string | undefine
 @ApiTags('loyalty')
 @ApiHeader({ name: 'x-company-id', required: false })
 @Controller('loyalty')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard, ModuleGuard)
+@RequireModule('crm')
 @Permissions('loyalty:read')
 export class LoyaltyController {
   constructor(private readonly prisma: PrismaService) {}

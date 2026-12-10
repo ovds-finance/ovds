@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { DashboardAggregatesService } from './dashboard-aggregates.service';
 
 /**

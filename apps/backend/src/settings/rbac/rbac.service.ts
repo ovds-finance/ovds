@@ -406,6 +406,7 @@ export class RbacService implements OnModuleInit {
         OVDS: 'finance', ACCOUNTING: 'finance', IFRS_OFFICER: 'finance', BANK_LIAISON: 'finance',
         FINANCE: 'finance', SALES: 'sales', PURCHASES: 'purchases',
         AUDITOR: 'audit', EXTERNAL_AUDITOR: 'audit', SECURITY: 'audit', COMPLIANCE: 'audit',
+        TAX_INSPECTOR: 'audit',
         CRM: 'crm', CLIENT: 'crm', PARTNER: 'crm',
         DATA_CLERK: 'operational',
       };
@@ -474,7 +475,7 @@ const ROLE_LABEL: Record<string, string> = {
   ADMIN: 'Administrator', PROJECT_MANAGER: 'Project Manager', HR: 'HR Manager',
   EMPLOYEE: 'Employee', OVDS: 'OVDS Controller', ACCOUNTING: 'Accountant',
   AUDITOR: 'Internal Auditor', IFRS_OFFICER: 'IFRS Officer', BANK_LIAISON: 'Bank Liaison',
-  EXTERNAL_AUDITOR: 'External Auditor', CRM: 'CRM Agent', CLIENT: 'Client',
+  EXTERNAL_AUDITOR: 'External Auditor', TAX_INSPECTOR: 'MoR Tax Inspector', CRM: 'CRM Agent', CLIENT: 'Client',
   PARTNER: 'Partner', DATA_CLERK: 'Data Clerk', FINANCE: 'Finance',
   SALES: 'Sales', PURCHASES: 'Purchases', SECURITY: 'Security', COMPLIANCE: 'Compliance',
 };
@@ -493,6 +494,7 @@ const ROLE_DESC: Record<string, string> = {
   IFRS_OFFICER: 'AFIS standards and reporting enforcement.',
   BANK_LIAISON: 'Banking operations and loan management.',
   EXTERNAL_AUDITOR: 'Statutory audit and certification scope.',
+  TAX_INSPECTOR: 'MoR real-time access to VAT, WHT, EIMS, and declaration data.',
   CRM: 'Sales pipeline and customer support.',
   CLIENT: 'External customer portal access.',
   PARTNER: 'Vendor and channel partner collaboration.',

@@ -15,24 +15,23 @@ export class BalanceSheetService {
     });
 
     const categories: Record<AccountType, { items: any[]; total: number }> = {
-      ASSET: { items: [], total: 0 },
+      ASSET:     { items: [], total: 0 },
       LIABILITY: { items: [], total: 0 },
-      EQUITY: { items: [], total: 0 },
-      INCOME: { items: [], total: 0 },
-      REVENUE: { items: [], total: 0 },
-      EXPENSE: { items: [], total: 0 },
+      EQUITY:    { items: [], total: 0 },
+      INCOME:    { items: [], total: 0 },
+      EXPENSE:   { items: [], total: 0 },
     };
 
     for (const account of accountBalances) {
       let netValue = 0;
-      for (const line of account.journalLine) {
+      for (const line of account.journalLine as Array<{ debit: number; credit: number }>) {
         const debit = Number(line.debit);
         const credit = Number(line.credit);
         if (account.type === AccountType.ASSET) { netValue += (debit - credit); }
         else { netValue += (credit - debit); }
       }
-      categories[account.type].items.push({ code: account.code, name: account.name, balance: Number(netValue.toFixed(2)) });
-      categories[account.type].total += netValue;
+      (categories[account.type as AccountType] as { items: any[]; total: number }).items.push({ code: account.code, name: account.name, balance: Number(netValue.toFixed(2)) });
+      (categories[account.type as AccountType] as { items: any[]; total: number }).total += netValue;
     }
 
     const totalAssets = categories.ASSET.total;

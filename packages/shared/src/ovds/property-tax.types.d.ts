@@ -131,4 +131,3 @@ export interface PropertyTaxCalcResult {
     notes: string[];
 }
 export declare function calculatePropertyTax(input: PropertyTaxCalcInput): PropertyTaxCalcResult;
-//# sourceMappingURL=property-tax.types.d.ts.map

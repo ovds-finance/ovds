@@ -31,7 +31,7 @@ jobs:
           TENANT_DATABASE_BASE_URL: ${{ secrets.TENANT_DATABASE_BASE_URL }}
           DATABASE_PROVIDER: postgresql
         run: |
-          npx ts-node packages/core/src/tenant-migration-runner.ts \
+          npx ts-node packages/database/src/tenant-migration-runner.ts \
             --mode=SHARED_SCHEMA
 
   deploy-api:

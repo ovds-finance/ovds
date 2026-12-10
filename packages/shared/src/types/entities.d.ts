@@ -212,4 +212,3 @@ export interface ApiResponse<T> {
 export type UIStatus = 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 export type UIVariant = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info' | 'ghost';
 export type UISize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-//# sourceMappingURL=entities.d.ts.map

@@ -75,4 +75,3 @@ export interface InvoiceOverduePayload {
     invoice: InvoiceSnapshot;
     daysPastDue: number;
 }
-//# sourceMappingURL=invoice-events.d.ts.map

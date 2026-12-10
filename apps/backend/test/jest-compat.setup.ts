@@ -4,8 +4,8 @@
 // Nx executes them via Vitest right now, so this file provides a minimal Jest-like
 // surface implemented using Vitest APIs.
 
-import { vi } from 'vitest';
 import * as bcrypt from 'bcrypt';
+import { vi } from 'vitest';
 
 // Minimal Jest-like global bridge.
 // NOTE: This repo's backend tests were authored for Jest.

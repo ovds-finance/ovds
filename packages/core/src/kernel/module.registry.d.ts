@@ -44,4 +44,3 @@ export declare class ModuleRegistry {
     clear(): void;
     private log;
 }
-//# sourceMappingURL=module.registry.d.ts.map

@@ -17,4 +17,3 @@ export interface Integration {
 export interface AppSettings {
     [key: string]: unknown;
 }
-//# sourceMappingURL=integration.d.ts.map

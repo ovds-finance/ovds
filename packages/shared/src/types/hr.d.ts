@@ -75,4 +75,3 @@ export interface Employee {
     salary: number;
     status: 'ACTIVE' | 'INACTIVE';
 }
-//# sourceMappingURL=hr.d.ts.map

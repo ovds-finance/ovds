@@ -428,7 +428,7 @@ Gratuity amounts are calculated per the statutory formula:
 | POST   | `/api/ovds/journals` | Create a journal |
 | GET    | `/api/ovds/journals/:id` | Get journal by ID |
 | DELETE | `/api/ovds/journals/:id` | Delete a journal |
-| GET    | `/api/ovds/general-ledger` | General ledger view |
+| GET    | `/api/ovds/ledger` | General ledger view |
 
 ---
 

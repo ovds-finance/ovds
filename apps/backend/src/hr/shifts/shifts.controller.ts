@@ -11,6 +11,8 @@ import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../auth/guards/permissions.guard';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../../common/guards/module.guard';
 import { PrismaService } from '../../common/prisma.service';
 
 function cid(h: Record<string, string | undefined>, req: any) {
@@ -20,7 +22,8 @@ function cid(h: Record<string, string | undefined>, req: any) {
 @ApiTags('shifts')
 @ApiHeader({ name: 'x-company-id', required: false })
 @Controller('shifts')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard, ModuleGuard)
+@RequireModule('hr')
 @Permissions('shifts:read')
 export class ShiftsController {
   constructor(private readonly prisma: PrismaService) {}

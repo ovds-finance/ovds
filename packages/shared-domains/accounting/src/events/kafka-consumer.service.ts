@@ -1,7 +1,7 @@
 // apps/shared-domains/accounting/src/events/kafka-consumer.service.ts
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { Kafka, Consumer } from 'kafkajs';
-import { BalancesValidatorListener } from '../balances-validator.listener';
+import { BalancesValidatorListener } from '../balances-validator.listener.js';
 
 @Injectable()
 export class KafkaConsumerService implements OnModuleInit, OnModuleDestroy {

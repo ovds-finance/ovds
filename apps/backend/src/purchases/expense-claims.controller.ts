@@ -13,6 +13,8 @@ import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { RequireModule } from '../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../common/guards/module.guard';
 import { PrismaService } from '../common/prisma.service';
 
 
@@ -23,7 +25,8 @@ function cid(h: Record<string, string | undefined>, req: any): string | undefine
 @ApiTags('expense-claims')
 @ApiHeader({ name: 'x-company-id', required: false })
 @Controller('expense-claims')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard, ModuleGuard)
+@RequireModule('purchases')
 @Permissions('expenses:read')
 export class ExpenseClaimsController {
   constructor(private readonly prisma: PrismaService) {}

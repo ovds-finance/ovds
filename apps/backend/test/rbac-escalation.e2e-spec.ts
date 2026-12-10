@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { Role } from '@ovds/database';
-import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';

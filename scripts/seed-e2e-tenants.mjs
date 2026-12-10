@@ -26,7 +26,7 @@ import http from 'http';
 
 function parseArgs() {
   const args = process.argv.slice(2);
-  const result: Record<string, string> = {};
+  const result = {};
   for (const arg of args) {
     if (arg.startsWith('--')) {
       const [key, value] = arg.slice(2).split('=');

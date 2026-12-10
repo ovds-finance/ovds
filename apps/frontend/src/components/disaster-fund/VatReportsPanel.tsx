@@ -19,6 +19,7 @@ import toast from 'react-hot-toast';
 
 import api from '../../services/api';
 import { fmtDecimal } from '../../utils/fmt';
+import { ETH_TAX } from '../../utils/ethiopianTax';
 
 const fmt = fmtDecimal;
 
@@ -170,10 +171,10 @@ const VatReportsPanel: React.FC = () => {
   }, [fetchVatData]);
 
   const suggestedWithholding = useMemo(() => {
-    // Ethiopian WHT rule: 3% on goods ≥ ETB 10,000 — Proclamation No. 1395/2025
-    // (rate was raised from 2% → 3% by Proc. 1395/2025, aligned with services rate)
-    const WHT_RATE = 0.03;
-    const WHT_THRESHOLD = 10_000;
+    // Ethiopian WHT rule: 3% on goods ≥ ETB 10,000 — Proclamation No. 1395/2025.
+    // Rate + threshold from @ovds/tax-engine (single source of truth).
+    const WHT_RATE = ETH_TAX.WHT_GOODS_RATE;
+    const WHT_THRESHOLD = ETH_TAX.WHT_GOODS_THRESHOLD;
     return bills
       .filter((b) => Number(b.amount) >= WHT_THRESHOLD)
       .filter(

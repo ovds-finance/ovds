@@ -39,7 +39,7 @@ type ReportType =
   | 'balance-sheet'
   | 'profit-loss'
   | 'trial-balance'
-  | 'general-ledger'
+  | 'ledger'
   | 'ar-aging'
   | 'ap-aging'
   | 'cash-flow'
@@ -88,9 +88,9 @@ const ReportsPanel: React.FC<{ initialReportType?: string }> = ({
         );
       else if (reportType === 'trial-balance')
         res = await api.get(`/ovds/reports/trial-balance?date=${asOfDate}`);
-      else if (reportType === 'general-ledger')
+      else if (reportType === 'ledger')
         res = await api.get(
-          `/ovds/reports/general-ledger?startDate=${dateFrom}&endDate=${dateTo}`,
+          `/ovds/reports/ledger?startDate=${dateFrom}&endDate=${dateTo}`,
         );
       else if (reportType === 'ar-aging')
         res = await api.get('/ovds/reports/ar-aging');
@@ -161,7 +161,7 @@ const ReportsPanel: React.FC<{ initialReportType?: string }> = ({
               `"${c.category}",${c.count},${c.total},${c.paid},${c.pending}`,
           )
           .join('\n');
-    } else if (reportType === 'general-ledger') {
+    } else if (reportType === 'ledger') {
       csv =
         'Account Code,Account Name,Date,Description,Reference,Debit,Credit,Balance\n' +
         (reportData.entries || reportData.lines || [])
@@ -213,7 +213,7 @@ const ReportsPanel: React.FC<{ initialReportType?: string }> = ({
     { key: 'balance-sheet',        label: 'Balance Sheet',    icon: <Scale size={15} />,          color: 'text-[var(--pro-azure)] dark:text-[var(--pro-azure-light)]',    group: 'financial' },
     { key: 'profit-loss',          label: 'Profit & Loss',    icon: <TrendingUp size={15} />,     color: 'text-[var(--pro-azure)]',  group: 'financial' },
     { key: 'trial-balance',        label: 'Trial Balance',    icon: <BarChart3 size={15} />,      color: 'text-violet-600',   group: 'financial' },
-    { key: 'general-ledger',       label: 'General Ledger',   icon: <BookOpen size={15} />,       color: 'text-[var(--pro-azure)]',   group: 'financial' },
+    { key: 'ledger',       label: 'General Ledger',   icon: <BookOpen size={15} />,       color: 'text-[var(--pro-azure)]',   group: 'financial' },
     { key: 'cash-flow',            label: 'Cash Flow',        icon: <Wallet size={15} />,         color: 'text-teal-600',     group: 'financial' },
     { key: 'expense-summary',      label: 'Expenses',         icon: <FileText size={15} />,       color: 'text-orange-600',   group: 'financial' },
     { key: 'ar-aging',             label: 'AR Aging',         icon: <ArrowUpRight size={15} />,   color: 'text-amber-600',    group: 'aging' },
@@ -236,7 +236,7 @@ const ReportsPanel: React.FC<{ initialReportType?: string }> = ({
     'profit-loss',
     'cash-flow',
     'expense-summary',
-    'general-ledger',
+    'ledger',
   ].includes(reportType);
   const needsAsOf = ['balance-sheet', 'trial-balance'].includes(reportType);
   const isClientSide = ['changes-in-equity', 'notes', 'ifrs-matrix', 'tax-reference', 'disclosure-checklist', 'iasb-updates'].includes(reportType);
@@ -371,7 +371,7 @@ const ReportsPanel: React.FC<{ initialReportType?: string }> = ({
                 {reportType === 'ar-aging' && 'Accounts Receivable Aging'}
                 {reportType === 'ap-aging' && 'Accounts Payable Aging'}
                 {reportType === 'expense-summary' && 'Expense Summary'}
-                {reportType === 'general-ledger' && 'General Ledger'}
+                {reportType === 'ledger' && 'General Ledger'}
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
                 {needsAsOf ? `As of ${new Date(asOfDate).toLocaleDateString('en-ET', { year: 'numeric', month: 'long', day: 'numeric' })}` : `${new Date(dateFrom).toLocaleDateString()} — ${new Date(dateTo).toLocaleDateString()}`}
@@ -1019,7 +1019,7 @@ const ReportsPanel: React.FC<{ initialReportType?: string }> = ({
         )}
 
         {/* General Ledger — all journal lines grouped by account */}
-        {reportType === 'general-ledger' && (
+        {reportType === 'ledger' && (
           <div className="p-6 space-y-5">
             <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">General Ledger</h2>
             <p className="ovds-caption">All journal entry lines grouped by account — {dateFrom} to {dateTo}</p>

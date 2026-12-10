@@ -11,5 +11,5 @@ export {
   Roles,
   RolesGuard,
   extractUserRoles,
-} from '@ovds/infra';
-export type { RolesRequestUser } from '@ovds/infra';
+} from '@ovds/shared-domains-infra';
+export type { RolesRequestUser } from '@ovds/shared-domains-infra';

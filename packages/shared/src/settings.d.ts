@@ -12,4 +12,3 @@ export interface UpdateWebhookDto {
     secret?: string;
     isActive?: boolean;
 }
-//# sourceMappingURL=settings.d.ts.map

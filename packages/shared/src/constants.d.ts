@@ -21,197 +21,9 @@ export declare const BRAND: {
     readonly surface: "#ffffff";
     readonly border: "#e2e8f0";
 };
-export declare const ETH_TAX: {
-    readonly VAT_RATE: 0.15;
-    readonly VAT_REGISTRATION_THRESHOLD: 2000000;
-    readonly WHT_IMPORT_RATE: 0.03;
-    readonly WHT_SERVICE_RATE: 0.03;
-    readonly WHT_GOODS_RATE: 0.03;
-    readonly WHT_GOVERNMENT_RATE: 0.3;
-    readonly WHT_DIVIDEND_RATE: 0.15;
-    readonly WHT_INTEREST_RATE: 0.1;
-    readonly WHT_INTEREST_FI_RATE: 0.3;
-    readonly WHT_ROYALTY_ARTISTIC: 0.05;
-    readonly WHT_ROYALTY_TECHNICAL: 0.1;
-    readonly WHT_MGMT_FEES_NR: 0.15;
-    readonly WHT_TECH_FEES_NR: 0.15;
-    readonly WHT_SERVICE_NR_RATE: 0.15;
-    readonly WHT_SERVICE_THRESHOLD: 500;
-    readonly WHT_GOODS_THRESHOLD: 10000;
-    readonly CAPITAL_GAINS_RATE: 0.15;
-    readonly GAMES_OF_CHANCE_RATE: 0.2;
-    readonly REPATRIATED_PROFIT_RATE: 0.15;
-    readonly UNDISTRIBUTED_PROFIT_RATE: 0.15;
-    readonly DIGITAL_CONTENT_RATE: 0.15;
-    readonly TOT_GOODS_RATE: 0.02;
-    readonly TOT_CONSTRUCTION_RATE: 0.02;
-    readonly TOT_SERVICES_RATE: 0.1;
-    readonly TOT_THRESHOLD_ETB: 500000;
-    readonly BIT_MAX_RATE: 0.3;
-    readonly MAT_RATE: 0.025;
-    readonly CAT_A_THRESHOLD: 1000000;
-    readonly CASH_PAYMENT_DEDUCTION_CAP: 50000;
-    /** Payment modes that satisfy the electronic-settlement requirement above the cap. */
-    readonly ELECTRONIC_SETTLEMENT_MODES: readonly ["CHEQUE", "CPO", "Local Bank Transfer", "SWIFT", "Wire Transfer", "Letter of Credit", "Card"];
-    readonly CORPORATE_RENTAL_RATE: 0.3;
-    readonly IMPORT_SURTAX_RATE: 0.1;
-    readonly CUSTOMS_DUTY_MIN: 0;
-    readonly CUSTOMS_DUTY_MAX: 0.35;
-    readonly EXCISE_RATE_MIN: 0.05;
-    readonly EXCISE_RATE_MAX: 5;
-    readonly EXCISE_RATES: {
-        readonly ALCOHOL: 0.15;
-        readonly TOBACCO: 0.2;
-        readonly AUTOMOBILE_GT_1800CC: 0.55;
-        readonly AUTOMOBILE_LT_1800CC: 0.47;
-        readonly AUTOMOBILE_ELECTRIC: 0.25;
-        readonly JEWELRY: 0.3;
-        readonly YACHT: 0.35;
-        readonly PRIVATE_AIRCRAFT: 0.5;
-        readonly FIREARMS: 0.4;
-        readonly SUGAR_SWEETENED: 0.1;
-        readonly ENERGY_DRINK: 0.175;
-        readonly PLASTIC: 0.05;
-    };
-    readonly STAMP_DUTY_MIN: 500;
-    readonly DRRF_RATE: 0.01;
-    readonly PENSION_EMPLOYEE: 0.07;
-    readonly PENSION_EMPLOYER: 0.11;
-    readonly PENSION_CAP_ETB: 15000;
-    readonly CURRENCY: "ETB";
-    readonly FISCAL_YEAR_START: 7;
-    readonly GRADUATE_TAX_MIN_RATE: 0.1;
-    readonly GRADUATE_TAX_BOARDING_PCT: 1;
-    readonly GRADUATE_TAX_TUITION_MIN: 0.15;
-    readonly ADVANCE_BIT_RATE: 0.03;
-    readonly COMESA_RATE_REDUCTION: 0.1;
-    readonly TP_DOCUMENTATION_THRESHOLD: 500000;
-    readonly TAC_DEPOSIT_PCT: 0.5;
-    readonly HIGH_COURT_DEPOSIT_PCT: 0.75;
-    readonly THIN_CAP_RATIO: 2;
-    readonly FOREIGN_CREDIT_YEARS: 2;
-    readonly LOSS_CARRY_FORWARD_YEARS: 5;
-    readonly LOSS_CONSECUTIVE_MAX: 2;
-};
-export declare const PIT_BRACKETS_2025: readonly [{
-    readonly min: 0;
-    readonly max: 2000;
-    readonly rate: 0;
-    readonly deduction: 0;
-}, {
-    readonly min: 2001;
-    readonly max: 4000;
-    readonly rate: 0.15;
-    readonly deduction: 300;
-}, {
-    readonly min: 4001;
-    readonly max: 7000;
-    readonly rate: 0.2;
-    readonly deduction: 500;
-}, {
-    readonly min: 7001;
-    readonly max: 10000;
-    readonly rate: 0.25;
-    readonly deduction: 850;
-}, {
-    readonly min: 10001;
-    readonly max: 14000;
-    readonly rate: 0.3;
-    readonly deduction: 1350;
-}, {
-    readonly min: 14001;
-    readonly max: number;
-    readonly rate: 0.35;
-    readonly deduction: 2050;
-}];
-export declare const PIT_BRACKETS_2016: readonly [{
-    readonly min: 0;
-    readonly max: 600;
-    readonly rate: 0;
-    readonly deduction: 0;
-}, {
-    readonly min: 601;
-    readonly max: 1650;
-    readonly rate: 0.1;
-    readonly deduction: 60;
-}, {
-    readonly min: 1651;
-    readonly max: 3200;
-    readonly rate: 0.15;
-    readonly deduction: 142.5;
-}, {
-    readonly min: 3201;
-    readonly max: 5250;
-    readonly rate: 0.2;
-    readonly deduction: 302.5;
-}, {
-    readonly min: 5251;
-    readonly max: 7800;
-    readonly rate: 0.25;
-    readonly deduction: 565;
-}, {
-    readonly min: 7801;
-    readonly max: 10900;
-    readonly rate: 0.3;
-    readonly deduction: 955;
-}, {
-    readonly min: 10901;
-    readonly max: number;
-    readonly rate: 0.35;
-    readonly deduction: 1500;
-}];
-export declare const PIT_BRACKETS: readonly [{
-    readonly min: 0;
-    readonly max: 2000;
-    readonly rate: 0;
-    readonly deduction: 0;
-}, {
-    readonly min: 2001;
-    readonly max: 4000;
-    readonly rate: 0.15;
-    readonly deduction: 300;
-}, {
-    readonly min: 4001;
-    readonly max: 7000;
-    readonly rate: 0.2;
-    readonly deduction: 500;
-}, {
-    readonly min: 7001;
-    readonly max: 10000;
-    readonly rate: 0.25;
-    readonly deduction: 850;
-}, {
-    readonly min: 10001;
-    readonly max: 14000;
-    readonly rate: 0.3;
-    readonly deduction: 1350;
-}, {
-    readonly min: 14001;
-    readonly max: number;
-    readonly rate: 0.35;
-    readonly deduction: 2050;
-}];
-export type PitBracketSet = typeof PIT_BRACKETS_2025 | typeof PIT_BRACKETS_2016;
-export interface PITResult {
-    grossSalary: number;
-    pensionEmployee: number;
-    taxableIncome: number;
-    incomeTax: number;
-    pensionEmployer: number;
-    drrf: number;
-    netSalary: number;
-    effectiveRate: number;
-}
-/** CamelCase alias consumed by frontend / ui packages. */
-export type PitResult = PITResult;
-/**
- * Compute Ethiopian Pay-As-You-Earn (PAYE) for a single employee.
- * @param grossSalary           Monthly gross earnings (ETB)
- * @param pensionRate          Employee pension rate (default 7% — Proc. 1268/2023)
- * @param employerPensionRate  Employer pension rate (default 11%)
- * @param brackets             Optional bracket set (defaults to PIT_BRACKETS)
- */
-export declare function calculatePIT(grossSalary: number, pensionRate?: number, employerPensionRate?: number, brackets?: PitBracketSet): PITResult;
+export { ETH_TAX } from '@ovds/tax-engine';
+export { PIT_BRACKETS_2025, PIT_BRACKETS_2016, PIT_BRACKETS, calculatePIT, } from '@ovds/tax-engine';
+export type { PitBracketSet, PITResult, PitResult } from '@ovds/tax-engine';
 export declare const PAGINATION: {
     readonly DEFAULT_PAGE: 1;
     readonly DEFAULT_LIMIT: 20;
@@ -235,6 +47,8 @@ export declare const CACHE_TTL: {
 export declare const WS_EVENTS: {
     readonly ATTENDANCE_UPDATE: "attendance:update";
     readonly NOTIFICATION_NEW: "notification:new";
+    readonly NOTIFICATION_UPDATED: "notification:updated";
+    readonly NOTIFICATION_DELETED: "notification:deleted";
     readonly PAYROLL_GENERATED: "payroll:generated";
     readonly INVOICE_PAID: "invoice:paid";
     readonly DASHBOARD_REFRESH: "dashboard:refresh";
@@ -348,4 +162,3 @@ export declare const MOR_THRESHOLDS: {
 export declare const COMESA_MEMBERS: readonly ["BI", "KM", "CD", "DJ", "EG", "ER", "ET", "SZ", "KE", "LY", "MG", "MW", "MU", "RW", "SC", "SD", "SO", "TN", "UG", "ZM", "ZW"];
 export declare const COMESA_FTA_MEMBERS: readonly ["DJ", "KE", "MG", "MW", "MU", "SD", "ZM", "ZW", "BI", "RW"];
 export type ComesaMember = typeof COMESA_MEMBERS[number];
-//# sourceMappingURL=constants.d.ts.map

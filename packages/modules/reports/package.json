@@ -36,7 +36,6 @@
   },
   "dependencies": {
     "@ovds/core": "workspace:*",
-    "@ovds/domains-reporting": "workspace:*",
     "@ovds/features-reporting": "workspace:*",
     "@ovds/shared": "workspace:*",
     "lucide-react": "0.473.0",

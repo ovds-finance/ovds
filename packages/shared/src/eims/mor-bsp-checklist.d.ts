@@ -22,4 +22,3 @@ export declare function getMorBspSummary(): {
     manual: number;
     readinessScore: number;
 };
-//# sourceMappingURL=mor-bsp-checklist.d.ts.map

@@ -3,6 +3,7 @@ export * from './attachment.dto';
 export * from './budget.dto';
 export * from './collections.dto';
 export * from './create-company.dto';
+export * from './ledger.dto';
 export * from './ovds.dto';
 export * from './ingestion.dto';
 export * from './inventory.dto';

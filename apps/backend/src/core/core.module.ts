@@ -1,25 +1,34 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 
 import { AuthModule } from '../auth/auth.module';
-import { CrmModule } from '../crm/crm.module';
 import { CommonModule } from '../common/common.module';
+import { CrmModule } from '../crm/crm.module';
 import { OrpcModule } from '../orpc/orpc.module';
 import { SettingsModule } from '../settings/settings.module';
 
+import { DynamicFormEngineService } from './dynamic-form-engine.service';
+import { DynamicNavigationService } from './dynamic-navigation.service';
 import { ExchangeTransformerService } from './exchange-transformer.service';
 import { AirGappedLicenseService } from './licensing/air-gapped-license.service';
 import { ModuleActivationService } from './module-activation.service';
 import { ModuleBootstrapService } from './module-bootstrap.service';
+import { NavigationController } from './navigation.controller';
+import { SectorController } from './navigation.controller';
 import { PipelineInterceptorService } from './pipeline-interceptor.service';
+import { SectorConfigurationService } from './sector-configuration.service';
 
 @Module({
-  imports: [CommonModule, AuthModule, SettingsModule, OrpcModule, CrmModule],
+  imports: [CommonModule, AuthModule, forwardRef(() => SettingsModule), OrpcModule, CrmModule],
+  controllers: [NavigationController, SectorController],
   providers: [
     ExchangeTransformerService,
     ModuleBootstrapService,
     ModuleActivationService,
     PipelineInterceptorService,
     AirGappedLicenseService,
+    SectorConfigurationService,
+    DynamicFormEngineService,
+    DynamicNavigationService,
   ],
   exports: [
     CommonModule,
@@ -32,6 +41,9 @@ import { PipelineInterceptorService } from './pipeline-interceptor.service';
     ModuleActivationService,
     PipelineInterceptorService,
     AirGappedLicenseService,
+    SectorConfigurationService,
+    DynamicFormEngineService,
+    DynamicNavigationService,
   ],
 })
 export class CoreModule {}

@@ -302,4 +302,3 @@ export declare function getEffectiveTaxRate(code: TaxTypeCode, profile?: Pick<Co
  * Returns an array of error strings (empty = valid).
  */
 export declare function validateTaxProfile(profile: CompanyTaxProfile): string[];
-//# sourceMappingURL=universal-tax-config.d.ts.map

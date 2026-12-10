@@ -1,7 +1,10 @@
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
-import { PAGINATION_DEFAULT_LIMIT, ETH_TAX, DEFAULT_DUE_DAYS_MS } from '@ovds/shared';
+import { PAGINATION_DEFAULT_LIMIT, DEFAULT_DUE_DAYS_MS } from '@ovds/shared';
+import { computeInvoiceTotals } from '@ovds/tax-engine';
 
 import { PrismaService } from '../common/prisma.service';
+
+// Single source of truth for document tax math — @ovds/tax-engine.
 
 @Injectable()
 export class EstimatesService {
@@ -16,70 +19,25 @@ export class EstimatesService {
   // ─── Total Calculation ───────────────────────────────────────────────────────
 
   /**
-   * Calculates estimate totals from line items.
-   * Same formula as SalesService.calculateInvoiceTotals() but without DRRF —
-   * estimates are not fiscal documents so no Disaster Risk Response Fund levy applies.
+   * Calculates estimate totals from line items — DELEGATED to @ovds/tax-engine
+   * (computeInvoiceTotals with applyDrrf: false — estimates are not fiscal
+   * documents, so no Disaster Risk Response Fund levy applies).
    *
-   * grandTotal = subtotal + vatAmount
+   * grandTotal = subtotalAfterDisc + vatAmount
    */
-  private calcLineTotal(
-    price: number,
-    quantity: number,
-    discountValue: number,
-    showDiscount: boolean,
-    discountType: string,
-  ): number {
-    const gross = price * quantity;
-    const disc =
-      showDiscount && discountType === 'PERCENT'
-        ? gross * (discountValue / 100)
-        : discountValue;
-    return Math.max(0, gross - disc);
-  }
-
-  private calcLineTax(net: number, rate: number): number {
-    return Math.round(net * (rate / 100) * 100) / 100;
-  }
-
   private calculateEstimateTotals(
     items: any[],
     vatRate: number,
     estimateDiscountValue = 0,
     estimateDiscountType: 'PERCENT' | 'FIXED' = 'FIXED',
   ): { subtotal: number; subtotalAfterDisc: number; vatAmount: number; grandTotal: number } {
-    const subtotal = items.reduce((acc, item) => {
-      return (
-        acc +
-        this.calcLineTotal(
-          Number(item.price || 0),
-          Number(item.quantity || 1),
-          Number(item.discountValue || 0),
-          !!item.showDiscount,
-          item.discountType || 'FIXED',
-        )
-      );
-    }, 0);
-
-    const estimateDisc =
-      estimateDiscountType === 'PERCENT'
-        ? subtotal * (estimateDiscountValue / 100)
-        : estimateDiscountValue;
-    const subtotalAfterDisc = Math.max(0, subtotal - estimateDisc);
-
-    const vatAmount = items.reduce((acc, item) => {
-      const net = this.calcLineTotal(
-        Number(item.price || 0),
-        Number(item.quantity || 1),
-        Number(item.discountValue || 0),
-        !!item.showDiscount,
-        item.discountType || 'FIXED',
-      );
-      return acc + (item.showTax !== false ? this.calcLineTax(net, vatRate) : 0);
-    }, 0);
-
-    const grandTotal = Math.round((subtotalAfterDisc + vatAmount) * 100) / 100;
-
-    return { subtotal, subtotalAfterDisc, vatAmount, grandTotal };
+    const { drrfAmount: _ignored, ...totals } = computeInvoiceTotals(items, {
+      vatRate,
+      discountValue: estimateDiscountValue,
+      discountType: estimateDiscountType,
+      applyDrrf: false,
+    });
+    return totals;
   }
 
   // ─── CRUD ────────────────────────────────────────────────────────────────────
@@ -139,7 +97,7 @@ export class EstimatesService {
 
   async create(data: Record<string, any>, _userId?: string) {
     const itemsData: any[] = data.items || [];
-    const vatRate = Number(data.vatRate || ETH_TAX.VAT_RATE);
+    const vatRate = Number(data.vatRate || 15);
     const totals = this.calculateEstimateTotals(
       itemsData,
       vatRate,
@@ -177,7 +135,7 @@ export class EstimatesService {
     await this.findOne(id);
 
     const itemsData: any[] = data.items || [];
-    const vatRate = Number(data.vatRate || ETH_TAX.VAT_RATE);
+    const vatRate = Number(data.vatRate || 15);
 
     // Only recalculate totals when items are supplied in the update payload
     let totalsUpdate: Record<string, unknown> = {};
@@ -268,7 +226,7 @@ export class EstimatesService {
         return [];
       }
     })();
-    const vatRate = ETH_TAX.VAT_RATE;
+    const vatRate = 15;
     const totals = this.calculateEstimateTotals(itemsData, vatRate);
 
     const invoice = await this.prisma.$transaction(async (tx) => {

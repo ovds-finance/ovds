@@ -6,6 +6,7 @@ import { Role, allowedSectionsForRole, isSuperUser, STATIC_SECTIONS, NAV_CACHE_T
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { PrismaService } from '../common/prisma.service';
+import { DynamicNavigationService, NavTreeDto as DynamicNavTreeDto } from '../core/dynamic-navigation.service';
 
 type StaticGroup = {
   key: string;
@@ -132,7 +133,7 @@ const STATIC_GROUPS: StaticGroup[] = [
     items: [
       { to: '/ovds/accounts',                    label: 'Chart of Accounts',         icon: 'CHART',         permission: 'ovds:read',            pinnable: true, end: true, priority: 10 },
       { to: '/double-entry/journals',            label: 'Journal Entries',           icon: 'FILE_TEXT',      permission: 'ovds:write',           priority: 20 },
-      { to: '/ovds/reports/general-ledger',      label: 'General Ledger',            icon: 'BOOK_OPEN',      permission: 'reports:gl:read',      priority: 30 },
+      { to: '/ovds/reports/ledger',      label: 'General Ledger',            icon: 'BOOK_OPEN',      permission: 'reports:gl:read',      priority: 30 },
       { to: '/ovds/reports/trial-balance',       label: 'Trial Balance',             icon: 'LIST',           permission: 'reports:gl:read',      priority: 40 },
       { to: '/accounting/categories',            label: 'Categories',                icon: 'TAG',            permission: 'ovds:read',            priority: 50 },
       { to: '/accounting/cost-centers',          label: 'Cost Centers',              icon: 'CALCULATOR',     permission: 'ovds:read',            priority: 60 },
@@ -143,7 +144,7 @@ const STATIC_GROUPS: StaticGroup[] = [
       { to: '/ifrs',                             label: 'IFRS Dashboard',            icon: 'CLIPBOARD_LIST', permission: 'ifrs:read',           priority: 110 },
       { to: '/ifrs/consolidated-statements',     label: 'Consolidated Statements',   icon: 'GIT_MERGE',      permission: 'ifrs:read',           priority: 120, isNew: true },
       { to: '/ifrs/intercompany-eliminations',   label: 'Intercompany Eliminations', icon: 'GIT_MERGE',      permission: 'ifrs:read',           priority: 130, isNew: true },
-      { to: '/general-ledger-compliance',        label: 'GL & Compliance',           icon: 'SHIELD_CHECK',   permission: 'ovds:read',            priority: 140 },
+      { to: '/compliance',        label: 'GL & Compliance',           icon: 'SHIELD_CHECK',   permission: 'ovds:read',            priority: 140 },
       { to: '/accounting/aabe-audit',            label: 'AABE Audit Readiness',      icon: 'CHECK_CIRCLE',   permission: 'reports:read',         priority: 150, isNew: true },
       { to: '/accounting/consolidation',         label: 'Group Consolidation',       icon: 'LAYERS',         permission: 'ifrs:read',           priority: 160, isNew: true },
       { to: '/accounting/fixed-assets',          label: 'Fixed Assets',              icon: 'COMPANY',        permission: 'fixed_assets:read',   priority: 170 },
@@ -153,7 +154,7 @@ const STATIC_GROUPS: StaticGroup[] = [
       { to: '/accounting/hub',                   label: 'Accounting Hub',            icon: 'LAYERS',         permission: 'ovds:read',            priority: 210 },
       { to: '/accounting/collections',           label: 'Collections',               icon: 'INBOX',          permission: 'ovds:read',            priority: 220 },
       { to: '/accounting/sub-ledger',            label: 'Sub-Ledger',                icon: 'BOOK_OPEN',      permission: 'ovds:read',            priority: 230 },
-      { to: '/accounting-dashboard',             label: 'Accounting Dashboard',      icon: 'DASHBOARD',      permission: 'ovds:read',            priority: 240, isNew: true },
+      { to: '/accounting',             label: 'Accounting Dashboard',      icon: 'DASHBOARD',      permission: 'ovds:read',            priority: 240, isNew: true },
     ],
   },
   {
@@ -251,7 +252,7 @@ const STATIC_GROUPS: StaticGroup[] = [
       { to: '/compliance/receipts',            label: 'E-Receipts',                    icon: 'SUCCESS',          permission: 'vat:read',         priority: 108, isNew: true },
       { to: '/compliance/bulk',                label: 'Bulk Operations',               icon: 'UPLOAD',           permission: 'vat:read',         priority: 109, isNew: true },
       { to: '/compliance/checklists',   label: 'Compliance Checklists',  icon: 'CHECK_CIRCLE',     permission: 'vat:read',         priority: 110, isNew: true },
-      { to: '/compliance/master-checklist', label: 'Master Compliance Checklist', icon: 'CLIPBOARD_LIST', permission: 'vat:read', priority: 111, isNew: true },
+       { to: '/compliance/checklist', label: 'Compliance Checklist', icon: 'CLIPBOARD_LIST', permission: 'vat:read', priority: 111, isNew: true },
       { to: '/compliance/accreditation', label: 'System Accreditation (1142/2026)', icon: 'AWARD', permission: 'vat:read', priority: 112, isNew: true },
       { to: '/compliance/cyber-audit',  label: 'Cyber Audit Checklist',  icon: 'SHIELD',           permission: 'audit_logs:read',  priority: 113, isNew: true },
       { to: '/compliance/tax-reports',  label: 'Tax Reports',            icon: 'BAR_CHART_2',      permission: 'reports:read',     priority: 114, isNew: true },
@@ -269,7 +270,7 @@ const STATIC_GROUPS: StaticGroup[] = [
     sectionKey: '__sec_reports',
     permission: 'reports:read',
     items: [
-      { to: '/reports-dashboard',             label: 'Reports Dashboard',           icon: 'BAR_CHART_2',   permission: 'reports:read',         priority: 10, isNew: true },
+      { to: '/reports',             label: 'Reports Dashboard',           icon: 'BAR_CHART_2',   permission: 'reports:read',         priority: 10, isNew: true },
       { to: '/reports/financial-statements?tab=pl',    label: 'Profit & Loss',          icon: 'TREND_UP',   permission: 'reports:pl:read',       pinnable: true, end: true, priority: 20 },
       { to: '/reports/financial-statements?tab=bs',    label: 'Balance Sheet',          icon: 'CHART',      permission: 'reports:bs:read',        pinnable: true, end: true, priority: 30 },
       { to: '/reports/financial-statements?tab=cf',    label: 'Cash Flow Statement',    icon: 'REFRESH',    permission: 'reports:cf:read',        end: true, priority: 40 },
@@ -464,7 +465,10 @@ const STATIC_GROUPS: StaticGroup[] = [
 @Controller('nav')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class NavController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly dynamicNavigation: DynamicNavigationService,
+  ) {}
 
   @Get('groups')
   @HttpCode(HttpStatus.OK)
@@ -475,14 +479,130 @@ export class NavController {
     const userRole = (req?.user?.role as Role) || Role.EMPLOYEE;
     const allowedSections = allowedSectionsForRole(userRole);
     const superUser = isSuperUser(userRole);
+    const resolvedCompanyId = companyId || req?.user?.companyId;
 
-    // Fetch admin-created menu items for this company
+    // If we have a company context, use dynamic navigation based on enabled modules and sector template
+    if (resolvedCompanyId) {
+      try {
+        const dynamicNavTree = await this.dynamicNavigation.getNavTreeForCompany(
+          resolvedCompanyId,
+          userRole,
+          superUser,
+          allowedSections,
+        );
+
+        // Fetch admin-created menu items for this company and overlay them
+        let adminItems: Array<{ id: string; label: string; path: string; to: string | null; icon: string | null; parentKey: string | null; order: number; roles: string | null }> = [];
+        try {
+          adminItems = await this.prisma.adminCreatedMenuItem.findMany({
+            where: {
+              isActive: true,
+              companyId: resolvedCompanyId,
+            },
+            select: {
+              id: true,
+              label: true,
+              path: true,
+              to: true,
+              icon: true,
+              parentKey: true,
+              order: true,
+              roles: true,
+            },
+            orderBy: { order: 'asc' },
+          });
+        } catch {
+          // Table may not exist yet — fall back to dynamic groups only
+        }
+
+        // Build role filter for admin items
+        const roleFilter = (itemRoles: string | null): boolean => {
+          if (!itemRoles || !itemRoles.trim()) return true;
+          const allowed = itemRoles.split(',').map(r => r.trim());
+          return allowed.includes(userRole) || superUser;
+        };
+
+        // Overlay admin items onto dynamic groups
+        const groupsWithAdmin = dynamicNavTree.groups.map(g => {
+          const adminForGroup = adminItems.filter(ai => ai.parentKey === g.key && roleFilter(ai.roles));
+          if (adminForGroup.length === 0) return g;
+
+          const adminItemsMapped = adminForGroup.map(ai => ({
+            to: ai.to ?? ai.path,
+            label: ai.label,
+            icon: (ai.icon as any) ?? 'EXTERNAL_LINK',
+            priority: ai.order,
+            isNew: true,
+            source: 'admin' as const,
+          }));
+
+          return {
+            ...g,
+            items: [...g.items, ...adminItemsMapped].sort((a, b) => (a.priority ?? 50) - (b.priority ?? 50)),
+          };
+        });
+
+        // Add dynamic admin-only groups (no static parent)
+        const staticKeys = new Set(dynamicNavTree.groups.map(g => g.key));
+        const dynamicAdminGroups = adminItems.filter(ai => ai.parentKey && !staticKeys.has(ai.parentKey) && roleFilter(ai.roles));
+        const dynamicGroupMap = new Map<string, NavGroupDto>();
+        for (const ai of dynamicAdminGroups) {
+          const existing = dynamicGroupMap.get(ai.parentKey!);
+          if (existing) {
+            existing.items.push({
+              to: ai.to ?? ai.path,
+              label: ai.label,
+              icon: (ai.icon as any) ?? 'EXTERNAL_LINK',
+              priority: ai.order,
+              isNew: true,
+              source: 'admin' as const,
+            });
+            existing.items.sort((a, b) => (a.priority ?? 50) - (b.priority ?? 50));
+          } else {
+            dynamicGroupMap.set(ai.parentKey!, {
+              key: ai.parentKey!,
+              label: ai.parentKey!,
+              icon: (ai.icon as any) ?? 'EXTERNAL_LINK',
+              permission: undefined,
+              flat: false,
+              sectionKey: '__sec_system',
+              items: [{
+                to: ai.to ?? ai.path,
+                label: ai.label,
+                icon: (ai.icon as any) ?? 'EXTERNAL_LINK',
+                priority: ai.order,
+                isNew: true,
+                source: 'admin' as const,
+              }],
+              source: 'admin' as const,
+              priority: 0,
+            });
+          }
+        }
+
+        return {
+          success: true,
+          data: {
+            sections: dynamicNavTree.sections,
+            groups: groupsWithAdmin.concat(Array.from(dynamicGroupMap.values())),
+            computedAt: dynamicNavTree.computedAt,
+            ttl: dynamicNavTree.ttl,
+          },
+        };
+      } catch (error) {
+        // Fall through to static navigation on error
+        console.warn('Dynamic navigation failed, falling back to static:', error);
+      }
+    }
+
+    // Fallback: Build groups from static config, overlay admin items
+    // (original static navigation logic for when no company context or dynamic nav fails)
     let adminItems: Array<{ id: string; label: string; path: string; to: string | null; icon: string | null; parentKey: string | null; order: number; roles: string | null }> = [];
     try {
       adminItems = await this.prisma.adminCreatedMenuItem.findMany({
         where: {
           isActive: true,
-          ...(companyId ? { companyId } : {}),
+          ...(resolvedCompanyId ? { companyId: resolvedCompanyId } : {}),
         },
         select: {
           id: true,
@@ -538,7 +658,7 @@ export class NavController {
         });
       }
 
-      items.sort((a: any, b: any) => (a.priority ?? 50) - (b.priority ?? 50));
+      items.sort((a, b) => (a.priority ?? 50) - (b.priority ?? 50));
 
       return {
         key: g.key,
@@ -622,4 +742,6 @@ export class NavController {
     return { success: true, data: response };
   }
 }
+
+
 

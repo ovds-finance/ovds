@@ -1,10 +1,11 @@
-import { Controller, Get, UseGuards, HttpCode, HttpStatus, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, HttpCode, HttpStatus, Logger, Query, Request } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { PrismaService } from '../common/prisma.service';
+import { AirGappedLicenseService } from '../core/licensing/air-gapped-license.service';
 
 /**
  * LicenseController
@@ -19,7 +20,12 @@ import { PrismaService } from '../common/prisma.service';
 @Controller('platform/license')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class LicenseController {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(LicenseController.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly licenseService: AirGappedLicenseService,
+  ) {}
 
   // ── /platform/license/status ───────────────────────────────────────────────
   // Returns the current license status for the authenticated user's company.
@@ -108,17 +114,153 @@ export class LicenseController {
     }
 
     const hasPublicKey = !!process.env.OFFLINE_PUBLIC_KEY;
+    if (!hasPublicKey) {
+      return {
+        success: true,
+        data: {
+          verified: false,
+          hasPublicKey: false,
+          reason: 'OFFLINE_PUBLIC_KEY is not set — signature verification is disabled.',
+          licenseId: license.id,
+          expiresAt: license.expiresAt?.toISOString() || null,
+        },
+      };
+    }
+
+    // Real offline RSA-SHA256 verification of the stored key against its
+    // bound company (previously this endpoint only reported whether a
+    // public key was configured).
+    const result = this.licenseService.verifyLicense(license.licenseKey, license.companyId);
+    const expired = license.expiresAt ? license.expiresAt < new Date() : false;
+
+    let modules: string[] = [];
+    try {
+      modules = JSON.parse(license.registeredModules || '[]');
+    } catch {
+      modules = [];
+    }
 
     return {
       success: true,
       data: {
-        verified: hasPublicKey,
-        hasPublicKey,
-        reason: hasPublicKey
-          ? 'Public key is configured — signature verification is active.'
-          : 'OFFLINE_PUBLIC_KEY is not set — signature verification is disabled.',
+        verified: result.valid && !expired,
+        hasPublicKey: true,
+        reason: result.valid
+          ? expired
+            ? 'Signature valid but license is expired.'
+            : 'Signature verified offline (RSA-SHA256).'
+          : 'Signature verification failed (invalid key, company mismatch, or expired payload).',
+        licenseId: license.id,
+        companyId: license.companyId,
+        expiresAt: license.expiresAt?.toISOString() || null,
+        isExpired: expired,
+        registeredModules: modules,
+      },
+    };
+  }
+
+  // ── /platform/license/refresh ─────────────────────────────────────────────
+  // Re-verifies the stored offline license and re-applies its entitlements
+  // (CompanyModule upserts), optionally merging modules unlocked on the
+  // central SaaS when CENTRAL_SAAS_URL is configured. Fully fail-soft:
+  // an unreachable central server never blocks local (grace) entitlements.
+  @Post('refresh')
+  @Roles('ADMIN', 'SUPERADMIN', 'SPURADMIN')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Re-verify stored license, re-apply entitlements, optionally sync central unlocks' })
+  async refreshLicense(
+    @Request() req: any,
+    @Query('companyId') companyId?: string,
+    @Body() body?: { licenseKey?: string },
+  ) {
+    const targetCompanyId = companyId || req?.user?.companyId || undefined;
+
+    const license = await this.prisma.licenseActivation.findFirst({
+      where: {
+        ...(targetCompanyId ? { companyId: targetCompanyId } : {}),
+        ...(body?.licenseKey ? { licenseKey: body.licenseKey } : {}),
+        isValid: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!license) {
+      return {
+        success: true,
+        data: { refreshed: false, reason: 'No stored license found to refresh.' },
+      };
+    }
+
+    const result = this.licenseService.verifyLicense(license.licenseKey, license.companyId);
+    if (!result.valid) {
+      return {
+        success: true,
+        data: {
+          refreshed: false,
+          reason: 'Stored license failed offline RSA-SHA256 verification.',
+          licenseId: license.id,
+          companyId: license.companyId,
+        },
+      };
+    }
+
+    let modules: string[] = [];
+    try {
+      modules = JSON.parse(license.registeredModules || '[]');
+    } catch {
+      modules = [];
+    }
+
+    // Optional central sync: merge unlocks purchased on the SaaS side.
+    let centralSync: 'applied' | 'unreachable' | 'not-configured' = 'not-configured';
+    const centralUrl = process.env.CENTRAL_SAAS_URL;
+    if (centralUrl) {
+      try {
+        const res = await fetch(`${centralUrl.replace(/\/+$/, '')}/v1/licensing/refresh-token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ licenseKey: license.licenseKey, companyId: license.companyId }),
+          signal: AbortSignal.timeout(5000),
+        });
+        const payload: any = res.ok ? await res.json().catch(() => null) : null;
+        const unlocked: string[] = Array.isArray(payload?.data?.unlockedModules)
+          ? payload.data.unlockedModules
+          : Array.isArray(payload?.unlockedModules)
+            ? payload.unlockedModules
+            : [];
+        if (unlocked.length > 0) {
+          modules = [...new Set([...modules, ...unlocked])];
+          await this.prisma.licenseActivation.update({
+            where: { id: license.id },
+            data: { registeredModules: JSON.stringify(modules) },
+          });
+        }
+        centralSync = 'applied';
+      } catch (err) {
+        centralSync = 'unreachable';
+        this.logger.warn(
+          `Central license sync unreachable (${(err as Error).message}) — applying local entitlements (grace).`,
+        );
+      }
+    }
+
+    for (const moduleKey of modules) {
+      await this.prisma.companyModule.upsert({
+        where: { companyId_moduleKey: { companyId: license.companyId, moduleKey } },
+        create: { companyId: license.companyId, moduleKey, isEnabled: true },
+        update: { isEnabled: true },
+      });
+    }
+
+    return {
+      success: true,
+      data: {
+        refreshed: true,
+        companyId: license.companyId,
         licenseId: license.id,
         expiresAt: license.expiresAt?.toISOString() || null,
+        registeredModules: modules,
+        centralSync,
       },
     };
   }

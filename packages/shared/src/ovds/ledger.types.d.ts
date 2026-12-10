@@ -304,4 +304,3 @@ export interface RevenueRecognitionLine {
     /** Ethiopian tax: cash or accrual milestone for VAT/TOT computation */
     vatTriggerPoint: 'INVOICE_DATE' | 'CASH_RECEIPT' | 'DELIVERY';
 }
-//# sourceMappingURL=ledger.types.d.ts.map

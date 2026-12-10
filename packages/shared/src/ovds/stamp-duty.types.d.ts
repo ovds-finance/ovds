@@ -29,4 +29,3 @@ export interface StampDutyRecord {
     createdAt: string;
 }
 export declare function calculateStampDuty(documentType: StampDutyDocumentType, transactionValue?: number): number;
-//# sourceMappingURL=stamp-duty.types.d.ts.map

@@ -50,6 +50,8 @@ import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 import { Permissions }        from '../../auth/decorators/permissions.decorator';
 import { JwtAuthGuard }       from '../../auth/guards/jwt-auth.guard';
 import { PermissionsGuard }   from '../../auth/guards/permissions.guard';
+import { RequireModule }       from '../../common/decorators/require-module.decorator';
+import { ModuleGuard }         from '../../common/guards/module.guard';
 import { PrismaService }       from '../../common/prisma.service';
 
 import { DisasterFundService } from './disaster-fund.service';
@@ -65,7 +67,8 @@ function uid(req: any): string | undefined {
 @ApiTags('disaster-fund')
 @ApiHeader({ name: 'x-company-id', required: false })
 @Controller('disaster-fund')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard, ModuleGuard)
+@RequireModule('hr')
 @Permissions('disaster_fund:read')
 export class DisasterFundController {
   constructor(

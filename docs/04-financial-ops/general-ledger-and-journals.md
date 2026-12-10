@@ -288,7 +288,7 @@ Before locking an accounting period, complete these steps in order:
 | Chart of Accounts structure | [Frameworks → Accounting Knowledge Base](../10-frameworks/accounting-knowledge-base.md#chart-of-accounts--ethiopian-defaults) |
 | Recurring templates | [Frameworks → Accounting Knowledge Base](../10-frameworks/accounting-knowledge-base.md#recurring-journal-templates) |
 | Trial Balance report | [Reports → Financial Reports](../07-reports/financial-reports.md#trial-balance) |
-| General Ledger report | [Reports → Financial Reports](../07-reports/financial-reports.md#general-ledger) |
+| General Ledger report | [Reports → Financial Reports](../07-reports/financial-reports.md#ledger) |
 | Fixed asset depreciation entries | [Fixed Assets](./fixed-assets.md#running-monthly-depreciation) |
 | IFRS 9 ECL provision | [Reports → Financial Reports](../07-reports/financial-reports.md#ifrs-9-ecl--expected-credit-loss) |
 | Period lock workflow | [Tax & Compliance → IFRS & Audit](../06-tax-compliance/ifrs-and-audit.md#compliance-sign-off-period-lock) |

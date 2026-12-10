@@ -83,7 +83,7 @@ export class VatController {
   // records that the list could never surface.
 
   @Get('company-filings')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAXPAYER', 'CLIENT')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR', 'TAXPAYER', 'CLIENT')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List company-scoped VAT filing periods (VatFiling ledger)' })
   async getCompanyFilings(
@@ -144,7 +144,7 @@ export class VatController {
   }
 
   @Get('summary')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'VAT summary for a period' })
   async getSummary(
@@ -169,7 +169,7 @@ export class VatController {
   }
 
   @Get('dashboard')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'VAT dashboard aggregates' })
   async getDashboard(
@@ -298,7 +298,7 @@ export class VatController {
   }
 
   @Get('filings/:filingId/apportionment')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get VAT filing apportionment details' })
   async getFilingApportionment(
@@ -327,7 +327,7 @@ export class VatController {
   // ── VAT Input Ledger ───────────────────────────────────────────────────────
 
   @Get('input-ledger')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List VAT input ledger entries' })
   async getInputLedger(
@@ -399,7 +399,7 @@ export class VatController {
   // ── VAT Output Ledger ──────────────────────────────────────────────────────
 
   @Get('output-ledger')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List VAT output ledger entries' })
   async getOutputLedger(
@@ -471,7 +471,7 @@ export class VatController {
   // ── VAT Withholding ────────────────────────────────────────────────────────
 
   @Get('withholding')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List VAT withholding entries' })
   async getWithholding(
@@ -545,7 +545,7 @@ export class VatController {
   // ── VAT Reverse Charges ───────────────────────────────────────────────────
 
   @Get('reverse-charges')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List VAT reverse charge entries' })
   async getReverseCharges(
@@ -617,7 +617,7 @@ export class VatController {
   // ── VAT Refund Claims ──────────────────────────────────────────────────────
 
   @Get('refund-claims')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List VAT refund claims' })
   async getRefundClaims(
@@ -692,7 +692,7 @@ export class VatController {
   // ── VAT Notes ─────────────────────────────────────────────────────────────
 
   @Get('notes')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List VAT notes' })
   async getNotes(
@@ -763,7 +763,7 @@ export class VatController {
   // ── VAT Export Evidence ───────────────────────────────────────────────────
 
   @Get('export-evidence')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List VAT export evidence records' })
   async getExportEvidence(
@@ -839,7 +839,7 @@ export class VatController {
   // ── eTax Submissions ──────────────────────────────────────────────────────
 
   @Get('etax-submissions')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List eTax submission records' })
   async getEtaxSubmissions(
@@ -918,7 +918,7 @@ export class VatController {
   // ── Period Summary ────────────────────────────────────────────────────────
 
   @Get('period-summary/:period')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Full VAT period summary including all sub-ledgers' })
   async getPeriodSummary(
@@ -972,7 +972,7 @@ export class VatController {
   // ── IRN Records ───────────────────────────────────────────────────────────
 
   @Get('irn')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List EIMS IRN registrations' })
   async getIrn(
@@ -1016,7 +1016,7 @@ export class VatController {
   }
 
   @Get('declarations/:id')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get a VAT declaration with its line items' })
   async getDeclaration(@Param('id') id: string) {
@@ -1025,7 +1025,7 @@ export class VatController {
   }
 
   @Get('declarations')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List VAT declarations by company and period' })
   async getDeclarations(@Query() query: { companyId: string; taxPeriod: string }) {

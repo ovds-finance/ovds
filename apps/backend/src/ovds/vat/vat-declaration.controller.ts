@@ -39,6 +39,10 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import {
+  VatDeclarationSubmitSchema,
+  VatPeriodSummaryRequestSchema,
+} from '@ovds/contracts/schemas';
 import { Response, Request } from 'express';
 
 import { Permissions }      from '../../auth/decorators/permissions.decorator';
@@ -58,10 +62,6 @@ import {
   AmendFilingSchema,
   RecordAckSchema,
 } from './dto/vat-declaration.dto';
-import {
-  VatDeclarationSubmitSchema,
-  VatPeriodSummaryRequestSchema,
-} from '@ovds/contracts/schemas';
 import { VatModuleGuard }   from './guards/vat-module.guard';
 import { VatDeclarationOrchestrator } from './vat-declaration.orchestrator';
 import { VatFilingService }           from './vat-filing.service';

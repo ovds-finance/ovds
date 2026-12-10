@@ -87,7 +87,7 @@ const REPORT_TABS = [
   { key: 'ar-aging',           label: '⏳ AR Aging' },
   { key: 'approvals',          label: '✅ Approvals' },
   { key: 'notes',              label: '📋 Notes (IAS 1)' },
-  { key: 'customer-statement', label: '📄 Statements' },
+  { key: 'customers', label: '📄 Statements' },
   { key: 'customer-growth',    label: '📈 Growth · Market Forecast' },
   { key: 'builder',            label: '✦ Builder' },
   { key: 'consolidation',     label: '🏢 IFRS 10 Group' },
@@ -2645,7 +2645,7 @@ const CustomerStatementTab: React.FC<{ currency: string; companyId?: string }> =
 
   React.useEffect(() => {
     const cq = companyId ? `?companyId=${companyId}` : '';
-    api.get(`/ovds/reports/customer-statement${cq}`, { headers: { 'x-background': '1' } } as any)
+    api.get(`/ovds/reports/customers${cq}`, { headers: { 'x-background': '1' } } as any)
       .then((r: any) => setCustomers(r.data?.data ?? r.data ?? []))
       .catch(() => {})
       .finally(() => setListLoading(false));
@@ -2658,7 +2658,7 @@ const CustomerStatementTab: React.FC<{ currency: string; companyId?: string }> =
       const params = new URLSearchParams();
       if (dateFrom) params.set('dateFrom', dateFrom);
       if (dateTo) params.set('dateTo', dateTo);
-      const r = await api.get(`/ovds/reports/customer-statement/${selected}?${params}`);
+      const r = await api.get(`/ovds/reports/customers/${selected}?${params}`);
       setStatement(r.data?.data ?? r.data);
     } catch { toast.error('Failed to load statement'); }
     finally { setLoading(false); }
@@ -3617,7 +3617,7 @@ return (
                 { label: 'General Ledger', sub: 'All journal lines by account', icon: <BookOpen size={15} />, color: 'text-[var(--pro-azure)] dark:text-[var(--pro-azure-light)]', bg: 'bg-[var(--pro-azure-50)] dark:bg-green-950/30', tab: 'financial' as ReportTab },
                 { label: 'Sale Summary', sub: 'Revenue by customer & period', icon: <Receipt size={15} />, color: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-950/30', tab: 'financial' as ReportTab },
                 { label: 'Customer Growth', sub: 'New customers over time', icon: <Building2 size={15} />, color: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-50 dark:bg-violet-950/30', tab: 'customer-growth' as ReportTab },
-                { label: 'Customer Statement', sub: 'Invoices, payments, balance', icon: <FileText size={15} />, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/30', tab: 'customer-statement' as ReportTab },
+                { label: 'Customer Statement', sub: 'Invoices, payments, balance', icon: <FileText size={15} />, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/30', tab: 'customers' as ReportTab },
                 { label: 'Employee Summary', sub: 'Headcount & payroll by dept', icon: <Briefcase size={15} />, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50 dark:bg-rose-950/30', tab: 'payroll' as ReportTab },
                 { label: 'Payroll Summary', sub: 'Gross, deductions, net by dept', icon: <Banknote size={15} />, color: 'text-[var(--pro-azure)] dark:text-[var(--pro-azure-light)]', bg: 'bg-[var(--pro-azure-50)] dark:bg-green-950/30', tab: 'payroll' as ReportTab },
                 { label: 'Attendance Summary', sub: 'Present, absent, late by dept', icon: <Activity size={15} />, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-950/30', tab: 'attendance' as ReportTab },
@@ -5677,7 +5677,7 @@ return (
       )}
 
       {/* -- CUSTOMER STATEMENT TAB -- */}
-      {activeTab === 'customer-statement' && (
+      {activeTab === 'customers' && (
         <CustomerStatementTab currency={settings?.ovds_base_currency || 'ETB'} companyId={selectedCompanyId ?? undefined} />
       )}
 
@@ -5720,6 +5720,7 @@ return (
 );
 };
 export default Reports;
+
 
 
 

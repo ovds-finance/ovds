@@ -82,4 +82,3 @@ export declare abstract class AbstractVatRuleEngine implements IVatRuleEngine {
     periods(year: number, frequency?: FilingFrequency): VatFilingPeriod[];
     buildReturn(companyId: string, periodKey: string, inputVat: number, outputVat: number, currency: string): VatReturnDraft;
 }
-//# sourceMappingURL=vat-rule-engine.d.ts.map

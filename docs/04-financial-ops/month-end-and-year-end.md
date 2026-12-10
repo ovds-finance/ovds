@@ -23,7 +23,7 @@ Work through these steps in order. Each step links to the detailed guide where n
 | 1 | Confirm all sales invoices are sent and statuses are correct | Sales → Invoices | [Managing Invoices](./managing-invoices.md) |
 | 2 | Confirm all vendor bills for the prior month are entered | Purchases → Bills | [Creating a Bill](./creating-a-bill.md) |
 | 3 | Approve pending expense claims | Purchases → Expenses → Pending | [Expense Claims](./expense-claims.md) |
-| 4 | Post any manual journal entries (accruals, corrections) | Accounting → Journal Entries | [GL & Journal Entries](./general-ledger-and-journals.md) |
+| 4 | Post any manual journal entries (accruals, corrections) | Accounting → Journal Entries | [GL & Journal Entries](./ledger-and-journals.md) |
 | 5 | Import bank statement and run auto-reconciliation | Banking → Import Statement | [Bank Reconciliation](../05-banking/bank-reconciliation.md) |
 | 6 | Complete bank reconciliation (Difference = ETB 0.00) | Banking → Reconcile | [Bank Reconciliation](../05-banking/bank-reconciliation.md) |
 
@@ -34,9 +34,9 @@ Work through these steps in order. Each step links to the detailed guide where n
 | # | Task | Navigate to | Guide |
 |---|------|-------------|-------|
 | 7 | Run monthly depreciation | ovds → Fixed Assets → Run Depreciation | [Fixed Assets](./fixed-assets.md#running-monthly-depreciation) |
-| 8 | Release prepayment amortisation | Accounting → Templates → Post | [GL & Journal Entries](./general-ledger-and-journals.md#prepayment-amortisation) |
-| 9 | Post month-end accruals | Accounting → Journal Entries → New Entry | [GL & Journal Entries](./general-ledger-and-journals.md#month-end-accruals) |
-| 9a | Post IAS 37 provisions (tax penalties, DRRF overdue, severance) | Accounting → Journal Entries → New Entry | [GL & Journal Entries](./general-ledger-and-journals.md#ias-37--provisions-for-probable-obligations) |
+| 8 | Release prepayment amortisation | Accounting → Templates → Post | [GL & Journal Entries](./ledger-and-journals.md#prepayment-amortisation) |
+| 9 | Post month-end accruals | Accounting → Journal Entries → New Entry | [GL & Journal Entries](./ledger-and-journals.md#month-end-accruals) |
+| 9a | Post IAS 37 provisions (tax penalties, DRRF overdue, severance) | Accounting → Journal Entries → New Entry | [GL & Journal Entries](./ledger-and-journals.md#ias-37--provisions-for-probable-obligations) |
 | 10 | Post IFRS 16 lease entries (if applicable) | ovds → IFRS → Leases | [IFRS 16 Leases](../06-tax-compliance/leases-ifrs16.md) |
 | 11 | Compute IFRS 9 ECL provision | Reports → IFRS 9 ECL → Post Provision | [Financial Reports](../07-reports/financial-reports.md#ifrs-9-ecl--expected-credit-loss) |
 
@@ -60,7 +60,7 @@ Work through these steps in order. Each step links to the detailed guide where n
 | # | Task | Navigate to | Guide |
 |---|------|-------------|-------|
 | 18 | Run Trial Balance — confirm debits = credits | Reports → Trial Balance | [Financial Reports](../07-reports/financial-reports.md#trial-balance) |
-| 19 | Review General Ledger for unusual entries | Reports → General Ledger | [Financial Reports](../07-reports/financial-reports.md#general-ledger) |
+| 19 | Review General Ledger for unusual entries | Reports → General Ledger | [Financial Reports](../07-reports/financial-reports.md#ledger) |
 | 20 | File VAT return on eTax portal | Tax → VAT Administration → Submit to eTax | [VAT & TOT](../06-tax-compliance/vat-and-tot.md#step-4--submit-to-etax-portal) |
 | 21 | Remit WHT on eTax portal | Tax → Filing → WHT | [WHT & Other Taxes](../06-tax-compliance/wht-and-other-taxes.md#filing-wht-monthly) |
 | 22 | Remit PIT and pension for payroll | Tax → PAYE & Pension → Generate Schedule | [Employee Self-Service](../08-advanced/employee-self-service.md#monthly-paye-report) |
@@ -121,7 +121,7 @@ Year-end adds these steps on top of the regular monthly close:
 
 | # | Task | Navigate to | Guide |
 |---|------|-------------|-------|
-| Y1 | Finalise all year-end journal entries (depreciation, provisions, accruals) | Accounting → Journal Entries | [GL & Journal Entries](./general-ledger-and-journals.md) |
+| Y1 | Finalise all year-end journal entries (depreciation, provisions, accruals) | Accounting → Journal Entries | [GL & Journal Entries](./ledger-and-journals.md) |
 | Y2 | Prepare draft Balance Sheet | Reports → Balance Sheet | [Financial Reports](../07-reports/financial-reports.md#balance-sheet) |
 | Y3 | Prepare draft Profit & Loss | Reports → Profit & Loss | [Financial Reports](../07-reports/financial-reports.md#profit--loss-income-statement) |
 | Y4 | Prepare draft Cash Flow Statement | Reports → Cash Flow | [Financial Reports](../07-reports/financial-reports.md#cash-flow-statement) |

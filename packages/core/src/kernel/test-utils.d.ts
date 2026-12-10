@@ -18,4 +18,3 @@ export interface MockContainer extends ModuleAppContainer {
     mockData: Map<string, unknown[]>;
 }
 export declare function createMockContainer(): MockContainer;
-//# sourceMappingURL=test-utils.d.ts.map

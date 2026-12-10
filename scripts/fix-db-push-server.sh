@@ -30,7 +30,7 @@ echo ""
 
 # Step 2 — Run db:push:prod now
 echo "[2/2] Running db:push:prod..."
-npm run db:push:prod -w @ovds/database
+pnpm run db:push:prod -w @ovds/database
 
 echo ""
-echo "✅ Done. Now run: npm run db:generate (or continue with deploy-plesk.sh)"
+echo "✅ Done. Now run: pnpm run db:generate (or continue with deploy-plesk.sh)"

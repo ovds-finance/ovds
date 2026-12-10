@@ -220,7 +220,7 @@ const GlobalSearchModal: React.FC<Props> = ({ open, onClose }) => {
               label: c.name,
               sublabel: `Customer · ${c.email ?? c.phone ?? ''}`,
               icon: <Icon name="CUSTOMER" size={14} className="text-teal-500" />,
-              to: `/customer-summary/${c.id}`,
+              to: `/customers/${c.id}`,
               badge: c.loyaltyTier ?? 'Customer',
               badgeColor: c.loyaltyTier === 'PLATINUM' ? 'bg-violet-100 text-violet-700' : c.loyaltyTier === 'GOLD' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600',
             });
@@ -448,6 +448,7 @@ const GlobalSearchModal: React.FC<Props> = ({ open, onClose }) => {
 };
 
 export default GlobalSearchModal;
+
 
 
 

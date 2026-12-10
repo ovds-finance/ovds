@@ -2,8 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { buildTenantScopedExtension , PrismaClient } from '@ovds/database';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 
-import { getTenantContext } from './tenant-context.middleware';
-
 
 type DeploymentMode = 'CLOUD_SAAS' | 'ON_PREMISE_SINGLE' | 'ON_PREMISE_MULTI';
 
@@ -22,6 +20,9 @@ export class PrismaService extends PrismaClient {
 
     const deploymentMode = (process.env.DEPLOYMENT_MODE || 'CLOUD_SAAS') as DeploymentMode;
 
+    // Lazy require: tenant-context.middleware injects PrismaService, so a
+    // top-level import here creates a cycle that crashes at boot (TDZ).
+    const { getTenantContext } = require('./tenant-context.middleware') as typeof import('./tenant-context.middleware');
     const extended = (this as unknown as { $extends: (ext: any) => PrismaClient }).$extends(
       buildTenantScopedExtension(getTenantContext, deploymentMode),
     );

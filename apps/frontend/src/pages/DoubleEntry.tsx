@@ -67,13 +67,13 @@ interface BalanceSheetData {
   totalLiabilitiesAndEquity: number;
 }
 
-type Tab = 'coa' | 'journals' | 'trial-balance' | 'general-ledger' | 'balance-sheet' | 'income-statement';
+type Tab = 'coa' | 'journals' | 'trial-balance' | 'ledger' | 'balance-sheet' | 'income-statement';
 
 const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
   { key: 'coa',              label: 'Chart of Accounts', icon: <List       size={14} /> },
   { key: 'journals',         label: 'Manual Journals',   icon: <FileText   size={14} /> },
   { key: 'trial-balance',    label: 'Trial Balance',     icon: <Scale      size={14} /> },
-  { key: 'general-ledger',   label: 'General Ledger',    icon: <BookOpen   size={14} /> },
+  { key: 'ledger',   label: 'General Ledger',    icon: <BookOpen   size={14} /> },
   { key: 'balance-sheet',    label: 'Balance Sheet',     icon: <BarChart2  size={14} /> },
   { key: 'income-statement', label: 'Income Statement',  icon: <TrendingUp size={14} /> },
 ];
@@ -357,7 +357,7 @@ const DoubleEntry: React.FC = () => {
   const tabFromPath = (p: string): Tab => {
     if (p.includes('journals'))         return 'journals';
     if (p.includes('trial-balance'))    return 'trial-balance';
-    if (p.includes('general-ledger'))   return 'general-ledger';
+    if (p.includes('ledger'))   return 'ledger';
     if (p.includes('balance-sheet'))    return 'balance-sheet';
     if (p.includes('profit-loss') || p.includes('income-statement')) return 'income-statement';
     return 'coa';
@@ -434,8 +434,8 @@ const DoubleEntry: React.FC = () => {
   const { data: glData, isLoading: loadingGL } =
     useQuery({
       queryKey: ['de-gl', glParams],
-      queryFn: () => api.get('/ovds/reports/general-ledger', { params: glParams }).then((r: { data: any }) => r.data),
-      enabled: tab === 'general-ledger',
+      queryFn: () => api.get('/ovds/reports/ledger', { params: glParams }).then((r: { data: any }) => r.data),
+      enabled: tab === 'ledger',
     });
 
   const glEntries: JournalEntry[] = Array.isArray(glData)
@@ -758,7 +758,7 @@ const DoubleEntry: React.FC = () => {
       )}
 
       {/* ── General Ledger ────────────────────────────────────────────────── */}
-      {tab === 'general-ledger' && (
+      {tab === 'ledger' && (
         <>
           {glEntries.length === 0 && !loadingGL ? (
             <EmptyState

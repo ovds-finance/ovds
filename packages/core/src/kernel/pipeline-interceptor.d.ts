@@ -163,4 +163,3 @@ export declare class PipelineInterceptor {
     static getHistory(): ReadonlyArray<PipelineRunRecord>;
     private static recordHistory;
 }
-//# sourceMappingURL=pipeline-interceptor.d.ts.map

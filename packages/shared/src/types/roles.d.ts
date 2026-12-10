@@ -59,8 +59,22 @@ export declare const Role: {
      * Cannot: approve transactions, access ledgers, or generate tax returns.
      */
     readonly DATA_CLERK: "DATA_CLERK";
+    /** Guest user awaiting taxpayer verification (registration flow). */
+    readonly GUEST_PENDING_VERIFICATION: "GUEST_PENDING_VERIFICATION";
+    /** Taxpayer identity verified via TIN / eTax. */
+    readonly VERIFIED_TAXPAYER: "VERIFIED_TAXPAYER";
+    /** POS sync service account — verified machine identity. */
+    readonly VERIFIED_POS_SYNC: "VERIFIED_POS_SYNC";
+    /** External auditor — verified statutory audit identity. */
+    readonly VERIFIED_AUDITOR: "VERIFIED_AUDITOR";
+    /**
+     * MoR Tax Inspector — real-time read-only access to OVDS tax control accounts
+     * (VAT ledger, WHT certificates, EIMS registrations, OVDS declarations).
+     * Cannot access full IFRS financial statements; that is the EXTERNAL_AUDITOR scope.
+     * Access is provisioned by the regulator authority, not by the taxpayer.
+     */
+    readonly TAX_INSPECTOR: "TAX_INSPECTOR";
 };
 export type Role = typeof Role[keyof typeof Role];
 /** Roles that bypass all permission checks (super-users). */
 export declare const SUPER_USER_ROLES: Role[];
-//# sourceMappingURL=roles.d.ts.map

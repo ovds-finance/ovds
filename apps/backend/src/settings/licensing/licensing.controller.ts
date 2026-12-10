@@ -230,14 +230,66 @@ export class LicensingController {
   async activateOfflineLicense(
     @Headers() h: Record<string, string | undefined>,
     @Request() req: any,
-    @Body() body: { licenseKey: string },
+    @Body() body: { licenseKey?: string; signedToken?: string },
   ) {
     const companyId = cid(h, req);
     if (!companyId) {
       throw new BadRequestException('companyId (x-company-id header or JWT) is required');
     }
+
+    // Central signed entitlement token (offline grace path, gap G9b):
+    // RS256 JWT issued by POST /api/v1/licensing/refresh-token.
+    if (body.signedToken) {
+      const verification = this.licenseService.verifySignedToken(body.signedToken);
+      if (!verification.valid || !verification.companyId) {
+        throw new BadRequestException(
+          `Signed token verification failed: ${verification.reason || 'invalid token'}`,
+        );
+      }
+      if (verification.companyId !== companyId) {
+        throw new BadRequestException('Signed token is bound to a different company');
+      }
+
+      await this.prisma.licenseActivation.upsert({
+        where: { companyId_licenseKey: { companyId, licenseKey: body.signedToken } },
+        create: {
+          companyId,
+          licenseKey: body.signedToken,
+          signature: body.signedToken.split('.')[2] || '',
+          expiresAt: verification.expiresAt,
+          isValid: true,
+          registeredModules: JSON.stringify(verification.modules),
+        },
+        update: {
+          signature: body.signedToken.split('.')[2] || '',
+          expiresAt: verification.expiresAt,
+          isValid: true,
+          registeredModules: JSON.stringify(verification.modules),
+        },
+      });
+
+      for (const moduleKey of verification.modules) {
+        await this.prisma.companyModule.upsert({
+          where: { companyId_moduleKey: { companyId, moduleKey } },
+          create: { companyId, moduleKey, isEnabled: true },
+          update: { isEnabled: true },
+        });
+      }
+
+      return {
+        success: true,
+        message: `Signed license token activated for company ${companyId}. Enabled modules: ${verification.modules.join(', ') || 'none'}`,
+        payload: {
+          companyId: verification.companyId,
+          version: 'signed-token',
+          expiresAt: verification.expiresAt?.getTime() ?? 0,
+          registeredModules: verification.modules,
+        },
+      };
+    }
+
     if (!body.licenseKey) {
-      throw new BadRequestException('licenseKey is required');
+      throw new BadRequestException('licenseKey (or signedToken) is required');
     }
 
     // Verify the license signature offline

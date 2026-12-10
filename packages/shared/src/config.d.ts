@@ -4,7 +4,7 @@ export declare const DEFAULT_COUNTRY = "ET";
 export declare const INVOICE_PREFIX = "INV-";
 export declare const BILL_PREFIX = "BILL-";
 export declare const DEFAULT_PAYMENT_TERMS = "Net 30";
-export declare const DRRF_RATE = 0.01;
+export { DRRF_RATE } from '@ovds/tax-engine';
 export declare const DEFAULT_VAT_RATE = 15;
 export declare const DEFAULT_COUNTRY_NAME = "ETHIOPIA";
 export declare const DEFAULT_CITY = "Addis Ababa";
@@ -109,4 +109,3 @@ export declare const TOKEN_BLACKLIST_RETENTION_DAYS = 7;
 export declare const BACKEND_API_PREFIX = "api";
 export declare const SWAGGER_PATH = "openapi";
 export declare const JSON_DOCUMENT_PATH = "openapi.json";
-//# sourceMappingURL=config.d.ts.map

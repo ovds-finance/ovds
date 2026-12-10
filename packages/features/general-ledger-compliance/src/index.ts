@@ -1,5 +1,5 @@
 /**
- * @ovds/features/general-ledger-compliance — public API
+ * @ovds/features/compliance — public API
  */
 
 // ── API clients ────────────────────────────────────────────────────────────────

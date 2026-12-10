@@ -5,12 +5,15 @@ import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { CompanyId } from '../common/decorators/company-id.decorator';
+import { RequireModule } from '../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../common/guards/module.guard';
 
 import { BankingService } from './banking.service';
 
 @ApiTags('banking')
 @Controller('bank-transactions')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard, ModuleGuard)
+@RequireModule('banking')
 @Permissions('banking:read')
 export class BankTransactionsController {
   constructor(private readonly bankingService: BankingService) {}

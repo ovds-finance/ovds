@@ -43,4 +43,3 @@ export declare function assertSharedSingleton(): void;
  */
 export declare function getSharedRegistry(): SharedRegistry | undefined;
 export {};
-//# sourceMappingURL=version.d.ts.map

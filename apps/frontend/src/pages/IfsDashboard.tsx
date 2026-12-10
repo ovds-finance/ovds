@@ -8,7 +8,7 @@ import {
 import React, { useState, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 
-import { Can } from '../components/can';
+import { Can } from '../components/Can';
 import { AppPage } from '../components/ui';
 import { useBusiness } from '../context/businessContext';
 import { useApiQuery } from '../hooks/useApiQuery';

@@ -27,7 +27,7 @@ This module covers the full AR/AP cycle: invoices, estimates, bills, purchase or
 | [Data Import / Export](./data-import-export.md) | Opening balances, CSV import order, export formats, scheduled exports |
 | [Fixed Assets](./fixed-assets.md) | Add asset, SLM/DB depreciation, IAS 16 vs ERCA, disposals, impairment, register |
 | [Budgets & Planning](./budgets-and-planning.md) | Budget creation, GL line items, CSV import, Budget vs Actual, variance dashboard |
-| [General Ledger & Journal Entries](./general-ledger-and-journals.md) | Chart of Accounts, manual entries, accruals, prepayments, recurring templates, period-end sequence |
+| [General Ledger & Journal Entries](./ledger-and-journals.md) | Chart of Accounts, manual entries, accruals, prepayments, recurring templates, period-end sequence |
 | [Customers & Vendors](./customers-and-vendors.md) | Customer 360, credit scores, statements, vendor TIN/WHT setup, transaction categories, bulk import |
 | [Credit Notes](./credit-notes.md) | Create from invoice, partial credits, apply to future invoice, cash refund, VAT reversal, GL impact |
 | [Cost Centers](./cost-centers.md) | Create cost centers, tag transactions, P&L by cost center, hierarchical structure, shared cost allocation |

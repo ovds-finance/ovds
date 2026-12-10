@@ -24,6 +24,9 @@
  * MoR), otherwise it calls the real endpoint over HTTPS with the cached
  * Bearer token.
  */
+import { createHash, createPublicKey, verify as cryptoVerify } from 'crypto';
+import { Agent as HttpsAgent } from 'https';
+
 import {
   EimsAuthRequest,
   EimsAuthResponse,
@@ -48,8 +51,6 @@ import {
   EIMS_RETRY_AFTER_SEC,
 } from '@ovds/shared';
 import axios, { AxiosInstance } from 'axios';
-import { createHash, createPublicKey, verify as cryptoVerify } from 'crypto';
-import { Agent as HttpsAgent } from 'https';
 
 interface SigningMaterial {
   privateKeyPem: string;

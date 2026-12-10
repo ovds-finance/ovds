@@ -162,4 +162,3 @@ export declare function fmtFaydaId(id: string): string;
 export declare function computeHarmonizationPct(record: Partial<BusinessHarmonization>): number;
 /** Derives overall harmonization status from a partial record */
 export declare function deriveHarmonizationStatus(record: Partial<BusinessHarmonization>): HarmonizationStatus;
-//# sourceMappingURL=business-registration.types.d.ts.map

@@ -22,6 +22,6 @@ export interface ICommandBus {
 export declare abstract class BaseCommand<T = unknown> implements Command<T> {
     readonly type: string;
     readonly payload: T;
-    readonly metadata?: CommandMetadata;
-    constructor(type: string, payload: T, metadata?: CommandMetadata);
+    readonly metadata?: CommandMetadata | undefined;
+    constructor(type: string, payload: T, metadata?: CommandMetadata | undefined);
 }

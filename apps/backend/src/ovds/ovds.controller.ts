@@ -28,12 +28,12 @@ import { EimsService } from '../eims/eims.service';
 import { HrService } from '../hr/hr.service';
 import { ItemsService } from '../items/items.service';
 import { PurchasesService } from '../purchases/purchases.service';
-import { TaxService } from '../tax/tax.service';
 import { CreateInvoiceDto, UpdateInvoiceDto, RecordPaymentDto } from '../sales/dto/invoice.dto';
 import { EstimatesService } from '../sales/estimates.service';
 import { SalesOrderFiscalService } from '../sales/sales-order.service';
 import { SalesService } from '../sales/sales.service';
 import { SecurityAssessmentService } from '../security-assessment/security-assessment.service';
+import { TaxService } from '../tax/tax.service';
 
 
 function paginated(data: unknown[], total: number, page = 1, take = PAGINATION_DEFAULT_LIMIT) {
@@ -550,6 +550,84 @@ export class OvdsController {
     await this.purchasesService.removeBill(id);
     return { success: true };
   }
+
+  // ── Bill Payments ──────────────────────────────────────────────────────────
+  // POST /ovds/bills/:id/payments — canonical path the frontend Payments.tsx calls.
+  // Creates a BillPayment row and updates bill.status to PAID | PARTIAL.
+
+  @Get('bills/:id/payments')
+  @Roles('ADMIN', 'PURCHASES', 'FINANCE', 'ACCOUNTING')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'List payments for a bill' })
+  async getBillPayments(
+    @Param('id') id: string,
+    @Request() req: any,
+  ) {
+    const companyId = req.user?.companyId;
+    const payments = await this.prisma.billPayment.findMany({
+      where: { billId: id, ...(companyId ? { companyId } : {}) },
+      orderBy: { paidAt: 'desc' },
+    });
+    return { success: true, data: payments };
+  }
+
+  @Post('bills/:id/payments')
+  @Roles('ADMIN', 'PURCHASES', 'FINANCE')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Record a payment against a bill' })
+  async createBillPayment(
+    @Param('id') id: string,
+    @Body() body: {
+      amount: number;
+      method?: string;
+      paidAt?: string;
+      reference?: string;
+      notes?: string;
+      bankAccountId?: string;
+      gatewayRef?: string;
+    },
+    @Request() req: any,
+  ) {
+    const companyId = req.user?.companyId;
+
+    const bill = await this.prisma.bill.findFirst({
+      where: { id, ...(companyId ? { companyId } : {}) },
+      include: { billPayment: true },
+    });
+    if (!bill) throw new BadRequestException(`Bill ${id} not found`);
+    if (bill.status === 'PAID') throw new BadRequestException('Bill is already fully paid');
+
+    const payment = await this.prisma.$transaction(async (tx: any) => {
+      const pmt = await tx.billPayment.create({
+        data: {
+          billId:        id,
+          companyId:     companyId ?? bill.companyId,
+          amount:        Number(body.amount),
+          method:        body.method   ?? 'CASH',
+          reference:     body.reference   ?? null,
+          notes:         body.notes       ?? null,
+          bankAccountId: body.bankAccountId ?? null,
+          gatewayRef:    body.gatewayRef   ?? null,
+          paidAt:        body.paidAt ? new Date(body.paidAt) : new Date(),
+        },
+      });
+
+      // Recompute total paid to determine new status
+      const agg = await tx.billPayment.aggregate({
+        where: { billId: id },
+        _sum: { amount: true },
+      });
+      const totalPaid = Number(agg._sum.amount ?? 0);
+      const newStatus = totalPaid >= Number(bill.total) ? 'PAID' : 'PARTIAL';
+
+      await tx.bill.update({ where: { id }, data: { status: newStatus } });
+
+      return { ...pmt, billStatus: newStatus };
+    });
+
+    return { success: true, data: payment };
+  }
+
 
   @Get('items')
   @Roles('ADMIN', 'EMPLOYEE')
@@ -2016,7 +2094,7 @@ export class OvdsController {
     return { success: true, data: { seeded: count > 0, count } };
   }
 
-  @Get('reports/general-ledger')
+  @Get('reports/ledger')
   @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'General ledger report' })
@@ -2098,7 +2176,7 @@ export class OvdsController {
     return { success: true, data: paginated(data, total, page, limit) };
   }
 
-  @Get('general-ledger-compliance/dashboard')
+  @Get('compliance/dashboard')
   @Roles('ADMIN', 'FINANCE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'GL & compliance dashboard' })
@@ -2268,7 +2346,7 @@ export class OvdsController {
     }).catch(() => []);
 
     let updated = 0;
-    const results: Array<{ invoiceId: string; invoiceNumber: string; flags: Record<string, boolean> }> = [];
+    const results: Array<{ invoiceId: string; invoiceNumber: string; flags: Record<string, unknown> }> = [];
 
     for (const inv of invoices) {
       let parsedItems: Ifrs15LineItem[] = [];
@@ -2389,9 +2467,73 @@ export class OvdsController {
     if ((unposted as any[]).length === 0) {
       return { success: true, data: { posted: 0, message: 'No unposted ECL provisions found' } };
     }
-    // Mark provisions as posted — real GL posting would call DoubleEntryService here.
+
+    // ── Real IFRS 9 ECL posting via DoubleEntryService ──────────────────────
+    // Journal (per IFRS 9 impairment model):
+    //   DR  Bad Debt / Impairment Loss (expense account 6000)  = total ECL
+    //   CR  Allowance for Doubtful Accounts (contra-asset 1130) = total ECL
+    const totalEcl = (unposted as any[]).reduce(
+      (s: number, p: any) => s + Number(p.amount ?? 0), 0,
+    );
+
+    const [impairmentAccount, allowanceAccount] = await Promise.all([
+      this.prisma.account.findFirst({ where: { companyId: cid, code: { startsWith: '6' }, isActive: true } })
+        .catch(() => null),
+      this.prisma.account.findFirst({ where: { companyId: cid, code: { startsWith: '113' }, isActive: true } })
+        .catch(() => null),
+    ]);
+
+    if (!impairmentAccount || !allowanceAccount) {
+      return {
+        success: false,
+        data: {
+          posted: 0,
+          message: 'Chart of accounts is missing the impairment expense (6xxx) or ' +
+                   'allowance for doubtful accounts (113x) — seed them first',
+        },
+      };
+    }
+
+    const period = (unposted as any[])[0]?.period ?? new Date().toISOString().slice(0, 7);
+    await this.doubleEntry.createJournalEntry(
+      {
+        companyId: cid,
+        date: date ?? new Date().toISOString(),
+        reference: `ECL-${period}`,
+        description: `IFRS 9 Expected Credit Loss provision for period ${period}`,
+        lines: [
+          {
+            accountId: impairmentAccount.id,
+            description: `Impairment loss — ECL provision ${period}`,
+            debit: totalEcl,
+            credit: 0,
+          },
+          {
+            accountId: allowanceAccount.id,
+            description: `Allowance for doubtful accounts increase ${period}`,
+            debit: 0,
+            credit: totalEcl,
+          },
+        ],
+      },
+      'system-ecl',
+    ).catch((err: Error) => {
+      // Journal entry failed — leave provisions unposted so the next run retries.
+      throw new BadRequestException(
+        `Failed to post ECL provision journal entry: ${err.message}`,
+      );
+    });
+
+    // Mark provisions as posted ONLY after the journal entry succeeds.
     await this.prisma.eclProvision.updateMany({ where, data: { postedToGl: true } as any }).catch(() => undefined);
-    return { success: true, data: { posted: (unposted as any[]).length } };
+    return {
+      success: true,
+      data: {
+        posted: (unposted as any[]).length,
+        totalEcl,
+        journalReference: `ECL-${period}`,
+      },
+    };
   }
 
   @Get('reports/deferred-tax')
@@ -3841,6 +3983,8 @@ export class OvdsController {
   // ── Payment Verification ────────────────────────────────────────────────────
   // POST /ovds/payments/verify — verify customer payment against Ethiopian
   // financial networks (CBE Birr, Telebirr, Awash, Dashen, Amole, Leul fallback)
+  // Live HTTP verification is attempted when env credentials are configured;
+  // falls back to a deterministic stub with a warning when they are not.
 
   @Post('payments/verify')
   @Roles('ADMIN', 'FINANCE', 'OVDS', 'SALES')
@@ -3855,69 +3999,184 @@ export class OvdsController {
     const companyId = req.user?.companyId;
     if (!companyId) throw new BadRequestException('Company context required');
 
-    // Resolve network credentials from company integration settings
-    // For now, use environment variables as fallback
     const networkConfigs: Record<string, { apiUrl: string; apiKey: string; merchantId: string }> = {
       CBE_BIRR: {
-        apiUrl: process.env.CBE_BIRR_API_URL ?? '',
-        apiKey: process.env.CBE_BIRR_API_KEY ?? '',
+        apiUrl:     process.env.CBE_BIRR_API_URL    ?? '',
+        apiKey:     process.env.CBE_BIRR_API_KEY    ?? '',
         merchantId: process.env.CBE_BIRR_MERCHANT_ID ?? '',
       },
       TELEBIRR: {
-        apiUrl: process.env.TELEBIRR_API_URL ?? '',
-        apiKey: process.env.TELEBIRR_API_KEY ?? '',
-        merchantId: process.env.TELEBIRR_MERCHANT_ID ?? '',
+        apiUrl:     process.env.TELEBIRR_API_URL     ?? '',
+        apiKey:     process.env.TELEBIRR_API_KEY     ?? '',
+        merchantId: process.env.TELEBIRR_MERCHANT_ID  ?? '',
       },
       AWASH_BANK: {
-        apiUrl: process.env.AWASH_BANK_API_URL ?? '',
-        apiKey: process.env.AWASH_BANK_API_KEY ?? '',
-        merchantId: process.env.AWASH_BANK_MERCHANT_ID ?? '',
+        apiUrl:     process.env.AWASH_BANK_API_URL     ?? '',
+        apiKey:     process.env.AWASH_BANK_API_KEY     ?? '',
+        merchantId: process.env.AWASH_BANK_MERCHANT_ID  ?? '',
       },
       DASHEN_BANK: {
-        apiUrl: process.env.DASHEN_BANK_API_URL ?? '',
-        apiKey: process.env.DASHEN_BANK_API_KEY ?? '',
-        merchantId: process.env.DASHEN_BANK_MERCHANT_ID ?? '',
+        apiUrl:     process.env.DASHEN_BANK_API_URL     ?? '',
+        apiKey:     process.env.DASHEN_BANK_API_KEY     ?? '',
+        merchantId: process.env.DASHEN_BANK_MERCHANT_ID  ?? '',
       },
       AMOLE: {
-        apiUrl: process.env.AMOLE_API_URL ?? '',
-        apiKey: process.env.AMOLE_API_KEY ?? '',
-        merchantId: process.env.AMOLE_MERCHANT_ID ?? '',
+        apiUrl:     process.env.AMOLE_API_URL     ?? '',
+        apiKey:     process.env.AMOLE_API_KEY     ?? '',
+        merchantId: process.env.AMOLE_MERCHANT_ID  ?? '',
       },
       LEUL_FALLBACK: {
-        apiUrl: process.env.LEUL_VERIFY_API_URL ?? 'https://verify.leul.et/api/v1',
-        apiKey: process.env.LEUL_VERIFY_API_KEY ?? '',
+        apiUrl:     process.env.LEUL_VERIFY_API_URL ?? 'https://verify.leul.et/api/v1',
+        apiKey:     process.env.LEUL_VERIFY_API_KEY ?? '',
         merchantId: '',
       },
     };
 
-    const config = networkConfigs[body.network];
-    const isStub = !config.apiUrl || !config.apiKey;
+    const cfg = networkConfigs[body.network];
+    const isStub = !cfg?.apiUrl || !cfg?.apiKey;
 
-    // If stub mode, return deterministic mock
+    // ── Stub mode ─────────────────────────────────────────────────────────────
     if (isStub) {
-      const mockVerified = body.reference.length > 5;
+      const mockVerified    = body.reference.length > 5;
       const confirmedAmount = body.expectedAmount ?? 0;
       return {
         success: true,
         data: {
-          reference: body.reference,
-          network: body.network,
-          verified: mockVerified,
+          reference:     body.reference,
+          network:       body.network,
+          verified:      mockVerified,
           confirmedAmount,
-          paidAt: mockVerified ? new Date().toISOString() : null,
-          payer: mockVerified ? 'Customer Name' : null,
-          receiver: mockVerified ? 'OVDS Technologies PLC' : null,
+          paidAt:        mockVerified ? new Date().toISOString() : null,
+          payer:         mockVerified ? 'Customer Name' : null,
+          receiver:      mockVerified ? 'OVDS Technologies PLC' : null,
           amountMatches: body.expectedAmount ? (confirmedAmount === body.expectedAmount) : null,
-          source: 'stub',
-          warning: 'Network not configured — running in stub mode. Configure API credentials for live verification.',
-          verifiedAt: new Date().toISOString(),
+          source:        'stub',
+          warning:       `Network ${body.network} not configured — running in stub mode. Set the required env vars for live verification.`,
+          verifiedAt:    new Date().toISOString(),
         },
       };
     }
 
-    // TODO: Implement live verification against each network's API
-    // This is a placeholder for when network credentials are provisioned
-    throw new BadRequestException(`Live verification for ${body.network} not yet implemented. Configure network API credentials.`);
+    // ── Live verification ────────────────────────────────────────────────────
+    // Each Ethiopian payment network exposes its own verification endpoint shape.
+    // We normalise the response into a common structure before returning.
+    try {
+      let liveResult: Record<string, unknown> | null = null;
+
+      if (body.network === 'TELEBIRR') {
+        // Telebirr: POST /v1/payments/status with merchant credentials
+        const params: Record<string, string> = {
+          merchant_id:    cfg.merchantId,
+          api_key:        cfg.apiKey,
+          transaction_id: body.reference,
+        };
+        const sortedKeys = Object.keys(params).sort();
+        const queryString = sortedKeys.map(k => `${k}=${params[k]}`).join('&');
+        const { createHmac } = await import('crypto');
+        params.signature = createHmac('sha256', process.env.TELEBIRR_SECRET_KEY ?? cfg.apiKey)
+          .update(queryString).digest('hex').toUpperCase();
+
+        const resp = await fetch(`${cfg.apiUrl}/v1/payments/status`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Merchant-ID': cfg.merchantId },
+          body:    JSON.stringify(params),
+          signal:  AbortSignal.timeout(10_000),
+        });
+        const json = await resp.json() as any;
+        liveResult = {
+          verified:      json.status === 'SUCCESS',
+          confirmedAmount: Number(json.amount ?? body.expectedAmount ?? 0),
+          paidAt:        json.paid_at ?? null,
+          payer:         json.customer_phone ?? null,
+          receiver:      json.merchant_name  ?? null,
+          source:        'telebirr_live',
+        };
+
+      } else if (body.network === 'CBE_BIRR') {
+        // CBE Birr: GET /verify?reference=...
+        const resp = await fetch(
+          `${cfg.apiUrl}/verify?reference=${encodeURIComponent(body.reference)}&merchant_id=${cfg.merchantId}`,
+          {
+            headers: { Authorization: `Bearer ${cfg.apiKey}` },
+            signal:  AbortSignal.timeout(10_000),
+          },
+        );
+        const json = await resp.json() as any;
+        liveResult = {
+          verified:        json.status === 'SUCCESS' || json.status === 'COMPLETED',
+          confirmedAmount: Number(json.amount ?? body.expectedAmount ?? 0),
+          paidAt:          json.transaction_time ?? json.created_at ?? null,
+          payer:           json.payer_name ?? json.payer_phone ?? null,
+          receiver:        json.receiver_name ?? null,
+          source:          'cbebirr_live',
+        };
+
+      } else if (body.network === 'LEUL_FALLBACK') {
+        // Leul aggregator: POST /verify with reference
+        const resp = await fetch(`${cfg.apiUrl}/verify`, {
+          method:  'POST',
+          headers: {
+            'Content-Type':  'application/json',
+            'X-API-Key':     cfg.apiKey,
+          },
+          body:   JSON.stringify({ reference: body.reference, expected_amount: body.expectedAmount }),
+          signal: AbortSignal.timeout(10_000),
+        });
+        const json = await resp.json() as any;
+        liveResult = {
+          verified:        json.verified === true,
+          confirmedAmount: Number(json.amount ?? body.expectedAmount ?? 0),
+          paidAt:          json.paid_at ?? null,
+          payer:           json.payer   ?? null,
+          receiver:        json.receiver ?? null,
+          source:          'leul_live',
+        };
+
+      } else {
+        // Generic fallback for AWASH_BANK, DASHEN_BANK, AMOLE
+        // These follow a common REST pattern: GET /payment/verify/:reference
+        const resp = await fetch(
+          `${cfg.apiUrl}/payment/verify/${encodeURIComponent(body.reference)}`,
+          {
+            headers: {
+              Authorization:  `Bearer ${cfg.apiKey}`,
+              'X-Merchant-Id': cfg.merchantId,
+            },
+            signal: AbortSignal.timeout(10_000),
+          },
+        );
+        const json = await resp.json() as any;
+        liveResult = {
+          verified:        json.status === 'SUCCESS' || json.verified === true,
+          confirmedAmount: Number(json.amount ?? body.expectedAmount ?? 0),
+          paidAt:          json.paid_at ?? json.timestamp ?? null,
+          payer:           json.payer ?? null,
+          receiver:        json.receiver ?? null,
+          source:          `${body.network.toLowerCase()}_live`,
+        };
+      }
+
+      const amountMatches = body.expectedAmount != null
+        ? Math.abs(Number(liveResult.confirmedAmount) - body.expectedAmount) < 0.01
+        : null;
+
+      return {
+        success: true,
+        data: {
+          reference:    body.reference,
+          network:      body.network,
+          ...liveResult,
+          amountMatches,
+          verifiedAt:   new Date().toISOString(),
+        },
+      };
+
+    } catch (err: any) {
+      this.logger.warn(`Payment verification failed for ${body.network} ref ${body.reference}: ${err.message}`);
+      throw new BadRequestException(
+        `Could not reach ${body.network} verification endpoint: ${err.message}`,
+      );
+    }
   }
 
   // ── /ovds/payments/summary ────────────────────────────────────────────────

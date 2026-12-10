@@ -15,6 +15,7 @@ export type WhtCertStatus = 'DRAFT' | 'ISSUED' | 'REMITTED' | 'CANCELLED';
  * WHT rates per Procurement & AP rules (Proclamation No. 1395/2025).
  * Eligible supplier payments: 3% on goods ≥ ETB 10,000 and
  * 3% on services ≥ ETB 500. Raised from 2% to 3% by Proc. 1395/2025 Art. 94.
+ * Values are re-exported from @ovds/tax-engine — never hardcode them here.
  */
 export declare const WHT_RATES: Record<WhtType, number>;
 export declare const WHT_THRESHOLDS: Partial<Record<WhtType, number>>;
@@ -84,4 +85,3 @@ export declare function calcWhtCertificate(grossAmount: number, whtType: WhtType
     netPayable: number;
     meetsThreshold: boolean;
 };
-//# sourceMappingURL=wht-certificate.types.d.ts.map

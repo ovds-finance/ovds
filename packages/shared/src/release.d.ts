@@ -18,4 +18,3 @@ export interface ToggleFeatureFlagDto {
     flagId: string;
     isEnabled: boolean;
 }
-//# sourceMappingURL=release.d.ts.map

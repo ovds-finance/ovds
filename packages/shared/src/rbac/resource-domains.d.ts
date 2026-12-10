@@ -4,4 +4,3 @@ export declare const RESOURCE_DOMAINS: Record<string, {
     write: Permission[];
     admin: Permission[];
 }>;
-//# sourceMappingURL=resource-domains.d.ts.map

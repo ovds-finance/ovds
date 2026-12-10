@@ -35,7 +35,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ovds/domains-platform": "workspace:*",
     "@ovds/features-platform": "workspace:*",
     "@ovds/core": "workspace:*",
     "@ovds/shared": "workspace:*"

@@ -15,7 +15,9 @@
  */
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+
 import { PrismaService } from '../../common/prisma.service';
+
 import { AfroMessageClient, SendSmsResponse } from './afro-message.client';
 import { DocumentTokenService } from './document-token.service';
 
@@ -290,7 +292,7 @@ export class NotificationService {
       where: { companyId, documentId, documentType, status: 'FAILED' },
     });
 
-    const results = [];
+    const results: Array<Record<string, unknown>> = [];
     for (const n of failed) {
       if (n.channel === 'SMS') {
         const res = await this.smsClient.sendSms(n.recipient, n.message ?? '');

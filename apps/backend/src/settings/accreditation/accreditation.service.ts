@@ -81,7 +81,7 @@ export class AccreditationService {
 
   async bulkUpdateItems(items: Array<{ id: string; status: string; comment?: string }>) {
     return this.prisma.$transaction(async (tx) => {
-      const results = [];
+      const results: Array<Record<string, unknown>> = [];
       for (const item of items) {
         const updated = await tx.accreditationItem.update({
           where: { id: item.id },

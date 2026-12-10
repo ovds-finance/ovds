@@ -120,4 +120,3 @@ export declare function createAppModules<M = unknown>(registrations: AppModuleRe
  * imports array.
  */
 export declare function composeAppModules<M = unknown>(registrations: AppModuleRegistration<M>[]): M[];
-//# sourceMappingURL=app-modules.d.ts.map

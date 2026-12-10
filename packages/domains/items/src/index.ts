@@ -9,4 +9,4 @@
  * This shim will be removed in a future cleanup pass once all consumers
  * have been updated.
  */
-export * from '@ovds/domains-inventory';
+export * from '@ovds/features-inventory';

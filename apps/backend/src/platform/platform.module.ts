@@ -4,9 +4,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PrismaModule } from '../common/prisma.module';
 import { PrismaService } from '../common/prisma.service';
 import { CoreModule } from '../core/core.module';
+import { AirGappedLicenseService } from '../core/licensing/air-gapped-license.service';
 
 import { AdminMenuItemsController } from './admin-menu-items.controller';
 import { AppstoreController } from './appstore.controller';
+import { CompaniesController } from './companies.controller';
 import { HelpdeskController } from './helpdesk.controller';
 import { LicenseController } from './license.controller';
 import { ModuleDownloadController } from './module-download.controller';
@@ -23,6 +25,7 @@ import { UtilsController } from './utils.controller';
   controllers: [
     NavController,
     AdminMenuItemsController,
+    CompaniesController,
     AppstoreController,
     SystemModulesController,
     ReleasesController,
@@ -36,6 +39,7 @@ import { UtilsController } from './utils.controller';
   providers: [
     PrismaService,
     ConfigService,
+    AirGappedLicenseService,
     // Module download pipeline — handles on-premises ZIP extraction and SaaS activation
     ModuleDownloadService,
   ],

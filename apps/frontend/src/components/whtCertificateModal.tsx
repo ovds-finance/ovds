@@ -15,8 +15,9 @@ import { toast } from 'react-hot-toast';
 
 import api from '../services/api';
 import { fmtCurrencyDecimal } from '../utils/fmt';
+import { calculateWht } from '@ovds/tax-engine';
 
-import { Can } from './can';
+import { Can } from './Can';
 import { Icon } from './ui';
 
 interface VendorWHT {
@@ -36,8 +37,6 @@ interface Props {
   onClose: () => void;
 }
 
-const WHT_RATE = ETH_TAX.WHT_GOODS_RATE; // 3% — Proclamation No. 1395/2025
-const SERVICE_THRESHOLD = ETH_TAX.WHT_SERVICE_THRESHOLD; // 500
 const GOODS_THRESHOLD   = ETH_TAX.WHT_GOODS_THRESHOLD;   // 10,000
 
 const fmt = (n: number) => fmtCurrencyDecimal(n, 'ETB');
@@ -72,25 +71,26 @@ const WHTCertificateModal: React.FC<Props> = ({
         const map = new Map<string, VendorWHT>();
         filtered.forEach((b: Bill) => {
           const amount = Number(b.total || b.amount || 0);
+          if (!amount || !b.vendorName) return; // skip empty / no-vendor bills
           const isService = (b.category || '').toLowerCase().includes('service') ||
                             amount < GOODS_THRESHOLD;
-          const threshold = isService ? SERVICE_THRESHOLD : GOODS_THRESHOLD;
-          if (amount < threshold) return; // below WHT threshold
-          if (!b.vendorName) return; // skip bills with no vendor
+          const whtType: 'GOODS' | 'SERVICES' = isService ? 'SERVICES' : 'GOODS';
+          const result = calculateWht({ grossAmount: amount, category: whtType });
+          if (result.whtAmount.isZero()) return; // below WHT threshold
 
           const key = b.vendorName;
           const existing = map.get(key);
           if (existing) {
             existing.totalPaid += amount;
-            existing.whtAmount += amount * WHT_RATE;
+            existing.whtAmount += result.whtAmount.toNumber();
             existing.billCount += 1;
           } else {
             map.set(key, {
               vendorName: b.vendorName,
               vendorTin: b.vendorTin || '—',
               totalPaid: amount,
-              whtRate: WHT_RATE * 100,
-              whtAmount: amount * WHT_RATE,
+              whtRate: result.whtRate.toNumber() * 100,
+              whtAmount: result.whtAmount.toNumber(),
               billCount: 1,
               category: isService ? 'Service' : 'Goods',
             });
@@ -150,7 +150,7 @@ const WHTCertificateModal: React.FC<Props> = ({
             <div>
               <p className="font-semibold text-ovds-text-main dark:text-ovds-surface">WHT Certificate Generator</p>
               <p className="text-xs text-ovds-text-subtle">
-                Withholding Tax · 2% · Proclamation No. 1395/2025
+                Withholding Tax · 3% · Proclamation No. 1395/2025
               </p>
             </div>
           </div>
@@ -185,8 +185,8 @@ const WHTCertificateModal: React.FC<Props> = ({
                 <span className="font-semibold text-ovds-text-main dark:text-ovds-surface">{fmt(totalPaid)}</span>
               </div>
               <div className="flex justify-between text-xs">
-                <span className="text-ovds-text-muted">Total WHT (2%)</span>
-                <span className="font-semibold text-[var(--pro-azure)]">{fmt(totalWHT)}</span>  // WHT @ 2%
+                <span className="text-ovds-text-muted">Total WHT (3%)</span>
+                <span className="font-semibold text-[var(--pro-azure)]">{fmt(totalWHT)}</span>  // WHT @ 3%
               </div>
             </div>
 
@@ -337,7 +337,7 @@ const WHTCertificateModal: React.FC<Props> = ({
                       <div>
                         <p className="text-xs font-semibold text-amber-600">Legal Basis</p>
                          <p className="text-[11px] text-amber-600 mt-0.5">
-                           Withholding Tax at 2% per <strong>Proclamation No. 1395/2025</strong> (effective July 7, 2025).
+                            Withholding Tax at 3% per <strong>Proclamation No. 1395/2025</strong> (effective July 7, 2025).
                            Applies to service payments ≥ ETB 500 and goods payments ≥ ETB 10,000.
                            This certificate must be submitted to ERCA via the eTax portal.
                          </p>

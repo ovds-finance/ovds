@@ -51,6 +51,7 @@ function buildWorkspaceAliases() {
         '@ovds/ui/context':      path.resolve(__dirname, '../../packages/ui/src/context/index.ts'),
         '@ovds/ui':              path.resolve(__dirname, '../../packages/ui/src/index.ts'),
         '@ovds-styles':          path.resolve(__dirname, '../../packages/ui/src/styles'),
+        '@ovds/tax-engine':      path.resolve(__dirname, '../../packages/tax-engine/src/index.ts'),
         '@ovds/contracts/schemas/custom-fields': path.resolve(__dirname, '../../packages/contracts/src/schemas/custom-fields.ts'),
         '@ovds/shared/compliance/business-registration.types': path.resolve(__dirname, '../../packages/shared/src/compliance/business-registration.types.ts'),
       };
@@ -269,6 +270,7 @@ export default defineConfig(({ mode }) => {
       // Sourcemaps off in production by default; enable via env var if needed.
       sourcemap: isProd ? (env['VITE_SOURCEMAP'] === 'true') : true,
       rollupOptions: {
+        external: ['@nestjs/common', '@nestjs/core', '@nestjs/platform-express', 'util', 'inspect'],
         output: {
           // Keep chunk filenames stable for long-term browser caching.
           chunkFileNames: 'assets/[name]-[hash].js',

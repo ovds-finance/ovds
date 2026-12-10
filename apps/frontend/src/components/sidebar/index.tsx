@@ -36,6 +36,29 @@ const OVDS_NAV_PARENTS: Array<{
   { id: 'system_admin', label: 'System & Administration', icon: 'SETTINGS',      childKeys: ['system', 'administration', 'governance', 'iot', 'device_control', 'developer'] },
 ];
 
+/**
+ * Nav-group key → system-module keys that back it (gap G10).
+ * Only CORE modules (seeded enabled for every company) are mapped, so
+ * hiding a group can only happen after an admin explicitly disabled the
+ * backing module. A group is hidden only when NONE of its mapped modules
+ * is enabled. Unmapped groups (dashboard, trade, reports, finance,
+ * system…) are always shown. CRM/HR-payroll are mapped too: the
+ * non-empty-list guard keeps legacy tenants (no entitlement rows yet)
+ * fail-open, while companies with seeded rows hide the group until an
+ * admin enables the module — run the G5 backfill
+ * (`--modules hr,payroll,crm`) for active users before relying on this.
+ */
+const GROUP_MODULE_KEYS: Record<string, string[]> = {
+  sales: ['sales'],
+  purchases: ['purchases'],
+  inventory: ['items'],
+  banking: ['banking'],
+  tax_compliance: ['tax'],
+  accounting: ['double-entry'],
+  crm: ['crm'],
+  hr_payroll: ['hr', 'payroll'],
+};
+
 import { FavoritesSection } from './FavoritesSection';
 import { NavGroupRow } from './NavGroupRow';
 import { NotificationsPanel } from './NotificationsPanel';
@@ -48,7 +71,7 @@ import type { SidebarProps } from './types';
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, onNavClick, onOpenSearch, onAction, consolidated = true }) => {
   const { user, can } = useAuth();
-  const { companies, selectedCompanyId, setSelectedCompanyId, loading: companiesLoading } = useBusiness();
+  const { companies, selectedCompanyId, setSelectedCompanyId, enabledModuleKeys, loading: companiesLoading } = useBusiness();
   const navigate = useNavigate();
   const navTree = useEnrichedNavTree();
 
@@ -198,9 +221,21 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, onNavClick, onOp
         if (!superUser && group.key !== 'dashboard' && !allowedSections.includes(groupSectionKey)) {
           return false;
         }
+        // Module gating (fail-open): hide only core-mapped groups whose
+        // backing modules are all disabled, and only when the enabled
+        // list actually loaded with at least one enabled module.
+        const mappedModules = GROUP_MODULE_KEYS[group.key];
+        if (
+          mappedModules &&
+          enabledModuleKeys &&
+          enabledModuleKeys.length > 0 &&
+          !mappedModules.some((k) => enabledModuleKeys.includes(k))
+        ) {
+          return false;
+        }
         return (!group.permission || can(group.permission)) && (group.flat ? true : items.length > 0);
       });
-  }, [can, dynamicNavGroups, navSearch, superUser, allowedSections]);
+  }, [can, dynamicNavGroups, navSearch, superUser, allowedSections, enabledModuleKeys]);
 
   const allItems = useMemo(() => dynamicNavGroups.flatMap(g => g.items), [dynamicNavGroups]);
   const favItems = useMemo(() =>

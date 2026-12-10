@@ -33,7 +33,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { VatModuleRegistry }    from '@ovds/core/vat';
 import type { VatContext, ReportFormat } from '@ovds/core/vat';
 import { VatReportEngine, type VatRenderContext } from '@ovds/core/vat/report';
-import { aeVatModule, etVatModule } from '@ovds/modules/tax';
+import { aeVatModule, etVatModule } from '@ovds/modules-tax';
 
 import { PrismaService }        from '../../common/prisma.service';
 import { ModuleActivationService } from '../../core/module-activation.service';

@@ -16,4 +16,3 @@ export declare const SIGNED_REQUEST_PATH_PATTERNS: RegExp[];
 export declare function requiresSignedRequestPath(path: string, method: string): boolean;
 /** Payload shape must match SignedRequestGuard.reconstructPayload */
 export declare function buildSignedPayload(method: string, body: unknown, params?: Record<string, string>, query?: Record<string, unknown>): unknown;
-//# sourceMappingURL=request-signing.d.ts.map

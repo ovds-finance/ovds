@@ -4,6 +4,10 @@
     "composite": true,
     "module": "commonjs",
     "moduleResolution": "node",
+    "paths": {
+      "@ovds/tax-engine": ["../tax-engine/dist/index.d.ts"],
+      "@ovds/tax-engine/*": ["../tax-engine/dist/*"]
+    },
     "declaration": true,
     "declarationMap": true,
     "rootDir": "./src",

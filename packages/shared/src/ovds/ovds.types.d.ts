@@ -145,4 +145,3 @@ export interface AccountBalancesResponse {
         expenses: number;
     };
 }
-//# sourceMappingURL=ovds.types.d.ts.map

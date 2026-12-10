@@ -8,6 +8,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CompanyId } from '../common/decorators/company-id.decorator';
+import { RequireModule } from '../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../common/guards/module.guard';
 import { Throttle } from '../common/throttle.decorator';
 
 import { BankingService } from './banking.service';
@@ -15,7 +17,8 @@ import { BankingService } from './banking.service';
 
 @ApiTags('banking')
 @Controller('banking')
-@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard, ModuleGuard)
+@RequireModule('banking')
 export class BankingController {
   constructor(private readonly bankingService: BankingService) {}
 

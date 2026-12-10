@@ -35,7 +35,7 @@ const TaxReportsPage: React.FC = () => {
     { label: 'BIT Reports', href: '/tax/bit', desc: 'Business income tax filings' },
     { label: 'DRRF Reports', href: '/tax/drrf', desc: 'Deduction at source reports' },
     { label: 'Withholding Tax', href: '/compliance/withholding', desc: 'WHT certificates and submissions' },
-    { label: 'General Ledger Compliance', href: '/general-ledger-compliance', desc: 'GL audit readiness and tax compliance' },
+    { label: 'General Ledger Compliance', href: '/compliance', desc: 'GL audit readiness and tax compliance' },
     { label: 'Cash Flow Statement', href: '/reports/cash-flow', desc: 'Cash flow analysis for tax purposes' },
   ];
 

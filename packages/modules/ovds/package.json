@@ -24,6 +24,7 @@
   "dependencies": {
     "@ovds/core": "workspace:*",
     "@ovds/shared": "workspace:*",
-    "@ovds/database": "workspace:*"
+    "@ovds/database": "workspace:*",
+    "@ovds/shared-domains-accounting": "workspace:*"
   }
 }

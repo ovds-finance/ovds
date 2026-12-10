@@ -51,4 +51,3 @@ export declare class ModuleBootstrap {
     bootstrap(options?: BootstrapOptions): Promise<BootstrapResult>;
     private log;
 }
-//# sourceMappingURL=module-bootstrap.d.ts.map

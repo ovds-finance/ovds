@@ -4,7 +4,7 @@
  */
 import {
   Briefcase, Plus, Edit2, Trash2, RefreshCw,
-  Building2, Settings,
+  Building2, Settings, Power,
 } from 'lucide-react';
 import React, { useState, useMemo, useCallback } from 'react';
 import toast from 'react-hot-toast';
@@ -19,6 +19,7 @@ import { useBusiness } from '../context/businessContext';
 import { useApiCrud } from '../hooks/useApiCrud';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useAuth } from '../rbac/AuthContext';
+import { apiPost } from '../services/api';
 import { confirm } from '../utils/confirm';
 
 interface Company {
@@ -31,6 +32,8 @@ interface Company {
   autoUpdate?: boolean;
   currentVersion?: string;
   createdAt: string;
+  isActive?: boolean;
+  disabledAt?: string | null;
 }
 
 const COMPANY_TYPES = ['PLC', 'SOLE_PROPRIETOR', 'PARTNERSHIP', 'NGO', 'GOVERNMENT', 'SHARE_COMPANY'];
@@ -73,13 +76,13 @@ const CompanyForm: React.FC<{ data: Partial<Company>; onChange: (d: Partial<Comp
 const Companies: React.FC = () => {
   usePageTitle('Companies');
   const navigate  = useNavigate();
-  const { can }   = useAuth();
+  const { can, user } = useAuth();
   const { selectedCompanyId, setSelectedCompanyId } = useBusiness();
   const [search, setSearch] = useState('');
   const [modal, setModal]   = useState<{ open: boolean; data: Partial<Company> }>({ open: false, data: {} });
 
   const { rows, total, page, loading, saving, save, remove, refetch, setPage } = useApiCrud<Company>({
-    endpoint: '/ovds/companies',
+    endpoint: '/companies',
     pageSize: 25,
   });
 
@@ -107,6 +110,26 @@ const Companies: React.FC = () => {
     if (!(await confirm({ title: `Delete "${c.name}"?`, message: 'This will permanently delete the company and all associated data.', variant: 'danger' }))) return;
     await remove(c.id);
   }, [can, remove]);
+
+  const isSuperRole = user?.role === 'SUPERADMIN' || user?.role === 'SPURADMIN';
+
+  const handleToggleActive = useCallback(async (c: Company) => {
+    const disabling = c.isActive !== false;
+    if (!(await confirm({
+      title: `${disabling ? 'Disable' : 'Enable'} "${c.name}"?`,
+      message: disabling
+        ? 'Users of this company will be blocked from this tenant until it is re-enabled.'
+        : 'Users of this company will be able to access this tenant again.',
+      variant: disabling ? 'danger' : 'success',
+    }))) return;
+    try {
+      await apiPost(`/companies/${c.id}/${disabling ? 'disable' : 'enable'}`, {});
+      toast.success(disabling ? `${c.name} disabled` : `${c.name} enabled`);
+      refetch();
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Could not update company status');
+    }
+  }, [refetch]);
 
   return (
     <AppPage
@@ -159,6 +182,7 @@ const Companies: React.FC = () => {
                       {c.name}
                     </button>
                     {c.id === selectedCompanyId && <span className="text-[9px] text-[var(--pro-azure)] font-bold block">● Active</span>}
+                    {c.isActive === false && <span className="text-[9px] text-rose-500 font-bold block">● Disabled</span>}
                   </div>
                 </div>
               </AppTd>
@@ -170,6 +194,9 @@ const Companies: React.FC = () => {
               <AppTd align="right">
                 <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button onClick={() => navigate('/settings')} className="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:bg-sky-50 hover:text-sky-600 transition-all" title="Settings"><Settings size={11} /></button>
+                  {isSuperRole && (
+                    <button onClick={() => handleToggleActive(c)} className="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:bg-amber-50 hover:text-amber-600 transition-all" title={c.isActive === false ? 'Enable company' : 'Disable company'}><Power size={11} /></button>
+                  )}
                   {can('companies:write') && (
                     <>
                       <button onClick={() => setModal({ open: true, data: { ...c } })} className="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:bg-[var(--pro-azure-50)] hover:text-[var(--pro-azure)] transition-all" title="Edit"><Edit2 size={11} /></button>

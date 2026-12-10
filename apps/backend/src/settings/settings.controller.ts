@@ -1,5 +1,4 @@
 import { Controller, Get, Post, Body, Patch, Put, Delete, Param, UseGuards, HttpCode, HttpStatus, Query, Request , ValidationPipe } from '@nestjs/common';
-
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { THROTTLE_TTL_MS } from '@ovds/shared';
 
@@ -620,7 +619,7 @@ export class SettingsController {
   @Throttle(THROTTLE_TTL_MS, 10)
   @Permissions('settings:write')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Enable a module for a company' })
+  @ApiOperation({ summary: 'Enable a module for a company', deprecated: true })
   async enableModule(@Body() body: { companyId: string; moduleKey: string; defaults?: Record<string, string> }) {
     return this.settingsService.enableModule(body.companyId, body.moduleKey, body.defaults);
   }
@@ -629,7 +628,7 @@ export class SettingsController {
   @Throttle(THROTTLE_TTL_MS, 10)
   @Permissions('settings:write')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Disable a module for a company' })
+  @ApiOperation({ summary: 'Disable a module for a company', deprecated: true })
   async disableModule(@Body() body: { companyId: string; moduleKey: string }) {
     return this.settingsService.disableModule(body.companyId, body.moduleKey);
   }

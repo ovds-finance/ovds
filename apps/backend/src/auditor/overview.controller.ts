@@ -1,12 +1,13 @@
 import { Controller, Get, UseGuards, Query, Request, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { FraudAlertStatus } from '@ovds/database';
+import { SUPER_USER_ROLES } from '@ovds/shared/types/roles';
 
-import { PrismaService } from '../common/prisma.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard , extractUserRoles } from '../auth/guards/roles.guard';
-import { SUPER_USER_ROLES } from '@ovds/shared/types/roles';
+import { PrismaService } from '../common/prisma.service';
+
 
 export interface OverviewMetrics {
   totalRegisteredTenants: number;
@@ -64,7 +65,7 @@ export class OverviewController {
       criticalFindings,
       suspectedAlerts,
       confirmedAlerts,
-    ] = await this.prisma.$transaction([
+    ] = await (this.prisma.$transaction([
       this.prisma.auditTenant.count(scopedTenantId ? { where: { id: scopedTenantId } } : undefined),
       this.prisma.auditorEngagement.count({
         where: { ...engagementWhere, status: { in: ['PLANNING', 'FIELDWORK', 'REVIEW', 'REPORTING'] } },
@@ -78,7 +79,7 @@ export class OverviewController {
       this.prisma.fraudAlert.count({
         where: { status: 'CONFIRMED', ...(scopedTenantId ? { tenantId: scopedTenantId } : {}) },
       }),
-    ]);
+    ]) as unknown as number[]);
 
     return {
       totalRegisteredTenants: totalTenants,

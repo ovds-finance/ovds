@@ -92,6 +92,61 @@ export class CreateTaxFilingDto {
   notes?: string;
 }
 
+// ─── Schedule C — Business Income Tax Declaration ───────────────────────────────
+
+export class CreateScheduleCDeclarationDto {
+  @ApiProperty({ description: 'Fiscal year (e.g., 2025)' })
+  @IsNumber() @Min(2000) @Max(2100)
+  year: number;
+
+  @ApiProperty({ description: 'Sector: GENERAL_COMMERCIAL | BANK | INSURANCE' })
+  @IsIn(['GENERAL_COMMERCIAL', 'BANK', 'INSURANCE'])
+  sector: string;
+
+  @ApiProperty({ description: 'Form type: SECTOR_BASED | CONSOLIDATED' })
+  @IsIn(['SECTOR_BASED', 'CONSOLIDATED'])
+  formType: string;
+
+  @ApiProperty({ description: 'Taxpayer information (Section 1)' })
+  taxpayerInfo: {
+    taxpayerName: string;
+    region: string;
+    zone: string;
+    woreda: string;
+    kebele: string;
+    houseNumber: string;
+    tin: string;
+    taxAccountNumber: string;
+    taxCenter: string;
+    telephone: string;
+    email: string;
+    fax: string;
+    year: string;
+    documentNumber?: string;
+    pageOf?: string;
+  };
+
+  @ApiProperty({ description: 'Line items (Section 2) - masterLine keyed values' })
+  lines: Record<string, {
+    masterLine: number;
+    valueCents: number;
+    formLine: number;
+    description: string;
+    computed: boolean;
+    sector: string;
+  }>;
+
+  @ApiPropertyOptional({ description: 'Status: DRAFT | FILED | PAID | EXEMPT', default: 'DRAFT' })
+  @IsOptional() @IsIn(['DRAFT', 'FILED', 'PAID', 'EXEMPT'])
+  status?: string;
+}
+
+export class SubmitScheduleCDeclarationDto {
+  @ApiProperty({ description: 'Declaration ID' })
+  @IsString()
+  id: string;
+}
+
 // ─── Penalty Calculation ──────────────────────────────────────────────────────
 
 export class CalculatePenaltyDto {

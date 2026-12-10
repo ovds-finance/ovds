@@ -140,7 +140,7 @@ export class OfflineController {
       take: 50,
     });
 
-    const results = [];
+    const results: Array<Record<string, unknown>> = [];
 
     for (const item of pendingItems) {
       try {

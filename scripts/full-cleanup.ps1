@@ -144,7 +144,7 @@ if ($errors -gt 0) {
 }
 
 Write-Host "`n  Next steps:" -ForegroundColor Cyan
-Write-Host "  1. Run: npm install" -ForegroundColor White
-Write-Host "  2. Run: npm run dev:all" -ForegroundColor White
+Write-Host "  1. Run: pnpm install" -ForegroundColor White
+Write-Host "  2. Run: pnpm run dev:all" -ForegroundColor White
 Write-Host "  3. Clear browser cache (Ctrl+Shift+Delete)" -ForegroundColor White
 Write-Host ""

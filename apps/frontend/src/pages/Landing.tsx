@@ -684,7 +684,7 @@ function PlatformSection() {
     badge: string; badgeClass: string; title: React.ReactNode; desc: string;
     bullets: string[]; mockup: React.ReactNode; id?: string;
   }) => (
-    <div id={id} ref={revealRef} style={{
+    <div id={id} ref={revealRef as React.RefObject<HTMLDivElement>} style={{
       display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4rem',
       alignItems: 'center',
       flexDirection: flip ? 'row-reverse' : undefined,

@@ -26,12 +26,12 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { INSA_COMPLIANCE_CHECKLIST, getInsaComplianceSummary } from '@ovds/shared';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { WebhookProvider, WebhookVerificationGuard } from '../common/webhook-verification.guard';
-import { INSA_COMPLIANCE_CHECKLIST, getInsaComplianceSummary } from '@ovds/shared';
 
 
 import { EimsDataRegistryService } from './eims-data-registry.service';

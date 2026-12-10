@@ -65,4 +65,3 @@ export declare function diffObjects(before: Record<string, unknown>, after: Reco
  * Defaults to LOW for read/view operations; HIGH/CRITICAL for destructive ones.
  */
 export declare function auditSeverityForAction(action: AuditAction): AuditSeverity;
-//# sourceMappingURL=audit-trail.d.ts.map

@@ -78,4 +78,3 @@ export declare function calcPayeLessPenalty(amount: number, monthsLate: number):
 export declare function calcPensionLatePenalty(amount: number, monthsLate: number): number;
 /** Get PAYE due date — last day of the month following the payroll period */
 export declare function getPayeDueDate(period: string): Date;
-//# sourceMappingURL=paye-pension.types.d.ts.map

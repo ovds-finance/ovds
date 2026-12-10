@@ -15,4 +15,3 @@ export declare class LicenseCryptoWeb {
      */
     static verify(secret: string, licenseKey: string, expectedCompanyId: string): Promise<LicenseVerificationResult>;
 }
-//# sourceMappingURL=license-crypto.web.d.ts.map

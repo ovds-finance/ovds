@@ -5,7 +5,7 @@
 #   1. Builds all packages locally (libs → backend → frontend)
 #   2. Uploads the full monorepo to Plesk via WinSCP SFTP
 #   3. SSHes into Plesk and runs the server-side deploy script
-#      (npm install, Prisma generate, db push, restart)
+#      (pnpm install, Prisma generate, db push, restart)
 #
 # Usage (run from project root as Administrator):
 #   .\scripts\deploy-ftp.ps1
@@ -57,7 +57,7 @@ Write-Host "[1/3] Building all packages locally..." -ForegroundColor Yellow
 Write-Host "      (libs → backend → frontend)" -ForegroundColor Gray
 
 try {
-    & npm run build:all
+    & pnpm run build:all
     if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE" }
 } catch {
     Write-Host "BUILD FAILED: $_" -ForegroundColor Red
@@ -125,7 +125,7 @@ Write-Host "  ✔ Upload complete" -ForegroundColor Green
 # ── Step 3: SSH into Plesk and run server-side deploy ────────────────────────
 Write-Host ""
 Write-Host "[3/3] Running server-side deploy via SSH..." -ForegroundColor Yellow
-Write-Host "      (npm install → Prisma generate → db push → restart)" -ForegroundColor Gray
+Write-Host "      (pnpm install → Prisma generate → db push → restart)" -ForegroundColor Gray
 
 # Check if plink (PuTTY) is available for SSH
 $plink = $null

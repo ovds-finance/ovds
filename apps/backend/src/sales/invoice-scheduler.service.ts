@@ -6,8 +6,8 @@
  *  2. Send payment reminders daily at 08:00 (3 days before, on due date, 3 days after)
  */
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 import { PrismaService } from '../common/prisma.service';
 import { NOTIFICATION_EVENTS, NotificationEvent } from '../notifications/notification.events';

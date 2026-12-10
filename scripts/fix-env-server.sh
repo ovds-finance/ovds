@@ -44,5 +44,5 @@ else
 fi
 
 echo ""
-echo "Now retry: npm run db:generate"
+echo "Now retry: pnpm run db:generate"
 echo ""

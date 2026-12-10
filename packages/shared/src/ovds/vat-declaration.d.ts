@@ -109,4 +109,3 @@ export declare function validateVatDeclaration(computation: VatDeclarationComput
 export declare function computeMatCents(annualTurnoverCents: number): number;
 /** True when annual turnover reaches the mandatory VAT registration threshold. */
 export declare function requiresVatRegistration(annualTurnoverCents: number): boolean;
-//# sourceMappingURL=vat-declaration.d.ts.map

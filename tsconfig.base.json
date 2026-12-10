@@ -64,6 +64,15 @@
       "@ovds/shared/*": [
         "packages/shared/src/*"
       ],
+      "@ovds/tax-engine": [
+        "packages/tax-engine/src/index.ts"
+      ],
+      "@ovds/tax-engine/constants": [
+        "packages/tax-engine/src/constants/index.ts"
+      ],
+      "@ovds/tax-engine/documents": [
+        "packages/tax-engine/src/documents/index.ts"
+      ],
       "@ovds/database": [
         "packages/database/src/index.ts"
       ],
@@ -78,6 +87,18 @@
       ],
       "@ovds/core": [
         "packages/core/src/index.ts"
+      ],
+      "@ovds/accounting": [
+        "packages/accounting/src/index.ts"
+      ],
+      "@ovds/infra": [
+        "packages/shared-domains/infra/src/index.ts"
+      ],
+      "@ovds/shared-domains-infra": [
+        "packages/shared-domains/infra/src/index.ts"
+      ],
+      "@ovds/shared-domains/infra": [
+        "packages/shared-domains/infra/src/index.ts"
       ],
       "@ovds/hr": [
         "packages/modules/hr/src/index.ts"
@@ -190,8 +211,8 @@
       "@ovds/domains/security-evaluator": [
         "packages/domains/security-evaluator/src/index.ts"
       ],
-      "@ovds/domains/general-ledger-compliance": [
-        "packages/domains/general-ledger-compliance/src/index.ts"
+      "@ovds/domains/compliance": [
+        "packages/domains/compliance/src/index.ts"
       ],
       "@ovds/domains/ifrs": [
         "packages/domains/ifrs/src/index.ts"
@@ -361,8 +382,8 @@
       "@ovds/features/cost-centers": [
         "packages/features/cost-centers/src/index.ts"
       ],
-      "@ovds/features/general-ledger-compliance": [
-        "packages/features/general-ledger-compliance/src/index.ts"
+      "@ovds/features/compliance": [
+        "packages/features/compliance/src/index.ts"
       ],
       "@ovds/features/ifrs": [
         "packages/features/ifrs/src/index.ts"

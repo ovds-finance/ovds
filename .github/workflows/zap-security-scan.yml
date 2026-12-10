@@ -46,10 +46,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm ci
 
       - name: Validate ZAP configuration
         run: node scripts/validate-zap-config.mjs
@@ -109,31 +109,31 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm ci
 
       - name: Build application
-        run: npm run build:all
+        run: pnpm run build:all
 
       - name: Start MySQL
         run: docker compose -f docker-compose.ovds.yml up -d mysql
 
       - name: Run migrations
         run: |
-          npm run db:migrate:prod -w @ovds/database
-          npm run seed:demo -w @ovds/database
-          npm run seed:zap-users
+          pnpm run db:migrate:prod -w @ovds/database
+          pnpm run seed:demo -w @ovds/database
+          pnpm run seed:zap-users
 
       - name: Start backend
         run: |
-          npm run start:prod &
+          pnpm run start:prod &
           npx wait-on http://localhost:3001/health/live --timeout 60000
 
       - name: Start frontend
         run: |
-          npm run dev:frontend &
+          pnpm run dev:frontend &
           npx wait-on http://localhost:3000 --timeout 60000
 
   security-gate-3-scan:
@@ -149,14 +149,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: Start application
         run: |
           docker compose -f docker-compose.ovds.yml up -d mysql
-          npm run db:migrate:prod -w @ovds/database
-          npm run seed:demo -w @ovds/database
-          npm run start:prod &
+          pnpm run db:migrate:prod -w @ovds/database
+          pnpm run seed:demo -w @ovds/database
+          pnpm run start:prod &
           npx wait-on http://localhost:3001/health/live --timeout 60000
 
       - name: ZAP Baseline Scan
@@ -353,24 +353,24 @@ jobs:
           echo "| High | ${{ steps.parse-results.outputs.high_count || '0' }} |" >> security-summary.md
           echo "| Medium | ${{ steps.parse-results.outputs.medium_count || '0' }} |" >> security-summary.md
           echo "| Low | ${{ steps.parse-results.outputs.low_count || '0' }} |" >> security-summary.md
-echo "" >> security-summary.md
-      echo "## Next Steps" >> security-summary.md
-      echo "1. Download the ZAP report artifact" >> security-summary.md
-      echo "2. Review findings in the HTML report" >> security-summary.md
-      echo "3. Validate findings and eliminate false positives" >> security-summary.md
-      echo "4. Create remediation tasks for confirmed vulnerabilities" >> security-summary.md
-      echo "5. Retest after fixes are deployed" >> security-summary.md
-      echo "" >> security-summary.md
-      echo "## Phase 6 — Manual Security Tests" >> security-summary.md
-      echo "" >> security-summary.md
-      PHASE6_STATUS="${{ steps.phase6.outputs.phase6_status || 'skipped' }}"
-      if [ "$PHASE6_STATUS" = "0" ]; then
-        echo "Status: ✅ PASSED (all manual suites succeeded)" >> security-summary.md
-      elif [ "$PHASE6_STATUS" = "skipped" ]; then
-        echo "Status: ⏭️  Skipped" >> security-summary.md
-      else
-        echo "Status: ❌ FAILED (one or more manual suites reported failures)" >> security-summary.md
-      fi
+          echo "" >> security-summary.md
+          echo "## Next Steps" >> security-summary.md
+          echo "1. Download the ZAP report artifact" >> security-summary.md
+          echo "2. Review findings in the HTML report" >> security-summary.md
+          echo "3. Validate findings and eliminate false positives" >> security-summary.md
+          echo "4. Create remediation tasks for confirmed vulnerabilities" >> security-summary.md
+          echo "5. Retest after fixes are deployed" >> security-summary.md
+          echo "" >> security-summary.md
+          echo "## Phase 6 — Manual Security Tests" >> security-summary.md
+          echo "" >> security-summary.md
+          PHASE6_STATUS="${{ steps.phase6.outputs.phase6_status || 'skipped' }}"
+          if [ "$PHASE6_STATUS" = "0" ]; then
+            echo "Status: ✅ PASSED (all manual suites succeeded)" >> security-summary.md
+          elif [ "$PHASE6_STATUS" = "skipped" ]; then
+            echo "Status: ⏭️  Skipped" >> security-summary.md
+          else
+            echo "Status: ❌ FAILED (one or more manual suites reported failures)" >> security-summary.md
+          fi
 
       - name: Upload security summary
         uses: actions/upload-artifact@v4

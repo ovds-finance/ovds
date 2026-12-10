@@ -4,7 +4,7 @@
 # Run as Administrator in PowerShell
 # ============================================================
 
-$nestAppDir  = "C:\xampp\htdocs\nxfk"
+$nestAppDir  = "C:\xampp\htdocs\ovds"
 $nestMain    = "$nestAppDir\dist\main.js"
 $nodePath    = (Get-Command node -ErrorAction SilentlyContinue)?.Source
 

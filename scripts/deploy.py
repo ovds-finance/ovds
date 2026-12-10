@@ -60,17 +60,17 @@ def main():
     print("Shell ready.")
 
     section("Server info")
-    run(chan, "echo SHELL=$SHELL && node --version && npm --version && id", wait=15)
+    run(chan, "echo SHELL=$SHELL && node --version && pnpm --version && id", wait=15)
 
     section("App directory")
     run(chan, f"ls {APP_DIR}", wait=10)
 
-    section("Step 1 — npm install (backend)")
-    run(chan, f"cd {APP_DIR} && npm install --legacy-peer-deps 2>&1", wait=300)
+    section("Step 1 — pnpm install (backend)")
+    run(chan, f"cd {APP_DIR} && pnpm install --legacy-peer-deps 2>&1", wait=300)
 
     section("Step 2 — Pin Prisma 7")
     run(chan,
-        f"cd {APP_DIR} && npm install prisma@7.8.0 @prisma/client@7.8.0 @prisma/adapter-mariadb@7.8.0 --save-exact --legacy-peer-deps 2>&1",
+        f"cd {APP_DIR} && pnpm install prisma@7.8.0 @prisma/client@7.8.0 @prisma/adapter-mariadb@7.8.0 --save-exact --legacy-peer-deps 2>&1",
         wait=120)
 
     section("Step 3 — Write prisma.config.js")
@@ -105,13 +105,13 @@ module.exports = defineConfig({ schema: './prisma/schema.prisma', adapter: getAd
         wait=180)
 
     section("Step 5 — Build shared libraries")
-    run(chan, f"cd {APP_DIR} && npm run build:libs 2>&1", wait=300)
+    run(chan, f"cd {APP_DIR} && pnpm run build:libs 2>&1", wait=300)
 
     section("Step 6 — Build backend")
-    run(chan, f"cd {APP_DIR} && npm run build -w @ovds/backend 2>&1", wait=300)
+    run(chan, f"cd {APP_DIR} && pnpm run build -w @ovds/backend 2>&1", wait=300)
 
     section("Step 7 — Build frontend")
-    run(chan, f"cd {APP_DIR} && npm run build -w ovds-frontend 2>&1", wait=300)
+    run(chan, f"cd {APP_DIR} && pnpm run build -w ovds-frontend 2>&1", wait=300)
 
     section("Step 8 — Verify artifacts")
     run(chan, f"ls -lh {APP_DIR}/apps/backend/dist/main.js {APP_DIR}/public/index.html 2>&1", wait=10)

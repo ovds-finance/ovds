@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { ModuleGuard } from '../common/guards/module.guard';
 import { PrismaModule } from '../common/prisma.module';
 
 import { InventoryController } from './inventory.controller';
@@ -11,7 +12,7 @@ import { ManufacturingController } from './manufacturing.controller';
 @Module({
   imports: [PrismaModule],
   controllers: [ItemsController, InventoryController, ManufacturingController],
-  providers: [ItemsService],
+  providers: [ItemsService, ModuleGuard],
   exports: [ItemsService],
 })
 export class ItemsModule {}

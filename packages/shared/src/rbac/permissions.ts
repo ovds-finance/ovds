@@ -230,7 +230,13 @@ export type Permission =
    | 'hr_assets:edit'
    | 'pay_calendars:create'
    | 'pay_calendars:edit'
-   | 'pay_calendars:delete';
+   | 'pay_calendars:delete'
+  // ── Tax Regulator (MoR Tax Inspector) ──────────────────────────────────────
+  | 'tax_inspector:vat:read'
+  | 'tax_inspector:wht:read'
+  | 'tax_inspector:eims:read'
+  | 'tax_inspector:declaration:read'
+  | 'tax_inspector:audit_chain:read';
 
 // -- Permission Context --------------------------------------------------------
 export interface PermissionContext {

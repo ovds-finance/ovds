@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { PrismaService } from '../common/prisma.service';
@@ -46,7 +46,8 @@ export interface DeactivateVatModuleInput {
 export class ModuleActivationService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly moduleBootstrap: ModuleBootstrapService,
+    @Inject(forwardRef(() => ModuleBootstrapService))
+    private readonly moduleBootstrap: any,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 

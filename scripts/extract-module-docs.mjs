@@ -799,7 +799,7 @@ async function main() {
   } catch {
     console.error(
       '\n  ❌  Cannot import PrismaClient.\n' +
-      '      Run `npm run db:generate` first, or use --json.\n'
+      '      Run `pnpm run db:generate` first, or use --json.\n'
     );
     process.exit(1);
   }
@@ -840,7 +840,7 @@ async function main() {
   } catch (err) {
     process.stdout.write('\n');
     if (err.message?.includes('does not exist') || err.code === 'P2021') {
-      console.error('\n  ❌  Table doc_article not found. Run `npm run docs:setup` first.\n');
+      console.error('\n  ❌  Table doc_article not found. Run `pnpm run docs:setup` first.\n');
     } else {
       console.error(`\n  ❌  Database error: ${err.message}\n`);
     }

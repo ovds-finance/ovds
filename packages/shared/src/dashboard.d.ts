@@ -80,4 +80,3 @@ export interface ResolvedPeriod {
 }
 /** Resolve a ReportPeriodType to absolute date range */
 export declare function resolveReportPeriod(type: ReportPeriodType, customFrom?: Date, customTo?: Date): ResolvedPeriod;
-//# sourceMappingURL=dashboard.d.ts.map

@@ -202,4 +202,3 @@ export declare const FEATURE_KEYS: {
     readonly FEATURE_SRM_PRINTING: "feature:srm-printing";
 };
 export type FeatureKey = (typeof FEATURE_KEYS)[keyof typeof FEATURE_KEYS];
-//# sourceMappingURL=monetization.d.ts.map

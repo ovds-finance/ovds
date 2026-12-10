@@ -16,4 +16,3 @@ export interface LicenseVerificationResult {
     payload: SignedLicensePayload | null;
     valid: boolean;
 }
-//# sourceMappingURL=license-crypto.types.d.ts.map

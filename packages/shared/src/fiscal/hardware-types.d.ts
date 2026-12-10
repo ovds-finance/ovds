@@ -59,4 +59,3 @@ export interface HardwareAbstractionResponse<T> {
     error?: string;
     deviceId?: string;
 }
-//# sourceMappingURL=hardware-types.d.ts.map

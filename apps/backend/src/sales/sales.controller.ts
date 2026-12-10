@@ -1,6 +1,7 @@
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards, Request, HttpCode, HttpStatus , ValidationPipe } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards, Request, HttpCode, HttpStatus, ValidationPipe, Res } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBody, ApiProduces } from '@nestjs/swagger';
+import type { Response } from 'express';
 
-import { ApiTags, ApiOperation, ApiBody } from '@nestjs/swagger';
 
 
 import { Permissions } from '../auth/decorators/permissions.decorator';
@@ -10,13 +11,17 @@ import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 
 import { CreateInvoiceDto, UpdateInvoiceDto, QueryInvoicesDto, RecordPaymentDto } from './dto/invoice.dto';
+import { ReceiptService } from './receipt.service';
 import { SalesService } from './sales.service';
 
 @ApiTags('sales')
 @Controller('sales')
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class SalesController {
-  constructor(private readonly salesService: SalesService) {}
+  constructor(
+    private readonly salesService: SalesService,
+    private readonly receiptService: ReceiptService,
+  ) {}
 
   @Get('invoices')
   @Permissions('invoices:read')
@@ -163,5 +168,26 @@ export class SalesController {
   @ApiOperation({ summary: 'Get invoice activity' })
   getActivity(@Param('id') id: string) {
     return this.salesService.getActivity(id);
+  }
+
+  // ── PDF Receipt ────────────────────────────────────────────────────────────
+
+  @Get('invoices/:id/receipt')
+  @Permissions('invoices:read')
+  @ApiOperation({ summary: 'Download PDF payment receipt for a paid invoice' })
+  @ApiProduces('application/pdf')
+  async downloadReceipt(
+    @Param('id') id: string,
+    @Request() req: any,
+    @Res() res: Response,
+  ): Promise<void> {
+    const pdfBuffer = await this.receiptService.generateReceiptPdf(id, req.user?.userId);
+
+    res.set({
+      'Content-Type':        'application/pdf',
+      'Content-Disposition': `attachment; filename="OVDS-Receipt-${id.slice(0, 8).toUpperCase()}.pdf"`,
+      'Content-Length':      pdfBuffer.length,
+    });
+    res.end(pdfBuffer);
   }
 }

@@ -12,9 +12,10 @@
  * image (the PNG produced by the `qrcode` package is decoded to raw
  * RGB scanlines and re-compressed).
  */
+import { deflateSync, inflateSync } from 'zlib';
+
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { deflateSync, inflateSync } from 'zlib';
 import { toBuffer } from 'qrcode';
 
 /** Structural view of the Prisma `Invoice` aggregate we render. */

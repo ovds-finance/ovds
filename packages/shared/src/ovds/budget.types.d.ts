@@ -92,4 +92,3 @@ export interface CreateFxRateDto {
 }
 export declare function convertCurrency(amount: number, rate: number): number;
 export declare function crossRate(rateA_to_base: number, rateB_to_base: number): number;
-//# sourceMappingURL=budget.types.d.ts.map

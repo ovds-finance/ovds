@@ -7,4 +7,3 @@ export declare class MenuBuilder implements MenuBuilderInterface {
     build(): MenuGroup[];
     clear(): void;
 }
-//# sourceMappingURL=menu.builder.d.ts.map

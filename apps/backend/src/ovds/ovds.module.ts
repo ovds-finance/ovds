@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DoubleEntryService } from '@ovds/domains-double-entry';
 
+import { AccountingModule } from '../accounting/accounting.module';
 import { AuditLogModule } from '../audit-log/audit-log.module';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { BankingModule } from '../banking/banking.module';
@@ -16,7 +17,6 @@ import { PurchasesModule } from '../purchases/purchases.module';
 import { SalesModule } from '../sales/sales.module';
 import { SecurityAssessmentModule } from '../security-assessment/security-assessment.module';
 import { TaxModule } from '../tax/tax.module';
-import { AccountingModule } from '../accounting/accounting.module';
 
 
 import { OvdsController } from './ovds.controller';

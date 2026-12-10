@@ -24,4 +24,3 @@ export declare class ServiceProviderManager {
     get(name: string): CoreServiceProvider | undefined;
     clear(): void;
 }
-//# sourceMappingURL=service.provider.d.ts.map

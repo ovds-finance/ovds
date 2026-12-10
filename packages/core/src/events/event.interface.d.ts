@@ -24,4 +24,3 @@ export interface EventBusInterface {
     }>;
     getHistory(eventName?: string): Event[];
 }
-//# sourceMappingURL=event.interface.d.ts.map

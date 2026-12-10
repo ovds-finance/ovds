@@ -12,14 +12,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
-import { NetworkZone, Zone, ZoneIsolationGuard } from '@ovds/infra';
 import { FraudAlertStatus } from '@ovds/database';
+import { NetworkZone, Zone, ZoneIsolationGuard } from '@ovds/shared-domains-infra';
 
-import { PrismaService } from '../common/prisma.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { PrismaService } from '../common/prisma.service';
 import { RealtimeGateway } from '../notifications/realtime.gateway';
+
 import { FraudDetectionService } from './fraud-detection.service';
 
 type DeclarationStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'DISPUTED' | 'FULLY_PAID';
@@ -223,7 +224,7 @@ export class MorController {
         createdAt: c.createdAt,
         declarationCount: c._count.vatDeclaration,
       })),
-      meta: { total, page: Number(page), limit: take, totalPages: Math.ceil(total / take) },
+      meta: { total, page: Number(page), limit: take, totalPages: Math.ceil(Number(total) / take) },
     };
   }
 
@@ -532,13 +533,13 @@ export class MorController {
       const company = companyMap.get(a.tenantId);
       return {
         ...a,
-        taxpayerName: company?.name ?? 'Unknown',
-        taxpayerTin:  company?.tin  ?? '—',
+        taxpayerName: (company as any)?.name ?? 'Unknown',
+        taxpayerTin:  (company as any)?.tin  ?? '—',
         taxpayerCompanyId: a.tenantId ?? '',
       };
     });
 
-    return { data, meta: { total, page: Number(page), limit: take, totalPages: Math.ceil(total / take) } };
+    return { data, meta: { total, page: Number(page), limit: take, totalPages: Math.ceil(Number(total) / take) } };
   }
 
   @Get('dashboard/trends')
@@ -920,7 +921,7 @@ export class MorController {
       };
     });
 
-    return { data, meta: { total, page: Number(page), limit: take, totalPages: Math.ceil(total / take) } };
+    return { data, meta: { total, page: Number(page), limit: take, totalPages: Math.ceil(Number(total) / take) } };
   }
 
   // ─── Authority Sync / Filing Queue ───────────────────────────────────────────
@@ -995,7 +996,7 @@ export class MorController {
         alreadyRemitted: totalFullyPaid,
         totalNetVatPending: Number((totalNetVat as any)._sum?.netVatPayable ?? 0),
       },
-      meta: { total, page: Number(page), limit: take, totalPages: Math.ceil(total / take) },
+      meta: { total, page: Number(page), limit: take, totalPages: Math.ceil(Number(total) / take) },
     };
   }
 }

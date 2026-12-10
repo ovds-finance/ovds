@@ -30,4 +30,3 @@ export declare function isRegulatedSector(input: {
     taxProfileSector?: string | null;
     companyType?: string | null;
 }): boolean;
-//# sourceMappingURL=sector-mapping.d.ts.map

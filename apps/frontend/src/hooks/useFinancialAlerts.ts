@@ -20,6 +20,8 @@ import { useAuth } from '../rbac/AuthContext';
 import api, { bgConfig } from '../services/api';
 export type { AlertSeverity };
 
+import { BIT_MAX_RATE, MAT_RATE } from '@ovds/tax-engine';
+
 interface AlertInputs {
   payrollCurrent?: {
     count?: number;
@@ -333,8 +335,8 @@ export function useFinancialAlerts(inputs: AlertInputs = {}) {
       });
     }
     if (annualRevenue > 0 && isOVDSGroup) {
-      const matPayable = annualRevenue * 0.025;
-      const estimatedBIT = annualRevenue * 0.30 * 0.15; // rough estimate: 15% margin
+      const matPayable = annualRevenue * MAT_RATE;
+      const estimatedBIT = annualRevenue * BIT_MAX_RATE * 0.15; // rough estimate: 15% margin
       if (matPayable > estimatedBIT) {
         list.push({
           id: 'mat-applies',

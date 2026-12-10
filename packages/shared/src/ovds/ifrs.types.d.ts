@@ -71,4 +71,3 @@ export declare const IAS21_EXAMPLES: readonly [{
     readonly fxGainLoss: 200000;
     readonly journal: "Dr Receivable ETB200k / Cr FX Gain ETB200k (IAS21 P&L)";
 }];
-//# sourceMappingURL=ifrs.types.d.ts.map

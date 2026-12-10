@@ -26,4 +26,3 @@ export interface ModuleSettings {
     moduleName: string;
     settings: CoreSettingDefinition[];
 }
-//# sourceMappingURL=settings.interface.d.ts.map

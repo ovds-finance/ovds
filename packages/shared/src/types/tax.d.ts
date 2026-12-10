@@ -12,4 +12,3 @@ export interface EthiopianTaxRules {
     isDrrfApplicable: boolean;
     proclamationNumber: string;
 }
-//# sourceMappingURL=tax.d.ts.map

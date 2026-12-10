@@ -7,4 +7,3 @@ export declare enum LoyaltyTransactionType {
     EXPIRE = "EXPIRE",
     FRAUD_REVERSAL = "FRAUD_REVERSAL"
 }
-//# sourceMappingURL=loyalty.d.ts.map

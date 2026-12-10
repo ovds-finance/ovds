@@ -5,7 +5,7 @@ generator client {
 
 /// zod-prisma-types — generates Zod schemas for every Prisma model and enum.
 /// Output goes to packages/contracts/src/prisma-zod/ (browser-safe, no Node deps).
-/// Run: npm run db:generate:zod
+/// Run: pnpm run db:generate:zod
 generator zod {
   provider                         = "zod-prisma-types"
   output                           = "../../contracts/src/prisma-zod"
@@ -437,7 +437,8 @@ model AuditLog {
   //   2. admin audit log:   WHERE companyId = ? ORDER BY createdAt DESC
   @@index([action, createdAt], map: "AuditLog_action_createdAt_idx")
   @@index([companyId, createdAt(sort: Desc)], map: "AuditLog_companyId_createdAt_idx")
-  // Log rotation index: DELETE FROM auditlog WHERE createdAt < ?
+  // Retention index — supports cold-archival export queries (SELECT … WHERE createdAt < ?).
+  // IMPORTANT: rows MUST be exported to cold storage, never deleted (Proc. 983/2016 Art. 19 — 10-year minimum).
   @@index([createdAt], map: "AuditLog_createdAt_idx")
   @@map("auditlog")
 }
@@ -586,7 +587,7 @@ model BankTransactionFx {
 
 /// Auto-match rule — maps a description pattern to a transaction category.
 /// Replaces the previous systemsetting KV store approach.
-/// Run: npm run db:push && npm run db:generate
+/// Run: pnpm run db:push && pnpm run db:generate
 model BankMatchingRule {
   id           String   @id @default(uuid())
   companyId    String?
@@ -899,20 +900,16 @@ model Company {
   teamSize                   String?                      @db.VarChar(50)
   settings                   String?                      @db.LongText
   ifrsConfig                 String?                      @db.LongText
-  /**
-   * securityPolicy — per-tenant ABAC configuration stored as a JSON string.
-   * Parsed shape: CompanySecurityPolicy (see access-policy.service.ts).
-   * Fields:
-   *   ipWhitelist    — CIDR blocks / exact IPs allowed for sensitive operations
-   *   allowedHours   — { start: "09:00", end: "17:00", timezone: "Africa/Addis_Ababa" }
-   *   mfaRequired    — force MFA for write/approve operations
-   *   sensitivePerms — override the default sensitive-permission list
-   */
   securityPolicy             String?                      @db.LongText
+  /// Reference to the sector template applied during onboarding
+  sectorTemplateId           String?                      @db.VarChar(36)
+  sectorTemplate             SectorTemplate?              @relation(fields: [sectorTemplateId], references: [id])
   createdAt                  DateTime                     @default(now())
   autoUpdate                 Boolean                      @default(false)
   currentVersion             String?                      @default("2.0.0")
   environment                AppEnvironment               @default(PRODUCTION)
+  isActive                     Boolean                      @default(true)
+  disabledAt                   DateTime?
   adminCreatedMenuItem       AdminCreatedMenuItem[]
   auditEngagement            AuditEngagement[]
   auditFirm                  AuditFirm[]
@@ -932,6 +929,7 @@ model Company {
   financialStatementTemplate FinancialStatementTemplate[]
   ifrsstandard               ifrsstandard[]
   incomeTaxFiling            IncomeTaxFiling[]
+  scheduleCDeclaration       ScheduleCDeclaration[]
   totFiling                  TotFiling[]
   intercompanyFrom           InterCompanyTransaction[]    @relation("intercompanytransaction_fromCompanyIdTocompany")
   intercompanyTo             InterCompanyTransaction[]    @relation("intercompanytransaction_toCompanyIdTocompany")
@@ -949,6 +947,7 @@ model Company {
   reward                     Reward[]
   shift                      Shift[]
   user                       User[]
+  companyUsers               CompanyUser[]
   vatFiling                  VatFiling[]
   vendor                     Vendor[]
   lease                      Lease[]
@@ -978,81 +977,81 @@ model Company {
   monetizationTrial          MonetizationTrial[]
   monetizationEntitlement    MonetizationEntitlement[]
   subscriptionUpdate         SubscriptionUpdate[]
-  offlineInvoiceQueue      OfflineInvoiceQueue[]
-  offlineDeviceRegistry    OfflineDeviceRegistry[]
-  clientNode               ClientNode[]
-  workOrders               WorkOrder[]
-  bomHeaders               BomHeader[]
-  taxProfile               CompanyTaxProfile?
-  vatInputLedger           VatInputLedger[]         @relation("CompanyVatInputLedger")
-  vatOutputLedger          VatOutputLedger[]        @relation("CompanyVatOutputLedger")
-  vatReverseCharge         VatReverseCharge[]       @relation("CompanyVatReverseCharge")
-  vatRefundClaim           VatRefundClaim[]         @relation("CompanyVatRefundClaim")
-  vatNote                  VatNote[]                @relation("CompanyVatNote")
-  vatWithholding           VatWithholding[]         @relation("CompanyVatWithholding")
-  vatExportEvidence        VatExportEvidence[]      @relation("CompanyVatExportEvidence")
-  vatETaxSubmission        VatETaxSubmission[]      @relation("CompanyVatETaxSubmission")
-  vatDeclaration           VatDeclaration[]
-  modularSettings         Setting[]                 @relation("CompanySettings")
-  companyModuleSettings   CompanyModule[]
-  appInstallations        AppInstallation[]
-  moduleDownloadJobs      ModuleDownloadJob[]
-  customRoles             RoleDefinition[]
-  customPermissions       Permission[]
-  companySettingValues    SettingValue[]
-  moduleSettings         ModuleSetting[]
-  verifiedLedgerStates   VerifiedLedgerState[]
-  webhookEndpoints       WebhookEndpoint[]
-  financialTrackings     FinancialTracking[]
-  geographicTaxRules     GeographicTaxRule[]
-  ocrExtractions         OcrExtraction[]
-  receiptStorages        ReceiptStorage[]
-  multiCurrencyExceptions MultiCurrencyException[]
-  dualNodeVerifications  DualNodeVerification[]
-  assetLiabilityLoops    AssetLiabilityLoop[]
-  profileMetadataScopes  ProfileMetadataScope[]
-  profileMetadatas       ProfileMetadata[]
+  offlineInvoiceQueue        OfflineInvoiceQueue[]
+  offlineDeviceRegistry      OfflineDeviceRegistry[]
+  clientNode                 ClientNode[]
+  workOrders                 WorkOrder[]
+  bomHeaders                 BomHeader[]
+  taxProfile                 CompanyTaxProfile?
+  vatInputLedger             VatInputLedger[]         @relation("CompanyVatInputLedger")
+  vatOutputLedger            VatOutputLedger[]        @relation("CompanyVatOutputLedger")
+  vatReverseCharge           VatReverseCharge[]       @relation("CompanyVatReverseCharge")
+  vatRefundClaim             VatRefundClaim[]         @relation("CompanyVatRefundClaim")
+  vatNote                    VatNote[]                @relation("CompanyVatNote")
+  vatWithholding             VatWithholding[]         @relation("CompanyVatWithholding")
+  vatExportEvidence          VatExportEvidence[]      @relation("CompanyVatExportEvidence")
+  vatETaxSubmission          VatETaxSubmission[]      @relation("CompanyVatETaxSubmission")
+  vatDeclaration             VatDeclaration[]
+  modularSettings            Setting[]                 @relation("CompanySettings")
+  companyModuleSettings      CompanyModule[]
+  appInstallations           AppInstallation[]
+  moduleDownloadJobs         ModuleDownloadJob[]
+  customRoles                RoleDefinition[]
+  customPermissions          Permission[]
+  companySettingValues       SettingValue[]
+  moduleSettings             ModuleSetting[]
+  verifiedLedgerStates       VerifiedLedgerState[]
+  webhookEndpoints           WebhookEndpoint[]
+  financialTrackings         FinancialTracking[]
+  geographicTaxRules         GeographicTaxRule[]
+  ocrExtractions             OcrExtraction[]
+  receiptStorages            ReceiptStorage[]
+  multiCurrencyExceptions    MultiCurrencyException[]
+  dualNodeVerifications      DualNodeVerification[]
+  assetLiabilityLoops        AssetLiabilityLoop[]
+  profileMetadataScopes      ProfileMetadataScope[]
+  profileMetadatas           ProfileMetadata[]
   payrollDeductionCalculations PayrollDeductionCalculation[]
-  batchPayouts           BatchPayout[]
-  entities               Entity[]
-  stockMovements         StockMovement[]
-  purchaseReceipts       PurchaseReceipt[]
-  bankStatementLines     BankStatementLine[]
-  syncQueues             SyncQueue[]
-  periodCloses           PeriodClose[]
-  iotFiscalEvents        IotFiscalEvent[]
-  whtWithholdings        WhtWithholding[]
-  payrollLines           PayrollLine[]
-  featureEntitlements    FeatureEntitlement[]
-  eclProvisions          EclProvision[]
-  ifrs15Schedules        Ifrs15Schedule[]
-  fixedAssetDisposals    FixedAssetDisposal[]
-  fxRates                FxRate[]
-  entityGroups           EntityGroup[]
-  eliminationEntries     EliminationEntry[]
-  translationReserves    TranslationReserve[]
-  reportDefinitions      ReportDefinition[]
-  reportLines            ReportLine[]
-  customFields           CustomField[]
-  customFieldValues      CustomFieldValue[]
-  eimsSourceSystems      EimsSourceSystem[]
-  notifications          Notification[]
-  notificationCampaigns  NotificationCampaign[]
-  paymentBatchItems      PaymentBatchItem[]
-  accrualPostings        AccrualPosting[]
-  ledgerEntries          LedgerEntry[]
-  salesOrderCreditNoteItems SalesOrderCreditNoteItem[]
-  bankFxRates            BankFxRate[]
+  batchPayouts               BatchPayout[]
+  entities                   Entity[]
+  stockMovements             StockMovement[]
+  purchaseReceipts           PurchaseReceipt[]
+  bankStatementLines         BankStatementLine[]
+  syncQueues                 SyncQueue[]
+  periodCloses               PeriodClose[]
+  iotFiscalEvents            IotFiscalEvent[]
+  whtWithholdings            WhtWithholding[]
+  payrollLines               PayrollLine[]
+  featureEntitlements        FeatureEntitlement[]
+  eclProvisions              EclProvision[]
+  ifrs15Schedules            Ifrs15Schedule[]
+  fixedAssetDisposals        FixedAssetDisposal[]
+  fxRates                    FxRate[]
+  entityGroups               EntityGroup[]
+  eliminationEntries         EliminationEntry[]
+  translationReserves        TranslationReserve[]
+  reportDefinitions          ReportDefinition[]
+  reportLines                ReportLine[]
+  customFields               CustomField[]
+  customFieldValues          CustomFieldValue[]
+  eimsSourceSystems          EimsSourceSystem[]
+  notifications              Notification[]
+  notificationCampaigns      NotificationCampaign[]
+  paymentBatchItems          PaymentBatchItem[]
+  accrualPostings            AccrualPosting[]
+  ledgerEntries              LedgerEntry[]
+  salesOrderCreditNoteItems  SalesOrderCreditNoteItem[]
+  bankFxRates                BankFxRate[]
   bankTransactionFxAdjustments BankTransactionFx[]
-  ledgerMappingRules     LedgerMappingRule[]
-  fiscalYears            FiscalYear[]
-  securityAssessment     SecurityAssessment[]
-  cyberAudits            CyberAudit[]
+  ledgerMappingRules         LedgerMappingRule[]
+  fiscalYears                FiscalYear[]
+  securityAssessment         SecurityAssessment[]
+  cyberAudits                CyberAudit[]
   masterComplianceChecklists MasterComplianceChecklist[]
-   accreditationChecklists    AccreditationChecklist[]
-   licenseActivations       LicenseActivation[]
+  accreditationChecklists    AccreditationChecklist[]
+  licenseActivations         LicenseActivation[]
 
-   @@map("company")
+  @@map("company")
 }
 
 model CustomField {
@@ -1573,6 +1572,30 @@ model IncomeTaxFiling {
   @@map("incometaxfiling")
 }
 
+/// Schedule C — Business Income Tax Declaration (Proc. 1395/2025)
+/// Stores full declaration payload for all 6 variants:
+///   Sector Based / Consolidated × General-Commercial / Bank / Insurance
+model ScheduleCDeclaration {
+  id             String   @id @default(uuid())
+  year           Int
+  sector         String   // GENERAL_COMMERCIAL | BANK | INSURANCE
+  formType       String   // SECTOR_BASED | CONSOLIDATED
+  taxpayerInfo   String   @db.LongText  // JSON of ScheduleCTaxpayerInfo
+  lines          String   @db.LongText  // JSON of masterLine -> ScheduleCLineValue
+  status         String   @default("DRAFT") // DRAFT | FILED | PAID | EXEMPT
+  ercaReference  String?  @db.VarChar(100)
+  filedAt        DateTime?
+  companyId      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  company        Company? @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, year, sector, formType])
+  @@index([companyId], map: "ScheduleCDeclaration_companyId_idx")
+  @@index([year], map: "ScheduleCDeclaration_year_idx")
+  @@map("schedulecdeclaration")
+}
+
 /// Turnover Tax (TOT) filing — Category B taxpayers (annual revenue < ETB 2M)
 /// Proclamation No. 1395/2025: 2% on goods, 10% on services, due 30th of following month
 model TotFiling {
@@ -1907,6 +1930,10 @@ model InvoicePayment {
   interactionType   String?          @db.VarChar(30)
   processType       String?          @db.VarChar(30)
   journalEntryId    String?          @db.VarChar(36)
+  /// Gateway transaction reference (Chapa tx_ref, Telebirr transactionId, etc.)
+  gatewayRef        String?          @db.VarChar(200)
+  /// Gateway name: 'telebirr' | 'chapa' | 'cbebirr' | 'awash' | 'dashen' | 'amole'
+  gatewayName       String?          @db.VarChar(50)
   bankAccountId     String?
   bankTransactionId String?
   invoice           Invoice          @relation(fields: [invoiceId], references: [id], onDelete: Cascade, map: "InvoicePayment_invoiceId_fkey")
@@ -1918,6 +1945,7 @@ model InvoicePayment {
   @@index([invoiceId], map: "InvoicePayment_invoiceId_idx")
   @@index([reference], map: "InvoicePayment_reference_idx")
   @@index([telecomRef], map: "InvoicePayment_telecomRef_idx")
+  @@index([gatewayRef],  map: "InvoicePayment_gatewayRef_idx")
   @@index([journalEntryId])
   @@index([companyId])
   @@map("invoicepayment")
@@ -1938,6 +1966,11 @@ model BillPayment {
   journalEntryId    String?          @db.VarChar(36)
   bankAccountId     String?
   bankTransactionId String?
+  /// Gateway transaction reference (Chapa tx_ref, Telebirr transactionId, etc.)
+  /// Populated when the payment was initiated via a payment gateway.
+  gatewayRef        String?          @db.VarChar(200)
+  /// Gateway name: 'telebirr' | 'chapa' | 'cbebirr' | 'awash' | 'dashen' | 'amole'
+  gatewayName       String?          @db.VarChar(50)
   bill              Bill             @relation(fields: [billId], references: [id], onDelete: Cascade)
   journalEntry      JournalEntry?    @relation(fields: [journalEntryId], references: [id])
   bankAccount       BankAccount?     @relation(fields: [bankAccountId], references: [id])
@@ -1947,6 +1980,7 @@ model BillPayment {
   @@index([billId])
   @@index([journalEntryId])
   @@index([companyId])
+  @@index([gatewayRef])
   @@map("billpayment")
 }
 
@@ -2207,7 +2241,10 @@ model LedgerEntry {
   debit          Decimal      @default(0.0)
   credit         Decimal      @default(0.0)
   company        Company?     @relation(fields: [companyId], references: [id], map: "LedgerEntry_companyId_fkey")
-  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  /// onDelete: Restrict — LedgerEntry rows are immutable GL posts.
+  /// A JournalEntry cannot be physically deleted once it has posted GL lines.
+  /// Use status=VOIDED + a linked reversal entry for corrections.
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
   account        Account      @relation(fields: [accountId], references: [id])
 
   @@index([companyId], map: "LedgerEntry_companyId_idx")
@@ -2862,12 +2899,30 @@ model User {
   fcmToken            String?    @db.VarChar(512)
   auditLog            AuditLog[]
   company             Company?   @relation(fields: [companyId], references: [id])
+  companyUsers        CompanyUser[]
   employee            Employee?  @relation("EmployeeUser", fields: [employeeId], references: [id], onDelete: SetNull)
   userApp             UserApp[]
   userRoles           UserRole[]
 
   @@index([companyId], map: "User_companyId_idx")
   @@map("user")
+}
+
+/// G1: multi-company membership — a user may belong to many companies,
+/// each with their own role. User.companyId remains the primary/default
+/// company (JWT). Backfilled from User.companyId by migration
+/// 20261209000001_add_companyuser_and_company_active.
+model CompanyUser {
+  userId    String   @db.VarChar(191)
+  companyId String   @db.VarChar(191)
+  role      String   @default("EMPLOYEE") @db.VarChar(50)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, companyId])
+  @@index([companyId], map: "company_user_companyId_idx")
+  @@map("company_user")
 }
 
 model VatETaxSubmission {
@@ -3767,6 +3822,61 @@ model CompanyModule {
   @@map("company_module")
 }
 
+/// Sector-based module templates (presets).
+/// When a company registers and selects a sector, this template
+/// defines which modules are auto-enabled and their default settings.
+model SectorTemplate {
+  id              String    @id @default(uuid())
+  key             String    @unique @db.VarChar(50)
+  name            String    @db.VarChar(100)
+  description     String?   @db.Text
+  icon            String?   @db.VarChar(50)
+  sortOrder       Int       @default(0)
+  isActive        Boolean   @default(true)
+  /// JSON array of module keys to enable: ["sales", "purchases", "inventory", ...]
+  enabledModules  String    @db.LongText
+  /// JSON object of default settings per module: {"sales": {"defaultCurrency": "ETB"}, ...}
+  defaultSettings String?   @db.LongText
+  /// JSON array of required feature flags: ["vat", "payroll", ...]
+  requiredFeatures String?  @db.LongText
+  /// JSON object of sector-specific custom fields
+  customFields    String?   @db.LongText
+  /// JSON object of sector-specific navigation overrides
+  navigationConfig String?  @db.LongText
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  companies       Company[]
+
+  @@index([isActive, sortOrder])
+  @@map("sector_template")
+}
+
+/// Dynamic form schema definitions using JSON Schema.
+/// Stores form structures for tax forms, compliance documents, and
+/// sector-specific data collection that vary by jurisdiction and sector.
+model DynamicFormSchema {
+  id              String    @id @default(uuid())
+  key             String    @unique @db.VarChar(100)
+  name            String    @db.VarChar(200)
+  description     String?   @db.Text
+  category        String    @db.VarChar(50)  // TAX_FORM, COMPLIANCE, ONBOARDING, CUSTOM
+  sector          String?   @db.VarChar(50)  // Optional: sector-specific form
+  countryCode     String?   @db.VarChar(2)   // Optional: country-specific form
+  version         String    @default("1.0") @db.VarChar(20)
+  /// JSON Schema Draft 7/2019-09 compliant schema
+  schemaJson      String    @db.LongText
+  /// UI Schema for form rendering (field order, widgets, layout)
+  uiSchemaJson    String?   @db.LongText
+  isActive        Boolean   @default(true)
+  isSystem        Boolean   @default(false)  // System forms cannot be deleted
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([category, sector, countryCode])
+  @@index([isActive])
+  @@map("dynamic_form_schema")
+}
+
 /// Centralized UI input definitions for settings.
 /// Decouples input metadata (options, validation, layout) from Setting rows.
 model SettingInput {
@@ -4241,6 +4351,19 @@ enum Role {
   COMPLIANCE
   /// Data Clerk / Secretary — input items, inventory, draft sales entries only
   DATA_CLERK
+  /// Guest user awaiting taxpayer verification (registration flow)
+  GUEST_PENDING_VERIFICATION
+  /// Taxpayer identity verified via TIN / eTax
+  VERIFIED_TAXPAYER
+  /// POS sync service account — verified machine identity
+  VERIFIED_POS_SYNC
+  /// External auditor — verified statutory audit identity
+  VERIFIED_AUDITOR
+  /// MoR Tax Inspector — real-time read-only access to OVDS tax control accounts
+  /// (VAT ledger, WHT certificates, EIMS registrations, OVDS declarations).
+  /// Cannot access full IFRS financial statements. Provisioned by the
+  /// regulator authority, not by the taxpayer.
+  TAX_INSPECTOR
 }
 
 enum BiometricType {
@@ -8804,7 +8927,7 @@ model ReportLine {
 
 /// Persists which apps are installed per-company.
 /// Supports both cloud and on-premise deployments.
-/// Run: npm run db:push && npm run db:generate
+/// Run: pnpm run db:push && pnpm run db:generate
 model AppInstallation {
   id          String    @id @default(uuid())
   companyId   String
@@ -9608,6 +9731,8 @@ model VatFilingRecord {
   dueDate         DateTime?
   amendmentOf     String?  @db.VarChar(36)
   notes           String?  @db.Text
+  /// FK to AuditCertificate — set when an auditor signs off this filing (Framework §4 Step 5)
+  auditCertificateId String? @db.VarChar(36)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -9617,6 +9742,7 @@ model VatFilingRecord {
   @@index([tenantId, countryCode, periodKey])
   @@index([status])
   @@index([dueDate])
+  @@index([auditCertificateId])
   @@map("vat_filing_record")
 }
 
@@ -9662,4 +9788,338 @@ model VatReportArtifact {
   @@index([filingId])
   @@index([expiresAt])
   @@map("vat_report_artifact")
+}
+
+
+
+
+// =============================================================================
+// IMMUTABLE AUDIT CHAIN
+// Implements the hash-chain (dataHash→chainHash→previousHash) required by
+// §1 of the FAMS+OVDS Compliance Framework and Proc. 983/2016 Art. 19.
+//
+// Every JournalEntry creation and every AuditLog write must call
+// AuditChainService.append() so the chain is maintained continuously.
+// The chain can be verified at any time by AuditChainService.verify().
+// =============================================================================
+
+/// Tamper-evident hash chain for GL entries and audit events.
+/// Each row's chainHash = SHA-256( entityType | entityId | dataHash | previousHash ).
+/// A broken chain (chainHash mismatch) proves tampering.
+model AuditLedgerChain {
+  id          String   @id @default(uuid())
+  companyId   String   @db.VarChar(36)
+  /// 'JournalEntry' | 'AuditLog' | 'EimsRegistration'
+  entityType  String   @db.VarChar(50)
+  entityId    String   @db.VarChar(36)
+  /// SHA-256 of the canonical JSON payload of the referenced entity row.
+  dataHash    String   @db.VarChar(64)
+  /// chainHash of the immediately preceding row for this companyId (null = genesis).
+  previousHash String? @db.VarChar(64)
+  /// SHA-256( entityType || entityId || dataHash || (previousHash ?? '') )
+  chainHash   String   @db.VarChar(64)
+  createdAt   DateTime @default(now())
+
+  @@index([companyId])
+  @@index([entityType, entityId])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@map("audit_ledger_chain")
+}
+
+// =============================================================================
+// THREE-WAY RECONCILIATION (FAMS+OVDS Framework §2 — Universal Transaction Bus)
+//
+// Links the three independent legs of every fiscal event into a single
+// auditable record:
+//   Leg 1 — Commercial event  : EimsRegistration (IRN / e-invoice)
+//   Leg 2 — Financial settle  : BankTransaction (settlement reference)
+//   Leg 3 — Tax filing        : VatDeclaration period key
+//
+// Status values:
+//   PENDING    — created, one or more legs not yet matched
+//   PARTIAL    — at least one leg matched
+//   MATCHED    — all three legs present and amounts agree
+//   DISCREPANT — amounts do not agree across legs (triggers fraud review)
+// =============================================================================
+
+/// Universal transaction bus record — joins commercial event, settlement and
+/// tax declaration for a single fiscal transaction.
+model UniversalTransaction {
+  id                 String   @id @default(uuid())
+  companyId          String   @db.VarChar(36)
+
+  // ── Leg 1: Commercial event (e-invoice / IRN) ──────────────────────────────
+  /// IRN assigned by MoR EIMS on e-invoice registration
+  irnRef             String?  @db.VarChar(64)
+  /// OVDS invoice id (links to Invoice model)
+  invoiceId          String?  @db.VarChar(36)
+  /// Invoice total amount (ETB)
+  invoiceAmount      Decimal? @db.Decimal(18, 2)
+
+  // ── Leg 2: Financial settlement ────────────────────────────────────────────
+  /// Bank transaction or Telebirr reference number from settlement
+  settlementRef      String?  @db.VarChar(200)
+  /// Settled amount (ETB)
+  settlementAmount   Decimal? @db.Decimal(18, 2)
+  /// Settlement timestamp
+  settledAt          DateTime?
+
+  // ── Leg 3: Tax filing declaration ──────────────────────────────────────────
+  /// VAT declaration / filing period (YYYY-MM)
+  vatPeriod          String?  @db.VarChar(7)
+  /// VatFilingRecord id
+  vatFilingId        String?  @db.VarChar(36)
+  /// VAT amount claimed/reported for this transaction
+  vatAmount          Decimal? @db.Decimal(18, 2)
+
+  // ── Match status ───────────────────────────────────────────────────────────
+  /// PENDING | PARTIAL | MATCHED | DISCREPANT
+  matchStatus        String   @default("PENDING") @db.VarChar(20)
+  /// JSON: breakdown of any amount discrepancies
+  discrepancyNotes   String?  @db.LongText
+  /// Who or what last updated the match status
+  resolvedBy         String?  @db.VarChar(100)
+  resolvedAt         DateTime?
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([companyId])
+  @@index([companyId, matchStatus])
+  @@index([irnRef])
+  @@index([settlementRef])
+  @@index([vatPeriod])
+  @@index([invoiceId])
+  @@map("universal_transaction")
+}
+
+// =============================================================================
+// CRYPTOGRAPHIC AUDIT SIGN-OFF (FAMS+OVDS Framework §4 Step 5)
+//
+// Before a statutory OVDS return or IFRS financial statement can be filed,
+// an authorised auditor must sign the declaration digest with their RSA key.
+// The resulting AuditCertificate is the immutable gate record.
+//
+// Flow:
+//   1. VatFilingRecord reaches SUBMITTED status.
+//   2. Authorised auditor requests a sign-off (POST /audit/sign-off).
+//   3. Backend computes declarationDigest = SHA-256(filingId + periodKey + netVatPayable).
+//   4. Auditor's client signs the digest with their RSA-4096 private key.
+//   5. AuditCertificateService verifies the signature against the auditor's
+//      public key (stored in AuditorEngagement.publicKey).
+//   6. AuditCertificate row is created — immutable.
+//   7. VatFilingRecord.auditCertificateId is set.
+// =============================================================================
+
+/// Cryptographic sign-off record for a statutory VAT/IFRS filing.
+/// Created when an authorised auditor signs the declaration digest.
+/// Once created, this record is NEVER updated or deleted.
+model AuditCertificate {
+  id                  String   @id @default(uuid())
+  companyId           String   @db.VarChar(36)
+  /// The VatFilingRecord this certificate covers
+  filingId            String   @db.VarChar(36)
+  /// Period signed (YYYY-MM)
+  periodKey           String   @db.VarChar(20)
+  /// TIN of the signing auditor (from AuditorEngagement.auditorTin)
+  auditorTin          String   @db.VarChar(20)
+  /// SHA-256 of (filingId + '|' + periodKey + '|' + netVatPayable)
+  declarationDigest   String   @db.VarChar(64)
+  /// RSA-4096 or ECDSA signature over declarationDigest, base64-encoded
+  auditorSignature    String   @db.LongText
+  /// Algorithm used: 'RSA-SHA512' | 'ECDSA-SHA256'
+  signatureAlgorithm  String   @default("RSA-SHA512") @db.VarChar(30)
+  /// true = signature verified against auditor's registered public key
+  signatureVerified   Boolean  @default(false)
+  /// ISO timestamp when signature was verified
+  verifiedAt          DateTime?
+  /// SHA-256 of this entire certificate row (tamper-evidence)
+  certificateHash     String?  @db.VarChar(64)
+  signedAt            DateTime @default(now())
+  createdAt           DateTime @default(now())
+
+  /// Back-link to the StatutoryAuditEngagement this certificate was issued under
+  engagementId        String?  @db.VarChar(36)
+  engagement          StatutoryAuditEngagement? @relation("EngagementCertificates", fields: [engagementId], references: [id])
+
+  @@index([companyId])
+  @@index([filingId])
+  @@index([auditorTin])
+  @@index([periodKey])
+  @@map("audit_certificate")
+}
+
+// =============================================================================
+// CONSTRUCTION SECTOR (FAMS+OVDS Framework §2 — Cross-Sector Audit Control)
+//
+// Construction-specific audit controls:
+//   • Interim Payment Certificates (IPC) — certified progress billing
+//   • 5–10% retention receivables held back from each certificate
+//   • 2% WHT deducted on sub-contractor payouts
+// =============================================================================
+
+/// Interim Payment Certificate — certified progress billing on a construction
+/// project. Linked to a ProjectMilestone for milestone-based certification.
+model InterimPaymentCertificate {
+  id              String    @id @default(uuid())
+  companyId       String    @db.VarChar(36)
+  projectId       String    @db.VarChar(36)
+  /// Sequential IPC number (e.g. IPC-2026-001)
+  certificateNo   String    @db.VarChar(50)
+  /// Linked project milestone this certificate certifies
+  milestoneId     String?   @db.VarChar(36)
+  /// Cumulative certified work value to date (ETB)
+  cumulativeValue Decimal   @default(0) @db.Decimal(18, 2)
+  /// Gross amount certified this period (before retention and WHT)
+  grossAmount     Decimal   @default(0) @db.Decimal(18, 2)
+  /// Retention percentage applied (5–10%)
+  retentionPct    Decimal   @default(0.05) @db.Decimal(5, 4)
+  /// Retention amount withheld this certificate
+  retentionAmount Decimal   @default(0) @db.Decimal(18, 2)
+  /// 2% WHT on sub-contractor portion of this certificate
+  whtAmount       Decimal   @default(0) @db.Decimal(18, 2)
+  /// Net payable after retention and WHT
+  netPayable      Decimal   @default(0) @db.Decimal(18, 2)
+  /// DRAFT | CERTIFIED | INVOICED | PAID | DISPUTED
+  status          String    @default("DRAFT") @db.VarChar(20)
+  /// TIN of the certifying engineer
+  certifiedByTin  String?   @db.VarChar(20)
+  certifiedAt     DateTime?
+  /// Engineer's digital signature over certificate hash
+  certSignature   String?   @db.LongText
+  /// SHA-256 integrity hash of the certificate content
+  documentHash    String?   @db.VarChar(64)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([companyId, certificateNo])
+  @@index([companyId, projectId])
+  @@index([companyId, status])
+  @@map("interim_payment_certificate")
+}
+
+/// Retention receivable — the cumulative retention held by the client on a
+/// construction project, releasable at contract completion or defect-liability
+/// period expiry.
+model RetentionReceivable {
+  id                  String    @id @default(uuid())
+  companyId           String    @db.VarChar(36)
+  projectId           String    @db.VarChar(36)
+  /// Total retention withheld to date (ETB)
+  retentionHeld       Decimal   @default(0) @db.Decimal(18, 2)
+  /// Retention released to date (ETB)
+  retentionReleased   Decimal   @default(0) @db.Decimal(18, 2)
+  /// Current outstanding balance = retentionHeld - retentionReleased
+  balance             Decimal   @default(0) @db.Decimal(18, 2)
+  /// Contractual retention terms description
+  terms               String?   @db.Text
+  /// Defect liability period expiry — retention releasable after this date
+  dlpExpiryAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([companyId, projectId])
+  @@index([companyId, dlpExpiryAt])
+  @@map("retention_receivable")
+}
+
+// =============================================================================
+// LOGISTICS SECTOR (FAMS+OVDS Framework §2)
+//
+// Digital Waybills — required to unlock Input VAT claims on physical goods
+// above the transport threshold. Without a verified waybill, the input-VAT
+// claim is blocked.
+// =============================================================================
+
+/// Digital Waybill — electronic transport document for movement of physical
+/// goods. Issued by licensed transporters and verifiable via the Logistics
+// Control System (LCS).
+model Waybill {
+  id                String    @id @default(uuid())
+  companyId         String    @db.VarChar(36)
+  /// Waybill number issued by the transporter
+  waybillNo         String    @db.VarChar(50)
+  /// Transporter TIN
+  transporterTin    String    @db.VarChar(20)
+  /// Origin address
+  origin            String    @db.VarChar(300)
+  /// Destination address
+  destination       String    @db.VarChar(300)
+  /// Goods description
+  goodsDescription  String    @db.VarChar(500)
+  /// Weight in kg
+  weightKg          Decimal?  @db.Decimal(12, 3)
+  /// Number of packages
+  packageCount      Int?
+  /// Declared value of goods (ETB)
+  declaredValue     Decimal   @default(0) @db.Decimal(18, 2)
+  /// Linked commercial invoice IRN for the goods being transported
+  linkedIrn         String?   @db.VarChar(64)
+  /// Linked VatInputLedger entry claiming input VAT on these goods
+  vatInputLedgerId  String?   @db.VarChar(36)
+  /// PENDING | ISSUED | IN_TRANSIT | DELIVERED | CANCELLED
+  status            String    @default("PENDING") @db.VarChar(20)
+  /// SHA-256 integrity hash of the waybill content
+  documentHash      String?   @db.VarChar(64)
+  issuedAt          DateTime?
+  deliveredAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([companyId, waybillNo])
+  @@index([companyId, status])
+  @@index([transporterTin])
+  @@index([linkedIrn])
+  @@map("waybill")
+}
+
+// =============================================================================
+// STATUTORY AUDIT ENGAGEMENT (cryptographic sign-off context)
+//
+// Stores the statutory engagement record for external auditors operating on a
+// specific company. Carries the auditor's RSA-4096 public key used to verify
+// their cryptographic sign-off on OVDS returns (AuditCertificate).
+//
+// When an audit engagement is created, the external auditor provides their
+// PEM-encoded RSA-4096 public key. AuditCertificateService.createSignOff()
+// looks up this key to verify the auditor's signature on the declaration digest.
+// =============================================================================
+
+/// Statutory audit engagement — links an external auditor to a company for a
+/// defined period and stores their RSA public key for sign-off verification.
+model StatutoryAuditEngagement {
+  id              String    @id @default(uuid())
+  companyId       String    @db.VarChar(36)
+  /// TIN of the external auditor (must match AuditCertificate.auditorTin)
+  auditorTin      String    @db.VarChar(20)
+  auditorName     String    @db.VarChar(200)
+  /// Audit firm / entity name
+  firmName        String?   @db.VarChar(200)
+  /// Fiscal year / period this engagement covers (e.g. "2026" or "2025-2026")
+  engagementPeriod String   @db.VarChar(30)
+  /// Type: INTERNAL | EXTERNAL | FORENSIC | TAX
+  engagementType  String    @default("EXTERNAL") @db.VarChar(20)
+  /// PEM-encoded RSA-4096 or ECDSA public key for cryptographic sign-off
+  auditorPublicKey String?  @db.LongText
+  /// Algorithm matching the key: 'RSA-SHA512' | 'ECDSA-SHA256'
+  keyAlgorithm    String    @default("RSA-SHA512") @db.VarChar(30)
+  /// ACTIVE | COMPLETED | REVOKED
+  status          String    @default("ACTIVE") @db.VarChar(20)
+  /// Company owner authorized this engagement (digital authorization step)
+  authorizedByUserId String? @db.VarChar(36)
+  authorizedAt    DateTime?
+  /// Engagement start date
+  startDate       DateTime
+  /// Engagement end date — access is blocked after this
+  endDate         DateTime?
+  /// All AuditCertificates issued under this engagement
+  certificates    AuditCertificate[] @relation("EngagementCertificates")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([companyId])
+  @@index([auditorTin])
+  @@index([companyId, status])
+  @@index([endDate])
+  @@map("statutory_audit_engagement")
 }

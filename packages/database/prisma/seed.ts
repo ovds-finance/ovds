@@ -241,7 +241,8 @@ async function seedCore() {
     { key: 'withholding_rate',         value: '3',         },
     { key: 'wht_goods_rate',           value: '3',         },
     { key: 'wht_goods_threshold',      value: '10000',     },
-    { key: 'wht_service_threshold',    value: '3000',      },
+    // ETB 500 — Proc. 1395/2025 Art. 94 (raised from 3,000 under old law)
+    { key: 'wht_service_threshold',    value: '500',       },
     // Phase 6 — DRRF
     { key: 'drrf_rate',                value: '1',         },
     { key: 'drrf_service_rate',        value: '5',         },

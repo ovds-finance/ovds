@@ -453,4 +453,3 @@ export interface MoRSubmissionPackage {
     generatedAt: string;
     validUntil: string;
 }
-//# sourceMappingURL=report.types.d.ts.map

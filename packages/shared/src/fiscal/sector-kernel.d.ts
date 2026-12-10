@@ -24,4 +24,3 @@ export interface SectorKernelConfig {
 }
 export declare const SECTOR_KERNEL_CONFIGS: SectorKernelConfig[];
 export declare function getSectorConfig(sector: BusinessSector): SectorKernelConfig;
-//# sourceMappingURL=sector-kernel.d.ts.map

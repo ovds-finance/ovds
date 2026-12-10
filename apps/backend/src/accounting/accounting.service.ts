@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../common/prisma.service';
-import { AuditLogService } from '../audit-log/audit-log.service';
 import { AccountingDeclarationService } from '@ovds/domains-accounting';
+
+import { AuditLogService } from '../audit-log/audit-log.service';
+import { PrismaService } from '../common/prisma.service';
 
 export interface AccountingDeclarationListQuery {
   companyId?: string;

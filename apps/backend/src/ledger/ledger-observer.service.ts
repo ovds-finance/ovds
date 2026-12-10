@@ -9,8 +9,9 @@
  * handled here — with zero coupling between the Sales and Ledger modules.
  */
 
-import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+
+import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EventBus } from '@ovds/core';
 import {

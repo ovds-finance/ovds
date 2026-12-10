@@ -11,7 +11,7 @@ import { SyncController } from './sync.controller';
 // The ingest zone authenticates machine callers against the m2m_api_key table
 // through the shared guard, so ovds-sync and cloud-api can never drift on how a
 // key is read, hashed, or scoped.
-const m2mAuth = createM2mAuthModule({ prismaToken: PRISMA_CLIENT });
+const m2mAuth = createM2mAuthModule({ prismaToken: PRISMA_CLIENT as string | symbol });
 
 @Module({
   imports: [

@@ -40,3 +40,4 @@ export { AbstractVatRuleEngine }                                   from './vat/v
 export { VatModule }                                               from './vat/vat-module';
 export { VatModuleRegistry, getVatModuleRegistry, resetVatModuleRegistry } from './vat/vat-module-registry';
 export { VatReportEngine, getVatReportEngine, resetVatReportEngine }        from './vat/report/vat-report-engine';
+export * from './cqrs';

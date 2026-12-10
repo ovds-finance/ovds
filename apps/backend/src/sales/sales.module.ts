@@ -9,8 +9,9 @@ import { FiscalInvoiceService } from '../fiscal-invoice/fiscal-invoice.service';
 import { EstimatesService } from './estimates.service';
 import { InvoiceDomainEventService } from './invoice-domain-event.service';
 import { InvoiceSchedulerService } from './invoice-scheduler.service';
-import { SalesController } from './sales.controller';
+import { ReceiptService } from './receipt.service';
 import { SalesOrderFiscalService } from './sales-order.service';
+import { SalesController } from './sales.controller';
 import { SalesService } from './sales.service';
 
 @Module({
@@ -23,7 +24,8 @@ import { SalesService } from './sales.service';
     InvoiceSchedulerService,
     FiscalInvoiceService,
     SalesOrderFiscalService,
+    ReceiptService,
   ],
-  exports: [SalesService, EstimatesService, SalesOrderFiscalService],
+  exports: [SalesService, EstimatesService, SalesOrderFiscalService, ReceiptService],
 })
 export class SalesModule {}

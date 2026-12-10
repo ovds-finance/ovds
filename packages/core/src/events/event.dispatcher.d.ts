@@ -15,4 +15,3 @@ export declare class EventDispatcher implements EventBusInterface {
     }>;
     getHistory(eventName?: string): Event[];
 }
-//# sourceMappingURL=event.dispatcher.d.ts.map

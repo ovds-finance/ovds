@@ -121,3 +121,46 @@ export function isSuperUser(role: string): boolean {
   const allowed = ROLE_SECTION_ACCESS[role] ?? [];
   return allowed[0] === "*";
 }
+
+/** Roles that represent service-account / machine tokens (no UI session needed). */
+const MACHINE_ROLES: readonly string[] = ['POS_SYNC_MACHINE', 'DEVELOPER'];
+
+/**
+ * Returns true when `role` belongs to a service-account / machine identity.
+ * Machine tokens have no UI redirect and should be treated as API tokens.
+ */
+export function isMachineRole(role: string): boolean {
+  return MACHINE_ROLES.includes(role);
+}
+
+/**
+ * Returns the initial frontend route the user should land on after login,
+ * based on their role.  Returns `null` for machine roles (no UI).
+ */
+export function getLoginRedirectForRole(role: string): string | null {
+  if (isMachineRole(role)) return null;
+  if (isSuperUser(role)) return '/admin';
+  const sectionMap: Record<string, string> = {
+    ADMIN:          '/dashboard',
+    HR:             '/hr',
+    OVDS:           '/ovds',
+    ACCOUNTING:     '/accounting',
+    AUDITOR:        '/audit',
+    EMPLOYEE:       '/dashboard',
+    CRM:            '/sales',
+    IFRS_OFFICER:   '/compliance',
+    BANK_LIAISON:   '/banking',
+    EXTERNAL_AUDITOR: '/audit',
+    DEVELOPER:      '/developer',
+    CLIENT:         '/portal',
+    PROJECT_MANAGER: '/projects',
+    PARTNER:        '/purchases',
+    FINANCE:        '/accounting',
+    SALES:          '/sales',
+    PURCHASES:      '/purchases',
+    SECURITY:       '/compliance',
+    COMPLIANCE:     '/compliance',
+    DATA_CLERK:     '/dashboard',
+  };
+  return sectionMap[role] ?? '/dashboard';
+}

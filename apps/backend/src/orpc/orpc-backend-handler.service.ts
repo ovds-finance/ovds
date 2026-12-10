@@ -1,16 +1,17 @@
+import { Injectable, Logger, Optional, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { implement } from '@orpc/server';
 import { AppContract, appContract } from '@ovds/contracts/router';
-import { PrismaService } from '../common/prisma.service';
-import { AuthService } from '../auth/auth.service';
-import { TaxService } from '../tax/tax.service';
 import { VatService } from '@ovds/domains-vat';
-import { SalesService } from '../sales/sales.service';
-import { PurchasesService } from '../purchases/purchases.service';
+
+import { AuthService } from '../auth/auth.service';
 import { BankingService } from '../banking/banking.service';
-import { HrService } from '../hr/hr.service';
+import { PrismaService } from '../common/prisma.service';
 import { CrmService } from '../crm/crm.service';
+import { HrService } from '../hr/hr.service';
+import { PurchasesService } from '../purchases/purchases.service';
+import { SalesService } from '../sales/sales.service';
 import { SettingsService } from '../settings/settings.service';
-import { Injectable, Logger, Optional, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { TaxService } from '../tax/tax.service';
 
 /** The request principal populated by JwtAuthGuard from the verified token. */
 interface RpcUser {

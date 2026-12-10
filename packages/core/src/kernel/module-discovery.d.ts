@@ -36,4 +36,3 @@ export declare class ModuleDiscovery {
     get count(): number;
     get enabledCount(): number;
 }
-//# sourceMappingURL=module-discovery.d.ts.map

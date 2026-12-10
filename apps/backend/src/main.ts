@@ -1,7 +1,8 @@
-﻿import { NestFactory } from '@nestjs/core';
+﻿import { Logger, ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+
 import { AppModule } from './app.module';
-import { Logger, ValidationPipe } from '@nestjs/common';
-import { PrecisionValidationFilter } from '@ovds/shared/auth';
+import { PrecisionValidationFilter } from './common/filters/precision-validation.filter';
 
 async function bootstrapSovereignVatSystem() {
   const logger = new Logger('OVDS_BOOTSTRAP_CORE');

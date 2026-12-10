@@ -356,7 +356,7 @@ function renderMarkdown(schema, fingerprint) {
   p();
   p('> **Generated file — do not edit.**');
   p('> Source of truth: [`' + schemaRel + '`](../../' + schemaRel + ')');
-  p('> Regenerate with `npm run docs:schema`. CI verifies freshness with `npm run docs:schema:check`.');
+  p('> Regenerate with `pnpm run docs:schema`. CI verifies freshness with `pnpm run docs:schema:check`.');
   p();
   p(`**Schema fingerprint:** \`${fingerprint}\``);
   p();
@@ -523,10 +523,10 @@ function renderMarkdown(schema, fingerprint) {
   p('## 6. How to change the data model');
   p();
   p('1. Edit `' + schemaRel + '`.');
-  p('2. `npm run db:migrate:dev` — creates a migration in `packages/database/prisma/migrations/`.');
-  p('3. `npm run db:generate` — regenerates the Prisma client.');
-  p('4. `npm run db:generate:zod` — regenerates `@ovds/contracts` Zod schemas.');
-  p('5. `npm run docs:schema` — regenerates this file.');
+  p('2. `pnpm run db:migrate:dev` — creates a migration in `packages/database/prisma/migrations/`.');
+  p('3. `pnpm run db:generate` — regenerates the Prisma client.');
+  p('4. `pnpm run db:generate:zod` — regenerates `@ovds/contracts` Zod schemas.');
+  p('5. `pnpm run docs:schema` — regenerates this file.');
   p();
   p('The full checklist, including production rollout and rollback, lives in');
   p('[UPGRADING.md](./UPGRADING.md#3-prisma-database-migrations).');
@@ -573,13 +573,13 @@ function main() {
 
   if (CHECK) {
     if (!existsSync(OUT_PATH)) {
-      console.error('✖ DATA-MODEL.md is missing. Run: npm run docs:schema');
+      console.error('✖ DATA-MODEL.md is missing. Run: pnpm run docs:schema');
       process.exit(2);
     }
     const current = readFileSync(OUT_PATH, 'utf8');
     if (normalize(current) !== normalize(markdown)) {
       console.error('✖ DATA-MODEL.md is out of date with schema.prisma.');
-      console.error('  Run: npm run docs:schema   (then commit the result)');
+      console.error('  Run: pnpm run docs:schema   (then commit the result)');
       process.exit(2);
     }
     console.log(`✔ DATA-MODEL.md is in sync (${schema.models.length} models, fingerprint ${fingerprint})`);

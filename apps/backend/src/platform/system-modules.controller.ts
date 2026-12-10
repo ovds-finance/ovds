@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, UseGuards, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
 
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -161,6 +161,46 @@ export class SystemModulesController {
         currentSettings: companyState?.settings ?? {},
       },
     };
+  }
+
+  @Post('register')
+  @Roles('ADMIN')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Register (upsert) a module in the catalog by key/alias' })
+  async register(@Body() body: {
+    key?: string;
+    alias?: string;
+    name?: string;
+    displayName?: string;
+    description?: string;
+    icon?: string;
+    isCore?: boolean;
+    sortOrder?: number;
+  }) {
+    const key = (body?.key || body?.alias || '').trim().toLowerCase();
+    if (!/^[a-z][a-z0-9-]*$/.test(key)) {
+      throw new BadRequestException('key/alias is required and must match ^[a-z][a-z0-9-]*$');
+    }
+    const name = body.displayName || body.name || key;
+    const data = await this.prisma.module.upsert({
+      where: { key },
+      create: {
+        key,
+        name,
+        description: body.description ?? null,
+        icon: body.icon ?? null,
+        isCore: body.isCore ?? false,
+        ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
+      },
+      update: {
+        name,
+        ...(body.description !== undefined ? { description: body.description } : {}),
+        ...(body.icon !== undefined ? { icon: body.icon } : {}),
+        ...(body.isCore !== undefined ? { isCore: body.isCore } : {}),
+        ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
+      },
+    });
+    return { success: true, data };
   }
 
   @Post('toggle')

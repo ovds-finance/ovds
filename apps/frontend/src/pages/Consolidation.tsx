@@ -17,7 +17,7 @@ import { EmptyState } from '@ovds/ui';
 import { useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 
-import { Can } from '../components/can';
+import { Can } from '../components/Can';
 import { useBusiness } from '../context/businessContext';
 import {
   useConsolidatedSummary,

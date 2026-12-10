@@ -9,8 +9,9 @@ export const DEFAULT_COUNTRY = 'ET';
 export const INVOICE_PREFIX = 'INV-';
 export const BILL_PREFIX = 'BILL-';
 export const DEFAULT_PAYMENT_TERMS = 'Net 30';
-export const DRRF_RATE = 0.01;
-export const DEFAULT_VAT_RATE = 15;
+// Single source of truth: @ovds/tax-engine.
+export { DRRF_RATE } from '@ovds/tax-engine';
+export const DEFAULT_VAT_RATE = 15; // percent (UI default; statutory fraction lives in ETH_TAX.VAT_RATE)
 export const DEFAULT_COUNTRY_NAME = 'ETHIOPIA';
 export const DEFAULT_CITY = 'Addis Ababa';
 export const DEFAULT_REGION = 'Addis Ababa';

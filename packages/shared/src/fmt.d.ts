@@ -160,4 +160,3 @@ export declare function fmtInvoicePeriod(yyyyMM: string | null | undefined): str
  * e.g. amountInWords(1250.5, 'ETB') → "One thousand two hundred fifty Birr and 50 cents"
  */
 export declare function amountInWords(n: number, currency?: string): string;
-//# sourceMappingURL=fmt.d.ts.map

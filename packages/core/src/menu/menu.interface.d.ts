@@ -12,4 +12,3 @@ export interface MenuBuilderInterface {
     addGroup(group: MenuGroup): MenuBuilderInterface;
     build(): MenuGroup[];
 }
-//# sourceMappingURL=menu.interface.d.ts.map

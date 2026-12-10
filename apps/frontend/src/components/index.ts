@@ -40,7 +40,7 @@ export { default as SessionExpiryBanner } from './sessionExpiryBanner';
 export { default as ComplianceStatusBar } from './complianceStatusBar';
 
 export { Auth0Badge } from './auth0Badge';
-export { default as Can } from './can';
+export { default as Can } from './Can';
 export { default as RoleBadge } from './roleBadge';
 export { default as PermissionTooltip } from './permissionTooltip';
 export { default as RBACMatrix } from './rbacMatrix';
@@ -55,7 +55,7 @@ export { PaymentBatchModal } from './paymentBatchModal';
 export { DeductionResolver } from './deductionResolver';
 export { default as WHTCertificateModal } from './whtCertificateModal';
 
-export { default as TelecomReceiptViewer } from './receiptViewer';
+export { default as TelecomReceiptViewer } from './ReceiptViewer';
 export { default as CashForecastChart } from './cashForecastChart';
 export { CollectionsTable } from './collectionsTable';
 export { default as InvoicesTable } from './invoicesTable';

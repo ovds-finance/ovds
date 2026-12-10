@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../rbac/AuthContext';
 import { invoicesApi } from '../../services/ovdsApi';
 import { computeReceiptConfidence } from '../../utils/fmt';
-import TelecomReceiptViewer, { type ReceiptEvidence } from '../receiptViewer';
+import TelecomReceiptViewer, { type ReceiptEvidence } from '../ReceiptViewer';
 
 import { PAYMENT_METHODS, NBE_INTERACTION_TYPES, ARCH_INTEGRATION_TYPES, PROCESS_INTEGRATION_TYPES } from './constants';
 

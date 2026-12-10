@@ -15,3 +15,13 @@ export type {
   JournalEntryInput,
   JournalLineInput,
 } from "./ledger-observer";
+
+// Accounting declaration lifecycle (build/validate/submit/amend/acknowledge)
+export { AccountingDeclarationService } from "./declaration.service";
+export type {
+  AccountingDeclaration,
+  DeclarationType,
+  DeclarationStatus,
+  PeriodCloseChecklistItem,
+  VatReconciliation,
+} from "./declaration.service";

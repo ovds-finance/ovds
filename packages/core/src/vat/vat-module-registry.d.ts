@@ -133,4 +133,3 @@ export declare class VatModuleRegistry {
 export declare function getVatModuleRegistry(): VatModuleRegistry;
 /** Reset the singleton — only for tests */
 export declare function resetVatModuleRegistry(): void;
-//# sourceMappingURL=vat-module-registry.d.ts.map

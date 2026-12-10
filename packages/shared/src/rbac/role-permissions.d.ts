@@ -50,4 +50,3 @@ export declare function allPermissions(): Permission[];
  * stored overrides exactly reproduce the preset when merged with the base role.
  */
 export declare function presetOverridesForRole(role: Role, presetKey: string): RolePermissionOverride[];
-//# sourceMappingURL=role-permissions.d.ts.map

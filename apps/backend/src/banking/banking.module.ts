@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { ModuleGuard } from '../common/guards/module.guard';
 import { PrismaModule } from '../common/prisma.module';
 
 import { BankAccountsController } from './bank-accounts.controller';
@@ -11,7 +12,7 @@ import { ReconciliationController } from './reconciliation.controller';
 @Module({
   imports: [PrismaModule],
   controllers: [BankingController, BankAccountsController, BankTransactionsController, ReconciliationController],
-  providers: [BankingService],
+  providers: [BankingService, ModuleGuard],
   exports: [BankingService],
 })
 export class BankingModule {}

@@ -16,10 +16,10 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 
-import { PrismaService } from '../common/prisma.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { PrismaService } from '../common/prisma.service';
 
 const LOCK_ROLES = ['SUPERADMIN', 'SPURADMIN', 'COMPLIANCE', 'EXTERNAL_AUDITOR', 'ADMIN'];
 

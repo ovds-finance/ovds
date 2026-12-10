@@ -12,4 +12,3 @@ export declare function generateCsrPem(privateKeyPem: string, csrConfig: {
     serialNumber: string;
     emailAddress: string;
 }): Promise<string>;
-//# sourceMappingURL=csr-encoder.d.ts.map

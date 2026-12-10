@@ -14,23 +14,26 @@ export type { WhtType };
 
 export type WhtCertStatus = 'DRAFT' | 'ISSUED' | 'REMITTED' | 'CANCELLED';
 
+import { ETH_TAX } from '@ovds/tax-engine';
+
 /**
  * WHT rates per Procurement & AP rules (Proclamation No. 1395/2025).
  * Eligible supplier payments: 3% on goods ≥ ETB 10,000 and
  * 3% on services ≥ ETB 500. Raised from 2% to 3% by Proc. 1395/2025 Art. 94.
+ * Values are re-exported from @ovds/tax-engine — never hardcode them here.
  */
 export const WHT_RATES: Record<WhtType, number> = {
-  GOODS:       0.03,   // 3% on goods ≥ ETB 10,000 — Proc. 1395/2025 Art. 94
-  SERVICES:    0.03,   // 3% on services ≥ ETB 500 — Proc. 1395/2025 Art. 94
-  SERVICES_NR: 0.15,   // 15% on non-resident services
-  RENT:        0.30,   // 30% on rental income
-  DIVIDEND:    0.15,   // 15% on dividends — Proc. 1395/2025 Art. 52
-  INTEREST:    0.10,   // 10% standard interest — Proc. 1395/2025 Art. 53
+  GOODS:       ETH_TAX.WHT_GOODS_RATE,      // 3% on goods ≥ ETB 10,000 — Proc. 1395/2025 Art. 94
+  SERVICES:    ETH_TAX.WHT_SERVICE_RATE,   // 3% on services ≥ ETB 500 — Proc. 1395/2025 Art. 94
+  SERVICES_NR: ETH_TAX.WHT_SERVICE_NR_RATE, // 15% on non-resident services
+  RENT:        ETH_TAX.WHT_GOVERNMENT_RATE,// 30% on rental income
+  DIVIDEND:    ETH_TAX.WHT_DIVIDEND_RATE,  // 15% on dividends — Proc. 1395/2025 Art. 52
+  INTEREST:    ETH_TAX.WHT_INTEREST_RATE,  // 10% standard interest — Proc. 1395/2025 Art. 53
 };
 
 export const WHT_THRESHOLDS: Partial<Record<WhtType, number>> = {
-  GOODS:    10_000,  // ETB 10,000 minimum for goods WHT
-  SERVICES:    500,  // ETB 500 minimum for service WHT
+  GOODS:    ETH_TAX.WHT_GOODS_THRESHOLD,    // ETB 10,000 minimum for goods WHT
+  SERVICES: ETH_TAX.WHT_SERVICE_THRESHOLD,  // ETB 500 minimum for service WHT
 };
 
 export const WHT_TYPE_LABELS: Record<WhtType, string> = {

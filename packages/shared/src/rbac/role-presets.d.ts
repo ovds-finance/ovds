@@ -22,4 +22,3 @@ export interface PresetMeta {
     appAccess: Record<string, AppAccessLevel>;
 }
 export declare const PRESET_META: PresetMeta[];
-//# sourceMappingURL=role-presets.d.ts.map

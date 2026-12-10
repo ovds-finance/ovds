@@ -173,7 +173,7 @@ The deferred tax liability unwinds in later years when ERCA depreciation falls b
 | Topic | Where to go |
 |-------|-------------|
 | Trial Balance — verify debits = credits | [Reports → Financial Reports](../07-reports/financial-reports.md#trial-balance) |
-| General Ledger drill-down | [Reports → Financial Reports](../07-reports/financial-reports.md#general-ledger) |
+| General Ledger drill-down | [Reports → Financial Reports](../07-reports/financial-reports.md#ledger) |
 | Opening balances setup | [Financial Ops → Data Import/Export](../04-financial-ops/data-import-export.md#setting-opening-balances) |
 | Fixed asset depreciation entries | [Financial Ops → Fixed Assets](../04-financial-ops/fixed-assets.md) |
 | IFRS 9 ECL provision | [Reports → Financial Reports](../07-reports/financial-reports.md#ifrs-9-ecl--expected-credit-loss) |

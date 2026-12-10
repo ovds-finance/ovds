@@ -22,7 +22,7 @@
       "@ovds/domains-compliance":            ["packages/domains/compliance/src/index.ts"],
       "@ovds/domains-crm":                   ["packages/domains/crm/src/index.ts"],
       "@ovds/domains-double-entry":          ["packages/domains/double-entry/src/index.ts"],
-      "@ovds/domains-general-ledger-compliance": ["packages/domains/general-ledger-compliance/src/index.ts"],
+      "@ovds/domains-compliance": ["packages/domains/compliance/src/index.ts"],
       "@ovds/domains-helpdesk":              ["packages/domains/helpdesk/src/index.ts"],
       "@ovds/domains-hr":                    ["packages/domains/hr/src/index.ts"],
       "@ovds/domains-ifrs":                  ["packages/domains/ifrs/src/index.ts"],

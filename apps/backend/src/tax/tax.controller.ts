@@ -43,6 +43,8 @@ import {
   CalculateTaxPenaltiesDto,
   CalculateTaxInterestDto,
   CalculateTotalLiabilityDto,
+  CreateScheduleCDeclarationDto,
+  SubmitScheduleCDeclarationDto,
 } from './dto/tax.dto';
 import { TaxService } from './tax.service';
 
@@ -353,6 +355,102 @@ export class TaxController {
       };
     }
     return this.taxService.getBitSettings(companyId).then(data => ({ success: true, data }));
+  }
+
+  // ── Schedule C — Business Income Tax Declaration (Proc. 1395/2025) ─────────────
+  //
+  // 6 variants: Sector Based / Consolidated × General-Commercial / Bank / Insurance
+  // Unified data model with dynamic line-number mapping per sector.
+
+  @Get('schedule-c')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'List all Schedule C declarations for the company' })
+  getScheduleCDeclarations(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Query('year') year?: string,
+  ) {
+    const companyId = resolveCompany(headers, req);
+    if (!companyId) return { success: true, data: [] };
+    return this.taxService.getScheduleCDeclarations(companyId, year ? Number(year) : undefined)
+      .then(data => ({ success: true, data }));
+  }
+
+  @Get('schedule-c/:year/:sector/:formType')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get a specific Schedule C declaration' })
+  getScheduleCDeclaration(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Param('year') year: string,
+    @Param('sector') sector: string,
+    @Param('formType') formType: string,
+  ) {
+    const companyId = resolveCompany(headers, req);
+    if (!companyId) return { success: true, data: null };
+    return this.taxService.getScheduleCDeclaration(companyId, Number(year), sector, formType)
+      .then(data => ({ success: true, data }));
+  }
+
+  @Post('schedule-c')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a new Schedule C declaration (DRAFT)' })
+  createScheduleCDeclaration(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Body() body: CreateScheduleCDeclarationDto,
+  ) {
+    const companyId = resolveCompany(headers, req);
+    if (!companyId) throw new BadRequestException('x-company-id header is required');
+    return this.taxService.createScheduleCDeclaration(companyId, {
+      year: body.year,
+      sector: body.sector,
+      formType: body.formType,
+      taxpayerInfo: body.taxpayerInfo,
+      lines: body.lines,
+      status: body.status,
+    }).then(data => ({ success: true, data }));
+  }
+
+  @Post('schedule-c/:year/:sector/:formType/update')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Update an existing Schedule C declaration' })
+  updateScheduleCDeclaration(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Param('year') year: string,
+    @Param('sector') sector: string,
+    @Param('formType') formType: string,
+    @Body() body: Partial<CreateScheduleCDeclarationDto>,
+  ) {
+    const companyId = resolveCompany(headers, req);
+    if (!companyId) throw new BadRequestException('x-company-id header is required');
+    return this.taxService.updateScheduleCDeclaration(companyId, Number(year), sector, formType, {
+      taxpayerInfo: body.taxpayerInfo,
+      lines: body.lines,
+      status: body.status,
+    }).then(data => ({ success: true, data }));
+  }
+
+  @Post('schedule-c/:year/:sector/:formType/submit')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Submit a Schedule C declaration to MoR (FILED)' })
+  submitScheduleCDeclaration(
+    @Headers() headers: Record<string, string | undefined>,
+    @Request() req: any,
+    @Param('year') year: string,
+    @Param('sector') sector: string,
+    @Param('formType') formType: string,
+  ) {
+    const companyId = resolveCompany(headers, req);
+    if (!companyId) throw new BadRequestException('x-company-id header is required');
+    return this.taxService.submitScheduleCDeclaration(companyId, Number(year), sector, formType)
+      .then(data => ({ success: true, data }));
   }
 
   // ── Taxpayer Profile ────────────────────────────────────────────────────────
@@ -821,7 +919,7 @@ export class TaxController {
   @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'TAXPAYER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Calculate statutory interest on overdue tax (1.5%/month per Proc. 1395/2025)',
+    summary: 'Calculate statutory interest on overdue tax (1.75%/month = 21% p.a.)',
   })
   async calculateTaxInterest(
     @Headers() headers: Record<string, string | undefined>,
@@ -830,12 +928,14 @@ export class TaxController {
   ) {
     const companyId = resolveCompany(headers, req);
     if (!companyId) throw new BadRequestException('Company context required');
+    const dueDate = new Date(body.dueDate);
+    const paidDate = body.paidDate ? new Date(body.paidDate) : new Date();
+    const daysLate = Math.max(0, Math.ceil((paidDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24)));
     return this.taxService.calculateTaxInterest({
       taxType: body.taxType,
-      principal: body.principal,
-      dueDate: new Date(body.dueDate),
-      paidDate: body.paidDate ? new Date(body.paidDate) : undefined,
-      compoundMonthly: body.compoundMonthly === 1,
+      taxDue: body.principal,
+      dueDate,
+      paidDate,
     });
   }
 

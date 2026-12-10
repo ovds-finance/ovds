@@ -213,7 +213,7 @@ OVDS generates the IFRS 16 disclosure notes automatically in **Reports → Finan
 | IAS 12 deferred tax on leases | [IFRS & Audit → IAS 12](./ifrs-and-audit.md) |
 | Fixed asset depreciation (IAS 16 PPE) | [Financial Ops → Fixed Assets](../04-financial-ops/fixed-assets.md) |
 | Balance Sheet presentation | [Reports → Financial Reports](../07-reports/financial-reports.md#balance-sheet) |
-| General Ledger entries | [Financial Ops → GL & Journal Entries](../04-financial-ops/general-ledger-and-journals.md) |
+| General Ledger entries | [Financial Ops → GL & Journal Entries](../04-financial-ops/ledger-and-journals.md) |
 | Stamp duty on lease agreements | [Tax & Compliance → WHT & Other Taxes](./wht-and-other-taxes.md#stamp-duty-1) |
 
 

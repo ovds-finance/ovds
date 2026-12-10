@@ -1,6 +1,6 @@
 import { PrismaClient, Prisma, JournalEntryStatus } from '@ovds/database';
-import { BalancesValidator } from '../balances/balances-validator';
-import { CurrencyConverter } from '../currency/currency-converter';
+import { BalancesValidator } from '../balances/balances-validator.js';
+import { CurrencyConverter } from '../currency/currency-converter.js';
 
 export interface LedgerSyncResult {
   success: boolean;
@@ -152,7 +152,7 @@ await tx.journalEntry.update({
             postedAt: reversalDate,
             postedBy: reversedBy,
             journalLine: {
-              create: originalEntry.journalLine.map(line => ({
+              create: originalEntry.journalLine.map((line: { accountId: string; credit: unknown; debit: unknown; description?: string | null; sortOrder: number }) => ({
                 accountId: line.accountId,
                 tenantId,
                 debit: line.credit,
@@ -255,7 +255,7 @@ await tx.journalEntry.update({
     };
 
     const incomeStatement = {
-      revenue: trialBalance.filter(b => b.accountType === 'REVENUE'),
+      revenue: trialBalance.filter(b => b.accountType === 'INCOME'),
       expenses: trialBalance.filter(b => b.accountType === 'EXPENSE'),
     };
 

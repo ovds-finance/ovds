@@ -110,7 +110,7 @@ function useTabCols(tab: TabKey, onEdit: (r: any) => void, onDelete: (r: any) =>
     ],
     customers: [
       { key: 'name',        label: 'Customer',     render: (r: any) => (
-        <button onClick={() => navigate(`/customer-summary/${r.id}`)} className="flex items-center gap-2 group text-left">
+        <button onClick={() => navigate(`/customers/${r.id}`)} className="flex items-center gap-2 group text-left">
           <div className={S.iconSky}><Users2 size={12}/></div>
           <div>
             <p className={S.h3 + ' group-hover:text-[var(--pro-azure)] transition-colors'}>{r.name}</p>
@@ -942,5 +942,6 @@ const MasterData: React.FC = () => {
 };
 
 export default MasterData;
+
 
 

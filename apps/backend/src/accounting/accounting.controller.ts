@@ -2,10 +2,12 @@ import {
   Controller, Get, Post, Body, Param, Query, UseGuards, Request,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { AccountingService } from './accounting.service';
+
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+
+import { AccountingService } from './accounting.service';
 
 @ApiTags('accounting')
 @Controller('accounting')

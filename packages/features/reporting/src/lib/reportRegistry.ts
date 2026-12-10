@@ -67,7 +67,7 @@ export const MODULAR_REPORTS: ReportTemplate[] = [
     icon: 'book-open',
     permission: 'reports:gl:read',
     basisSupported: ['accrual'],
-    endpoint: '/ovds/reports/general-ledger',
+    endpoint: '/ovds/reports/ledger',
     groupByOptions: ['account', 'cost-center'],
   },
   {

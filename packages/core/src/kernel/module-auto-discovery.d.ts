@@ -31,4 +31,3 @@ export declare function getModuleManifest(): Array<{
     subscriptionTiers?: string[];
     complianceStandards?: string[];
 }>;
-//# sourceMappingURL=module-auto-discovery.d.ts.map

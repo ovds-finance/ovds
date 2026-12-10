@@ -1,6 +1,6 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaClient } from '@ovds/database';
-import { BalanceSheetService } from '../balance-sheet.service';
+import { BalanceSheetService } from '../balance-sheet.service.js';
 import Redis from 'ioredis';
 import { Worker, Job } from 'bullmq';
 

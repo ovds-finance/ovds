@@ -152,4 +152,3 @@ export declare abstract class ModuleApp implements ModuleAppInterface {
     migrations?: string[];
     health?(): Promise<ModuleAppHealth>;
 }
-//# sourceMappingURL=module-app.d.ts.map

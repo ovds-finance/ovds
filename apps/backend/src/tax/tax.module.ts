@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { VatService, PrismaVatRepository, VAT_REPOSITORY , SubmitVatDeclarationHandler , GetVatSummaryHandler } from '@ovds/domains-vat';
-import type { VatRepository } from '@ovds/domains-vat';
 import { CqrsModule } from '@ovds/core';
 import { PrismaClient } from '@ovds/database';
+import { VatService, PrismaVatRepository, VAT_REPOSITORY , SubmitVatDeclarationHandler , GetVatSummaryHandler } from '@ovds/domains-vat';
+import type { VatRepository } from '@ovds/domains-vat';
 
 import { AuditLogModule } from '../audit-log/audit-log.module';
 import { AuthModule } from '../auth/auth.module';

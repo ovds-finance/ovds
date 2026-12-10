@@ -16,4 +16,3 @@ export * from './rbac/resource-domains';
 export * from './rbac/route-policy';
 export * from './rbac/role-permissions';
 export * from './rbac/section-access';
-//# sourceMappingURL=rbac.d.ts.map

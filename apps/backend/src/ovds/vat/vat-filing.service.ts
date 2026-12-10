@@ -31,9 +31,16 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  UnprocessableEntityException,
   Logger,
 } from '@nestjs/common';
 import { EventEmitter2 }   from '@nestjs/event-emitter';
+import { VatMirrorMatchService } from '@ovds/accounting';
+import type {
+  VatDeclarationSubmit,
+  VatFilingRecordResponse,
+  VatPeriodSummaryResponse,
+} from '@ovds/contracts/schemas';
 
 import { PrismaService }   from '../../common/prisma.service';
 
@@ -45,11 +52,7 @@ import type {
   RecordAckDto,
   VatFilingStatus,
 } from './dto/vat-declaration.dto';
-import type {
-  VatDeclarationSubmit,
-  VatFilingRecordResponse,
-  VatPeriodSummaryResponse,
-} from '@ovds/contracts/schemas';
+
 
 // ─── Public return shapes ─────────────────────────────────────────────────────
 
@@ -103,8 +106,9 @@ export class VatFilingService {
   private readonly logger = new Logger(VatFilingService.name);
 
   constructor(
-    private readonly prisma:       PrismaService,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly prisma:           PrismaService,
+    private readonly eventEmitter:     EventEmitter2,
+    private readonly vatMirrorMatch:   VatMirrorMatchService,
   ) {}
 
   // ── Save / upsert a DRAFT ─────────────────────────────────────────────────
@@ -291,6 +295,33 @@ export class VatFilingService {
         `Cannot submit filing in status "${record.status}". ` +
         `Filing must be DRAFT or PENDING_REVIEW.`,
       );
+    }
+
+    // ── RULE-01: Input/Output VAT mirror match ──────────────────────────────
+    // Verify every claimable input-VAT entry has a corresponding seller IRN
+    // before allowing the filing to reach SUBMITTED status.
+    // A mismatch indicates unvalidated input-VAT claims and blocks submission.
+    if (record.periodKey) {
+      try {
+        const mirrorReport = await this.vatMirrorMatch.checkPeriod(
+          tenantId,
+          record.periodKey,
+        );
+        if (!mirrorReport.allMatched) {
+          throw new UnprocessableEntityException(
+            `RULE-01 VAT MIRROR MISMATCH: ${mirrorReport.unmatchedCount} of ` +
+              `${mirrorReport.totalEntries} input-VAT entries for period ` +
+              `${record.periodKey} have no corresponding seller IRN registration. ` +
+              `Resolve these discrepancies before submitting.`,
+          );
+        }
+      } catch (err) {
+        if (err instanceof UnprocessableEntityException) throw err;
+        // Non-fatal: mirror-match service unavailability must not block filing.
+        this.logger.warn(
+          `RULE-01 mirror-match check skipped for filing ${id}: ${(err as Error).message}`,
+        );
+      }
     }
 
     const fromStatus = record.status as VatFilingStatus;

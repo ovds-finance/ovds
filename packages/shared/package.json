@@ -36,6 +36,13 @@
       "default": "./dist/ingestion/index.js",
       "types": "./dist/ingestion/index.d.ts"
     },
+    "./auth": {
+      "source": "./src/auth/index.ts",
+      "import": "./dist/auth/index.js",
+      "require": "./dist/auth/index.js",
+      "default": "./dist/auth/index.js",
+      "types": "./dist/auth/index.d.ts"
+    },
     "./*": {
       "source": "./src/*.ts",
       "import": "./dist/*.js",
@@ -53,7 +60,10 @@
     "test:watch": "node ../../scripts/bin-run.mjs vitest/vitest.mjs --config vitest.config.ts"
   },
   "dependencies": {
-    "@ovds/core": "workspace:*"
+    "@ovds/core": "workspace:*",
+    "@ovds/tax-engine": "workspace:*",
+    "decimal.js": "^10.4.3",
+    "zod": "^3.22.4"
   },
   "devDependencies": {
     "typescript": "5.9.3"

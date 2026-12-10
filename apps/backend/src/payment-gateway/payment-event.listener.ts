@@ -12,6 +12,7 @@
  */
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { ThreeWayReconciliationService } from '@ovds/shared-domains-accounting';
 
 import { PrismaService } from '../common/prisma.service';
 import {
@@ -35,6 +36,7 @@ export class PaymentEventListener {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationDispatchService,
+    private readonly threeWay: ThreeWayReconciliationService,
   ) {}
 
   /**
@@ -43,13 +45,32 @@ export class PaymentEventListener {
    */
   @OnEvent('payment.completed')
   async handlePaymentCompleted(payload: PaymentCompletedPayload): Promise<void> {
-    const { transactionId, referenceId, amount, currency, paidAt, gateway } = payload;
+    const { transactionId, referenceId, amount, currency, status, paidAt, gateway } = payload;
 
     this.logger.log(
       `payment.completed — invoice ${transactionId}, ref ${referenceId}, ${amount} ${currency} via ${gateway}`,
     );
 
     try {
+      // ── 0. Module/App purchase (Chapa `module-checkout`) ─────────────────
+      // transactionId encodes the purchase: MOD-<companyId(36)>-<appSlug>.
+      // The full Chapa tx_ref is `OVDS-MOD-…`. Invoice settlement below
+      // must not run for purchases.
+      if (transactionId.startsWith('MOD-')) {
+        // Fail-closed: only a COMPLETED payment may activate entitlements.
+        // (Chapa emits payment.completed only on completion; Telebirr's
+        // callback emits for every verified status, mapping SUCCESS →
+        // COMPLETED via mapStatusToInternal.)
+        if ((status ?? '').toUpperCase() !== 'COMPLETED') {
+          this.logger.warn(
+            `payment.completed: MOD purchase ${transactionId} ignored — status "${status}" is not COMPLETED`,
+          );
+          return;
+        }
+        await this.handleModulePurchase(transactionId, referenceId, amount, currency, paidAt, gateway);
+        return;
+      }
+
       // ── 1. Reconcile invoice ─────────────────────────────────────────────────
       const invoice = await (this.prisma as any).invoice?.findUnique({
         where: { id: transactionId },
@@ -72,6 +93,18 @@ export class PaymentEventListener {
         });
         this.logger.log(`Invoice ${transactionId} marked PAID, ref ${referenceId}`);
       }
+
+      // ── 2. Link Leg 2 (settlement) on the universal transaction bus ──────────
+      // Fire-and-forget: three-way link failure must never roll back payment.
+      this.threeWay.linkLegs({
+        companyId:        invoice.companyId,
+        invoiceId:        transactionId,
+        settlementRef:    referenceId,
+        settlementAmount: amount,
+        settledAt:        new Date(paidAt),
+      }).catch((err: Error) =>
+        this.logger.warn(`Three-way link failed for invoice ${transactionId}: ${err.message}`),
+      );
 
       // ── 2. Resolve the company owner to notify ───────────────────────────────
       const company = await this.prisma.company.findUnique({
@@ -126,6 +159,92 @@ export class PaymentEventListener {
         err instanceof Error ? err.stack : String(err),
       );
       // Do not rethrow — event listeners must not crash the calling controller
+    }
+  }
+
+  /**
+   * Handles a completed module/App purchase initiated via
+   * POST /payments/chapa/module-checkout. Activates the AppInstallation
+   * (and the matching system Module, when the slug is also a module key)
+   * for the paying company. Amount is verified against the catalog price
+   * before anything is enabled.
+   */
+  private async handleModulePurchase(
+    transactionId: string,
+    referenceId: string,
+    amount: number,
+    currency: string,
+    paidAt: string,
+    gateway: string,
+  ): Promise<void> {
+    const rest = transactionId.slice('MOD-'.length);
+    const companyId = rest.slice(0, 36);
+    const appSlug = rest[36] === '-' ? rest.slice(37) : '';
+    if (!/^[0-9a-f-]{36}$/i.test(companyId) || !/^[a-z0-9-]+$/.test(appSlug)) {
+      this.logger.warn(`payment.completed: malformed MOD transactionId "${transactionId}" — ignoring`);
+      return;
+    }
+
+    const app = await this.prisma.app.findFirst({
+      where: { OR: [{ slug: appSlug }, { id: appSlug }] },
+      select: { id: true, name: true, slug: true, price: true, isFree: true, isActive: true },
+    });
+    if (!app) {
+      this.logger.warn(`payment.completed: MOD purchase for unknown app "${appSlug}" — ignoring`);
+      return;
+    }
+    if (!app.isActive) {
+      this.logger.warn(`payment.completed: MOD purchase for inactive app "${appSlug}" — ignoring`);
+      return;
+    }
+
+    const expected = Number(app.price);
+    if (!app.isFree && expected > 0 && Math.abs(amount - expected) > 0.01) {
+      this.logger.warn(
+        `payment.completed: MOD amount mismatch for "${appSlug}" — paid ${amount} ${currency}, expected ${expected}. Not enabling.`,
+      );
+      return;
+    }
+
+    const config = JSON.stringify({ purchasedVia: gateway, txRef: referenceId, paidAt, amount, currency });
+    await this.prisma.appInstallation.upsert({
+      where: { companyId_appId: { companyId, appId: app.id } },
+      create: { companyId, appId: app.id, status: 'ACTIVE', config, installedBy: `${gateway}-checkout` },
+      update: { status: 'ACTIVE', config },
+    });
+    this.logger.log(
+      `Module purchase activated: app "${app.slug}" for company ${companyId} via ${gateway} (ref ${referenceId})`,
+    );
+
+    // Bridge to system modules when the app slug is also a module key.
+    const moduleRow = await this.prisma.module.findUnique({
+      where: { key: app.slug },
+      select: { key: true },
+    });
+    if (moduleRow) {
+      await this.prisma.companyModule.upsert({
+        where: { companyId_moduleKey: { companyId, moduleKey: app.slug } },
+        create: { companyId, moduleKey: app.slug, isEnabled: true, activatedAt: new Date() },
+        update: { isEnabled: true, activatedAt: new Date() },
+      });
+      this.logger.log(`System module "${app.slug}" enabled for company ${companyId} via purchase`);
+    }
+
+    const company = await this.prisma.company.findUnique({
+      where: { id: companyId },
+      select: { user: { take: 1, orderBy: { createdAt: 'asc' }, select: { id: true } } },
+    });
+    const primaryUser = (company as any)?.user?.[0];
+    if (primaryUser) {
+      await this.notifications.dispatch({
+        userId: primaryUser.id,
+        companyId,
+        title: 'App Activated',
+        message: `"${app.name}" has been activated for your company. Thank you for your purchase.`,
+        link: '/settings/app-store',
+        channels: ['in_app', 'email'],
+        metadata: { appSlug: app.slug, referenceId, amount, currency, gateway },
+      });
     }
   }
 

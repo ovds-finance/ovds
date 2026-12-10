@@ -165,7 +165,7 @@ const CustomerListView: React.FC<{ companyId?: string }> = ({ companyId }) => {
             return (
               <button
                 key={c.id}
-                onClick={() => navigate(`/customer-summary/${c.id}`)}
+                onClick={() => navigate(`/customers/${c.id}`)}
                 className="text-left ovds-panel p-5 hover:border-[var(--pro-azure-light)] dark:hover:border-green-700 hover:shadow-md transition-all group relative overflow-hidden active:scale-[0.99]"
               >
                 <div className="flex items-start gap-4">
@@ -656,6 +656,7 @@ const CustomerSummary: React.FC = () => {
 };
 
 export default CustomerSummary;
+
 
 
 

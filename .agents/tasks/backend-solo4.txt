@@ -1,0 +1,47 @@
+
+> @ovds/backend@0.1.0 dev C:\xampp\htdocs\ovds\apps\backend
+> nest start --watch --builder swc
+
+>  SWC  Running...
+Successfully compiled: 273 files with swc (920.4ms)
+(node:2324) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Watching for file changes.
+node:internal/modules/esm/resolve:1006
+    throw error;
+    ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\xampp\htdocs\ovds\packages\domains\double-entry\dist\lib\double-entry.service' imported from C:\xampp\htdocs\ovds\packages\domains\double-entry\dist\index.js
+    at finalizeResolution (node:internal/modules/esm/resolve:274:11)
+    at moduleResolve (node:internal/modules/esm/resolve:864:10)
+    at defaultResolve (node:internal/modules/esm/resolve:990:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:712:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:729:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:758:52)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:611:27)
+    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:143:33)
+    at ModuleJobSync.link (node:internal/modules/esm/module_job:463:17)
+    at new ModuleJobSync (node:internal/modules/esm/module_job:453:26) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'C:/xampp/htdocs/ovds/packages/domains/double-entry/dist/lib/double-entry.service'
+}
+
+Node.js v25.2.1
+Successfully compiled src\main.ts with swc (116.45ms)
+C:\xampp\htdocs\ovds\apps\backend\src\tax\tax.module.ts:17
+  imports: [PrismaModule, AuditLogModule, AuthModule, CqrsModule.forRoot()],
+                                                                 ^
+
+TypeError: Cannot read properties of undefined (reading 'forRoot')
+    at Object.<anonymous> (C:\xampp\htdocs\ovds\apps\backend\src\tax\tax.module.ts:17:66)
+    at Module._compile (node:internal/modules/cjs/loader:1760:14)
+    at Object..js (node:internal/modules/cjs/loader:1892:10)
+    at Module.load (node:internal/modules/cjs/loader:1480:32)
+    at Module._load (node:internal/modules/cjs/loader:1299:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+    at Module.require (node:internal/modules/cjs/loader:1503:12)
+    at require (node:internal/modules/helpers:152:16)
+    at Object.<anonymous> (C:\xampp\htdocs\ovds\apps\backend\src\ovds\ovds.module.ts:17:42)
+
+Node.js v25.2.1

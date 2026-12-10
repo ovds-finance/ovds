@@ -10,3 +10,15 @@
  */
 export * from './dto';
 export { VatService } from './lib/vat.service';
+export type { VatRepository, VatDeclarationEntity } from './lib/vat.service';
+export { PrismaVatRepository } from './lib/prisma-vat.repository';
+export {
+  VAT_REPOSITORY,
+  SubmitVatDeclarationHandler,
+  GetVatSummaryHandler,
+} from './lib/handlers';
+export type {
+  SubmitVatDeclarationCommand,
+  GetVatSummaryQuery,
+  VatSummaryResult,
+} from './lib/handlers';

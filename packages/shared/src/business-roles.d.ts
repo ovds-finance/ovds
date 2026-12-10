@@ -18,4 +18,3 @@ export declare const BUSINESS_ROLE_INHERITANCE: Record<BusinessRole, BaseRole>;
 /** Sensitive routes that require MFA — enforced on both frontend and backend */
 export declare const SENSITIVE_ROUTES: ReadonlySet<string>;
 export declare function requiresMfa(path: string): boolean;
-//# sourceMappingURL=business-roles.d.ts.map

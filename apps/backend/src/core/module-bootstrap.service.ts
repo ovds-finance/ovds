@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../common/prisma.service';
 
+import type { SectorTemplateWithModules } from './sector-configuration.service';
+
 export interface ModuleDefinition {
   key: string;
   name: string;
@@ -68,6 +70,60 @@ export class ModuleBootstrapService {
   }
 
   /**
+   * Apply sector template modules to a company.
+   * This enables the modules specified in the sector template.
+   */
+  async applySectorTemplateModules(
+    companyId: string,
+    sectorTemplate: SectorTemplateWithModules,
+  ): Promise<void> {
+    // First ensure all default modules exist
+    await this.seedDefaultModules(companyId);
+
+    // Enable modules from sector template
+    for (const moduleKey of sectorTemplate.enabledModules) {
+      const moduleSettings = sectorTemplate.defaultSettings[moduleKey] || {};
+
+      await this.prisma.companyModule.upsert({
+        where: { companyId_moduleKey: { companyId, moduleKey } },
+        create: {
+          companyId,
+          moduleKey,
+          isEnabled: true,
+          settings: JSON.stringify(moduleSettings),
+          activatedAt: new Date(),
+        },
+        update: {
+          isEnabled: true,
+          settings: JSON.stringify(moduleSettings),
+          activatedAt: new Date(),
+        },
+      });
+    }
+
+    // Disable modules not in sector template (optional - keep them but disabled)
+    const allModuleKeys = DEFAULT_MODULES.map((m) => m.key);
+    const modulesToDisable = allModuleKeys.filter(
+      (key) => !sectorTemplate.enabledModules.includes(key) && !this.isCoreModule(key),
+    );
+
+    for (const moduleKey of modulesToDisable) {
+      await this.prisma.companyModule.updateMany({
+        where: { companyId, moduleKey, isEnabled: true },
+        data: { isEnabled: false, activatedAt: null },
+      });
+    }
+  }
+
+  /**
+   * Check if a module is a core module that should never be disabled.
+   */
+  private isCoreModule(moduleKey: string): boolean {
+    const moduleDef = DEFAULT_MODULES.find((m) => m.key === moduleKey);
+    return moduleDef?.isCore === true;
+  }
+
+  /**
    * Return the full module catalog with per-company activation state.
    */
   async getModuleCatalog(companyId?: string | null) {
@@ -90,11 +146,11 @@ export class ModuleBootstrapService {
         name: m.name,
         description: m.description,
         icon: m.icon,
-        isCore: m.isCore ?? dbRecord?.isCore ?? false,
-        isEnabled: companyState?.isEnabled ?? (m.isCore ?? false),
-        activatedAt: companyState?.activatedAt ?? null,
+        isCore: m.isCore ?? (dbRecord as any)?.isCore ?? false,
+        isEnabled: (companyState as any)?.isEnabled ?? (m.isCore ?? false),
+        activatedAt: (companyState as any)?.activatedAt ?? null,
         dependsOn: m.dependsOn ?? [],
-        settings: companyState?.settings ? JSON.parse(companyState.settings) : {},
+        settings: (companyState as any)?.settings ? JSON.parse((companyState as any).settings) : {},
       };
     });
   }

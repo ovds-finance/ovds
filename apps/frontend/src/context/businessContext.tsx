@@ -35,6 +35,12 @@ interface BusinessContextType {
   loading: boolean;
   isMultiCompany: boolean;
   refreshCompanies: () => Promise<void>;
+  /**
+   * System-module keys enabled for the selected company
+   * (GET /system/modules). `null` = unknown (not loaded / not permitted /
+   * fetch failed) — consumers must fail open and show everything.
+   */
+  enabledModuleKeys: string[] | null;
   /** The business type of the currently selected company (e.g. 'MANUFACTURING') */
   selectedBusinessType: BusinessType | null;
   /** Prefixed role for the current user + selected company type (e.g. 'ovds_manufacturing') */
@@ -95,6 +101,7 @@ export const BusinessProvider: React.FC<{ children: ReactNode }> = ({
 
   const { isAuthenticated, role } = auth;
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [enabledModuleKeys, setEnabledModuleKeys] = useState<string[] | null>(null);
   const [selectedCompanyId, setSelectedCompanyIdLocal] = useState<
     string | null
   >(() => localStorage.getItem(SELECTED_COMPANY_ID_KEY) || null);
@@ -110,8 +117,9 @@ export const BusinessProvider: React.FC<{ children: ReactNode }> = ({
     }
     try {
       setLoading(true);
-      const res = await api.get('/ovds/companies');
-      const data = res.data.data || [];
+      const res = await api.get('/companies');
+      const payload = res.data?.data ?? res.data;
+      const data = Array.isArray(payload) ? payload : payload?.data ?? [];
       setCompanies(data);
 
       // Auto-select first company if none selected — use functional updater
@@ -166,6 +174,7 @@ export const BusinessProvider: React.FC<{ children: ReactNode }> = ({
     // Listen for same-tab session clear (dispatched by AuthContext.logout)
     const handleSessionCleared = () => {
       setCompanies([]);
+      setEnabledModuleKeys(null);
       clearSelectedCompanyId();
       setSelectedCompanyIdLocal(null);
       setLoading(false);
@@ -181,6 +190,34 @@ export const BusinessProvider: React.FC<{ children: ReactNode }> = ({
     };
   }, [isAuthenticated, fetchCompanies]);
 
+  // Enabled system modules for the selected company (sidebar gating).
+  // Roles mirror GET /system/modules (@Roles ADMIN/FINANCE/EMPLOYEE +
+  // super-admins via RolesGuard). Any failure leaves null = fail-open.
+  useEffect(() => {
+    const MODULE_READ_ROLES = ['ADMIN', 'FINANCE', 'EMPLOYEE', 'SUPERADMIN', 'SPURADMIN'];
+    if (!isAuthenticated || !selectedCompanyId || (role && !MODULE_READ_ROLES.includes(role))) {
+      setEnabledModuleKeys(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get('/system/modules')
+      .then((res) => {
+        if (cancelled) return;
+        const payload = res.data?.data ?? res.data;
+        const arr = Array.isArray(payload) ? payload : payload?.data ?? [];
+        setEnabledModuleKeys(
+          arr.filter((m: { isEnabled?: boolean }) => m?.isEnabled).map((m: { name: string }) => m.name),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setEnabledModuleKeys(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, selectedCompanyId, role]);
+
   const value: BusinessContextType = {
     companies,
     selectedCompanyId,
@@ -188,6 +225,7 @@ export const BusinessProvider: React.FC<{ children: ReactNode }> = ({
     loading,
     isMultiCompany: companies.length > 1,
     refreshCompanies,
+    enabledModuleKeys,
     selectedBusinessType: (() => {
       const c = companies.find((x) => x.id === selectedCompanyId);
       return (c?.type as BusinessType) || null;

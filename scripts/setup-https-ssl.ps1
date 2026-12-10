@@ -6,7 +6,7 @@
 
 $domain      = "www.ovds.com.et"
 $domainAlias = "ovds.com.et"
-$docRoot     = "C:\xampp\htdocs\nxfk\public"
+$docRoot     = "C:\xampp\htdocs\ovds\public"
 $vhostFile   = "C:\xampp\apache\conf\extra\httpd-vhosts.conf"
 $httpdConf   = "C:\xampp\apache\conf\httpd.conf"
 $wacmsDir    = "C:\win-acme"

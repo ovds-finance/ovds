@@ -98,4 +98,3 @@ export interface InventoryResult {
     companyId?: string;
     lifoWarning?: string;
 }
-//# sourceMappingURL=inventory.types.d.ts.map

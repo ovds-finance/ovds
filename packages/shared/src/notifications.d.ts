@@ -72,4 +72,3 @@ export interface NotificationSummary {
     urgent: number;
     total: number;
 }
-//# sourceMappingURL=notifications.d.ts.map

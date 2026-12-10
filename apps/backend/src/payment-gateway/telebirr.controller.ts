@@ -1,7 +1,13 @@
-import { Controller, Post, Body, Get, Param, Headers, RawBodyRequest, Req, HttpCode, HttpStatus, Logger, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
+import { BadRequestException, Controller, Post, Body, Get, Param, Headers, RawBodyRequest, Req, HttpCode, HttpStatus, Logger, NotFoundException, ForbiddenException, UseGuards } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
+import { isSuperUser } from '@ovds/shared';
 import { Request } from 'express';
+
+import { Roles } from '../auth/decorators/roles.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { PrismaService } from '../common/prisma.service';
 
 import {
   TelebirrInitiateRequestDto,
@@ -11,11 +17,9 @@ import {
   TelebirrRefundRequestDto,
   TelebirrRefundResponseDto,
   TelebirrStatusResponseDto,
+  TelebirrTransactionType,
 } from './dto/telebirr.dto';
 import { TelebirrService } from './telebirr.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RolesGuard } from '../auth/guards/roles.guard';
 
 @ApiTags('Payment Gateway - Telebirr')
 @ApiBearerAuth()
@@ -26,6 +30,7 @@ export class TelebirrController {
   constructor(
     private readonly telebirrService: TelebirrService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Post('initiate')
@@ -42,6 +47,71 @@ export class TelebirrController {
   ): Promise<TelebirrInitiateResponseDto> {
     this.logger.log(`Initiating Telebirr payment for transaction: ${request.transactionId}`);
     return this.telebirrService.initiatePayment(request);
+  }
+
+  @Post('module-checkout')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'FINANCE')
+  @ApiOperation({
+    summary: 'Start a Telebirr checkout to purchase/activate a paid App for a company',
+    description:
+      'Telebirr parity of POST /payments/chapa/module-checkout: prices from App.price and encodes ' +
+      '`MOD-<companyId>-<appSlug>` as transactionId. On callback, PaymentEventListener activates the ' +
+      'purchase only when the mapped status is COMPLETED. The company TIN is required by Telebirr.',
+  })
+  @ApiResponse({ status: 201, type: TelebirrInitiateResponseDto })
+  async moduleCheckout(
+    @Req() req: any,
+    @Body() body: {
+      companyId?: string;
+      appSlug: string;
+      customerPhone: string;
+      customerEmail: string;
+    },
+  ): Promise<TelebirrInitiateResponseDto> {
+    if (!body?.appSlug) throw new BadRequestException('appSlug is required');
+
+    const app = await this.prisma.app.findFirst({
+      where: { OR: [{ slug: body.appSlug }, { id: body.appSlug }] },
+      select: { id: true, name: true, slug: true, price: true, isFree: true, isActive: true },
+    });
+    if (!app) throw new NotFoundException(`App "${body.appSlug}" not found`);
+    if (!app.isActive) throw new BadRequestException(`App "${app.slug}" is not active`);
+    const price = Number(app.price);
+    if (app.isFree || price <= 0) {
+      throw new BadRequestException(
+        `App "${app.slug}" is free — install it via POST /api/appstore/installations instead of checkout`,
+      );
+    }
+
+    const userCompanyId: string | undefined = req?.user?.companyId;
+    const role: string = (req?.user?.role ?? '').toUpperCase();
+    const companyId = body.companyId || userCompanyId;
+    if (!companyId) throw new BadRequestException('companyId (body or JWT) is required');
+    if (body.companyId && body.companyId !== userCompanyId && !isSuperUser(role as any)) {
+      throw new ForbiddenException('You may only purchase apps for your own company');
+    }
+
+    const company = await this.prisma.company.findUnique({
+      where: { id: companyId },
+      select: { id: true, tin: true },
+    });
+    if (!company) throw new NotFoundException(`Company ${companyId} not found`);
+    if (!company.tin) {
+      throw new BadRequestException('Company TIN is required for Telebirr checkout — set it in Company Profile first');
+    }
+
+    // Service-level call: transactionId is intentionally NOT a UUID here
+    // (MOD-<companyId>-<slug>), so the DTO @IsUUID rule does not apply.
+    return this.telebirrService.initiatePayment({
+      transactionId: `MOD-${companyId}-${app.slug}`,
+      amount: price,
+      currency: 'ETB',
+      transactionType: TelebirrTransactionType.SERVICE_FEE,
+      customerPhone: body.customerPhone,
+      customerEmail: body.customerEmail,
+      tin: company.tin,
+    } as TelebirrInitiateRequestDto);
   }
 
   @Post('callback')

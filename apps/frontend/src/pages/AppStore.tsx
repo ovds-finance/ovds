@@ -20,7 +20,7 @@ import {
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import toast from 'react-hot-toast';
 
-import { Can } from '../components/can';
+import { Can } from '../components/Can';
 import { useBusiness } from '../context/businessContext';
 import { VatModuleProvider } from '../context/VatModuleContext';
 import { useApiQuery, invalidateQueryPrefix } from '../hooks/useApiQuery';
@@ -40,6 +40,7 @@ interface _BackendApp {
   developer: string; description?: string; iconUrl?: string;
   downloadUrl: string; rating: number; downloads: number;
   isActive: boolean; avgRating?: number; reviewCount?: number;
+  price?: number | string; isFree?: boolean;
   createdAt: string;
 }
 
@@ -51,6 +52,8 @@ interface CatalogApp {
   trending?: boolean; isNew?: boolean; features: string[];
   compatibleWith?: string[];
   releaseDate?: string;
+  /** ETB price from the backend App row (catalog reconciliation); >0 = purchasable. */
+  backendPrice?: number;
 }
 
 type TabType = 'store' | 'my-apps' | 'updates' | 'modules' | 'vat-modules' | 'guide';
@@ -329,7 +332,7 @@ const InstallBtn: React.FC<{
       ) : (
         <Download size={compact ? 11 : 12} />
       )}
-      {installing ? 'Installing…' : app.price === 'Free' ? 'Install' : `Get ${app.price}`}
+      {installing ? 'Installing…' : app.backendPrice ? `Buy ETB ${app.backendPrice.toLocaleString()}` : app.price === 'Free' ? 'Install' : `Get ${app.price}`}
     </button>
   );
 };
@@ -1223,6 +1226,14 @@ const AppStore: React.FC = () => {
   const [_installError, setInstallError] = useState<string | undefined>(undefined);
   // State for the on-premises API key modal
   const [apiKeyTargetApp, setApiKeyTargetApp] = useState<CatalogApp | null>(null);
+  // Paid-app checkout (Chapa/Telebirr module-checkout, ETB from backend price)
+  const [checkoutApp, setCheckoutApp] = useState<CatalogApp | null>(null);
+  const [checkoutGateway, setCheckoutGateway] = useState<'chapa' | 'telebirr'>('chapa');
+  const [checkoutPhone, setCheckoutPhone] = useState('');
+  const [checkoutFirst, setCheckoutFirst] = useState('');
+  const [checkoutLast, setCheckoutLast] = useState('');
+  const [checkoutEmail, setCheckoutEmail] = useState('');
+  const [checkoutSubmitting, setCheckoutSubmitting] = useState(false);
   // Dismissed terminal job aliases (so the banner clears after user acknowledges)
   const [dismissedJobs, setDismissedJobs] = useState<Set<string>>(new Set());
   const searchRef = useRef<HTMLInputElement>(null);
@@ -1240,13 +1251,16 @@ const AppStore: React.FC = () => {
     companyId: selectedCompanyId,
     enabled: !!selectedCompanyId,
   });
-  // Fetch backend apps
-  const { data: backendData, refetch } = useApiQuery<{ apps: { id: string; slug: string; name: string; version: string; avgRating?: number; rating: number; downloads: number }[]; total: number }>(
-    '/apps?take=50',
+  // Fetch backend apps. GET /appstore/apps returns { success, data: App[] }
+  // (price/isFree included); useApiQuery unwraps `.data`, old `/apps` path 404'd.
+  const { data: backendData, refetch } = useApiQuery<any>(
+    '/appstore/apps?take=100',
     { staleTime: 60_000, suppressToast: true }
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const backendApps = backendData?.apps ?? [];
+  const backendApps: any[] = Array.isArray(backendData)
+    ? backendData
+    : (backendData?.apps ?? backendData?.data ?? []);
 
   // Use refetchInstalled in the banner dismiss to force a data sync
   const handleForceRefresh = useCallback(() => { refetchInstalled(); refetch(); }, [refetchInstalled, refetch]);
@@ -1378,6 +1392,7 @@ const AppStore: React.FC = () => {
           rating: ba.avgRating ?? ba.rating ?? merged[idx].rating,
           installs: ba.downloads ?? merged[idx].installs,
           version: ba.version ?? merged[idx].version,
+          backendPrice: ba.price !== undefined && ba.price !== null ? Number(ba.price) : undefined,
         };
       }
     });
@@ -1411,6 +1426,19 @@ const AppStore: React.FC = () => {
 
     const app = allApps.find(a => a.id === catalogId);
 
+    // Paid apps (backend ETB price from catalogue reconciliation) go through
+    // gateway checkout instead of direct activation; the webhook installs
+    // the app on confirmed payment.
+    if (app && (app.backendPrice ?? 0) > 0) {
+      const role = (user?.role ?? '').toUpperCase();
+      if (role !== 'ADMIN' && role !== 'FINANCE' && role !== 'SUPERADMIN' && role !== 'SPURADMIN') {
+        toast.error('Purchasing apps requires the ADMIN or FINANCE role');
+        return;
+      }
+      setCheckoutApp(app);
+      return;
+    }
+
     // On-premise without an API key → show the modal
     if (!isSaaS && !apiKey) {
       setApiKeyTargetApp(app ?? null);
@@ -1438,7 +1466,7 @@ const AppStore: React.FC = () => {
     } finally {
       setInstalling(null);
     }
-  }, [selectedCompanyId, canWrite, isSaaS, allApps, doInstall, getModuleAlias]);
+  }, [selectedCompanyId, canWrite, isSaaS, allApps, doInstall, getModuleAlias, user]);
 
   const handleUninstall = useCallback(async (catalogId: string) => {
     if (!selectedCompanyId) return;
@@ -1466,6 +1494,31 @@ const AppStore: React.FC = () => {
       await handleInstall(app.id);
     }
   }, [allApps, backendApps, serverUpdates, handleInstall]);
+
+  const submitCheckout = useCallback(async () => {
+    if (!checkoutApp) return;
+    if (!checkoutPhone || !checkoutEmail || (checkoutGateway === 'chapa' && (!checkoutFirst || !checkoutLast))) {
+      toast.error('Please fill in phone, name and email for checkout');
+      return;
+    }
+    setCheckoutSubmitting(true);
+    try {
+      const isTelebirr = checkoutGateway === 'telebirr';
+      const res: any = await apiPost(
+        isTelebirr ? '/payments/telebirr/module-checkout' : '/payments/chapa/module-checkout',
+        isTelebirr
+          ? { appSlug: checkoutApp.id, customerPhone: checkoutPhone, customerEmail: checkoutEmail }
+          : { appSlug: checkoutApp.id, customerPhone: checkoutPhone, firstName: checkoutFirst, lastName: checkoutLast, email: checkoutEmail },
+      );
+      const url = res?.checkoutUrl ?? res?.data?.checkoutUrl;
+      if (!url) throw new Error('Gateway did not return a checkout URL');
+      window.location.href = url;
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Could not start checkout');
+    } finally {
+      setCheckoutSubmitting(false);
+    }
+  }, [checkoutApp, checkoutGateway, checkoutPhone, checkoutFirst, checkoutLast, checkoutEmail]);
 
   const filtered = useMemo(() => {
     let apps = allApps;
@@ -2001,6 +2054,104 @@ const AppStore: React.FC = () => {
           }}
           onClose={() => setApiKeyTargetApp(null)}
         />
+      )}
+
+      {/* ── Paid app checkout modal (Chapa / Telebirr module-checkout) ── */}
+      {checkoutApp && (
+        <Modal
+          open
+          onClose={() => setCheckoutApp(null)}
+          title={`Buy ${checkoutApp.name}`}
+          subtitle={checkoutApp.backendPrice ? `ETB ${Number(checkoutApp.backendPrice).toLocaleString()} — one-time per company` : 'Paid app'}
+          footer={
+            <div className="flex items-center justify-end gap-2">
+              <button
+                onClick={() => setCheckoutApp(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={submitCheckout}
+                disabled={checkoutSubmitting}
+                className="aki-btn aki-btn-primary sm flex items-center gap-2 disabled:opacity-50"
+              >
+                {checkoutSubmitting ? <RefreshCw size={11} className="animate-spin" /> : <Banknote size={11} />}
+                {checkoutSubmitting ? 'Starting checkout…' : 'Pay & continue'}
+              </button>
+            </div>
+          }
+          width="max-w-md"
+        >
+          <div className="p-5 space-y-4">
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Payment gateway
+              </label>
+              <select
+                value={checkoutGateway}
+                onChange={e => setCheckoutGateway(e.target.value as 'chapa' | 'telebirr')}
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-400/20 focus:border-teal-400 transition-all"
+              >
+                <option value="chapa">Chapa</option>
+                <option value="telebirr">Telebirr</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Phone (Telebirr / Chapa)
+              </label>
+              <input
+                type="tel"
+                value={checkoutPhone}
+                onChange={e => setCheckoutPhone(e.target.value)}
+                placeholder="+251911234567"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 focus:border-teal-400 transition-all"
+              />
+            </div>
+            {checkoutGateway === 'chapa' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    First name
+                  </label>
+                  <input
+                    type="text"
+                    value={checkoutFirst}
+                    onChange={e => setCheckoutFirst(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 focus:border-teal-400 transition-all"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    Last name
+                  </label>
+                  <input
+                    type="text"
+                    value={checkoutLast}
+                    onChange={e => setCheckoutLast(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 focus:border-teal-400 transition-all"
+                  />
+                </div>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Email
+              </label>
+              <input
+                type="email"
+                value={checkoutEmail}
+                onChange={e => setCheckoutEmail(e.target.value)}
+                placeholder="you@company.et"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 focus:border-teal-400 transition-all"
+              />
+            </div>
+            <p className="text-[11px] text-slate-400">
+              You will be redirected to the gateway to complete payment. The app activates automatically once payment is confirmed.
+            </p>
+          </div>
+        </Modal>
       )}
 
       {/* Module configuration modal */}

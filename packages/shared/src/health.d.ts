@@ -35,4 +35,3 @@ export interface NetworkEvent {
     timestamp: string | Date;
     isError: boolean;
 }
-//# sourceMappingURL=health.d.ts.map

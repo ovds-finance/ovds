@@ -140,4 +140,3 @@ export interface OfflineDeviceInfo {
     pendingCount: number;
     isOnline: boolean;
 }
-//# sourceMappingURL=offline.types.d.ts.map

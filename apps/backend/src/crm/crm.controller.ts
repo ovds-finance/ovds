@@ -1,16 +1,18 @@
 import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards, HttpCode, HttpStatus, NotFoundException , Request } from '@nestjs/common';
-
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { RequireModule } from '../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../common/guards/module.guard';
 
 import { CrmService } from './crm.service';
 
 @ApiTags('crm')
 @Controller('crm')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, ModuleGuard)
+@RequireModule('crm')
 export class CrmController {
   constructor(private readonly crmService: CrmService) {}
 

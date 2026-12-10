@@ -19,4 +19,3 @@ export { VatModule } from './vat-module';
 export type { VatModuleEntry, TenantActivation, VatModuleSummary, } from './vat-module-registry';
 export { VatModuleRegistry, getVatModuleRegistry, resetVatModuleRegistry, } from './vat-module-registry';
 export type { VatRenderContext, VatRenderResult, IVatReportRenderer, } from './report/vat-report-engine';
-//# sourceMappingURL=index.d.ts.map

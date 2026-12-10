@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
-import { OrpcController } from './orpc.controller';
-import { OrpcBackendHandler } from './orpc-backend-handler.service';
+
 import { PrismaModule } from '../common/prisma.module';
 import { SettingsModule } from '../settings/settings.module';
+
+import { OrpcBackendHandler } from './orpc-backend-handler.service';
+import { OrpcController } from './orpc.controller';
 
 @Module({
   imports: [PrismaModule, SettingsModule],

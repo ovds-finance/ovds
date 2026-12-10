@@ -1,12 +1,12 @@
 import { Injectable, UnauthorizedException, NotFoundException, ConflictException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { VerificationStatus } from '@ovds/database';
 import { BCryptSaltRounds, JWT_REFRESH_EXPIRY, getLoginRedirectForRole, isMachineRole, isSuperUser } from '@ovds/shared';
 // Deep import for the canonical role table: `@ovds/shared`'s barrel pulls in the
 // frontend RBAC/section-access data, and the role enum must stay a pure leaf so
 // authorization never depends on UI navigation tables.
 import { Role, SUPER_USER_ROLES } from '@ovds/shared/types/roles';
-import { VerificationStatus } from '@ovds/database';
 import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 

@@ -1,5 +1,12 @@
-import { Injectable, BadRequestException, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
 import { PrismaClient } from '@ovds/database';
+import { AuditChainService } from '@ovds/shared-domains-accounting';
 
 export interface ReverseJournalEntryInput {
   journalEntryId: string;
@@ -20,7 +27,10 @@ export interface ReversalResult {
 export class JournalReversalService {
   private readonly logger = new Logger(JournalReversalService.name);
 
-  constructor(private prisma: PrismaClient) {}
+  constructor(
+    private prisma: PrismaClient,
+    private auditChain: AuditChainService,
+  ) {}
 
   async reverse(input: ReverseJournalEntryInput): Promise<ReversalResult> {
     const { journalEntryId, companyId, reason, userId } = input;
@@ -43,6 +53,7 @@ export class JournalReversalService {
         throw new BadRequestException('Journal entry has already been reversed');
       }
 
+      // Create the mirrored reversal entry (debits↔credits swapped).
       const reversal = await tx.journalEntry.create({
         data: {
           companyId,
@@ -67,12 +78,15 @@ export class JournalReversalService {
         include: { journalLine: true },
       });
 
+      // Mark the original entry as reversed (application-layer immutability marker).
+      // Note: DB-level triggers still block financial field changes on the original.
       await tx.journalEntry.update({
         where: { id: journalEntryId },
         data: { reference: `REVERSED_BY_${reversal.id}` },
       });
 
-      await tx.auditLog.create({
+      // Write an immutable compliance audit log entry.
+      const auditLogEntry = await tx.auditLog.create({
         data: {
           companyId,
           action: 'REVERSE',
@@ -86,6 +100,23 @@ export class JournalReversalService {
           }),
         },
       });
+
+      // Append both the new GL entry and the audit log event to the hash chain
+      // so the reversal is tamper-evidently recorded.
+      await this.auditChain.append(
+        tx as any,
+        'JournalEntry',
+        reversal.id,
+        companyId,
+        { id: reversal.id, description: reversal.description, reference: reversal.reference, status: reversal.status },
+      );
+      await this.auditChain.append(
+        tx as any,
+        'AuditLog',
+        auditLogEntry.id,
+        companyId,
+        { id: auditLogEntry.id, action: auditLogEntry.action, details: auditLogEntry.details },
+      );
 
       return {
         success: true,

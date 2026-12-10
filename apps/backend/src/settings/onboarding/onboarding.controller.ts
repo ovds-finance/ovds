@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
 
+import { SectorConfigurationService } from '../../core/sector-configuration.service';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
@@ -19,7 +20,10 @@ import { PrismaService } from '../../common/prisma.service';
 @Controller('onboarding')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class OnboardingController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly sectorConfig: SectorConfigurationService,
+  ) {}
 
   @Get()
   @Roles('ADMIN', 'EMPLOYEE')
@@ -47,6 +51,62 @@ export class OnboardingController {
         record: record ?? null,
       },
     };
+  }
+
+  @Get('sectors')
+  @Roles('ADMIN', 'EMPLOYEE')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get available sector templates for registration' })
+  async getSectorTemplates() {
+    const templates = await this.sectorConfig.getActiveSectorTemplates();
+    return { success: true, data: templates };
+  }
+
+  @Get('sectors/:key/navigation')
+  @Roles('ADMIN', 'EMPLOYEE')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get navigation preview for a sector template' })
+  async getSectorNavigation(@Param('key') key: string) {
+    const template = await this.sectorConfig.getSectorTemplateByKey(key);
+    if (!template) {
+      throw new NotFoundException(`Sector template "${key}" not found`);
+    }
+    return { success: true, data: template };
+  }
+
+  @Post('select-sector')
+  @Roles('ADMIN', 'EMPLOYEE')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Select sector during onboarding and apply template' })
+  async selectSector(
+    @Request() req: any,
+    @Body() body: { sectorTemplateKey: string; companyId?: string },
+  ) {
+    const userId = req?.user?.userId;
+    const companyId = body.companyId ?? req?.user?.companyId;
+
+    if (!userId || !companyId) {
+      throw new NotFoundException('User or company not found');
+    }
+
+    await this.sectorConfig.applySectorTemplate({
+      companyId,
+      sectorTemplateKey: body.sectorTemplateKey,
+      activatedBy: userId,
+    });
+
+    // Update onboarding response with sector selection
+    await this.prisma.onboardingResponse.create({
+      data: {
+        userId,
+        step: 'SECTOR_SELECTED',
+        status: 'COMPLETED',
+        submittedBy: userId,
+        data: JSON.stringify({ sectorTemplateKey: body.sectorTemplateKey }),
+      } as any,
+    });
+
+    return { success: true, message: 'Sector template applied successfully' };
   }
 
   @Get('list')

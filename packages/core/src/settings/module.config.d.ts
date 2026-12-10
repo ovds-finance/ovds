@@ -6,4 +6,3 @@ export interface ModuleConfig {
     requireRestartOnToggle: boolean;
 }
 export declare const DEFAULT_MODULE_CONFIG: ModuleConfig;
-//# sourceMappingURL=module.config.d.ts.map

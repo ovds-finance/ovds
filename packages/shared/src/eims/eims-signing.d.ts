@@ -79,4 +79,3 @@ export declare function generateCsrConfig(config: {
  * @returns PEM-encoded private key
  */
 export declare function generatePrivateKeyPem(bits?: number): Promise<string>;
-//# sourceMappingURL=eims-signing.d.ts.map

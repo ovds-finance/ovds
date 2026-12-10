@@ -41,20 +41,23 @@ export * from './ovds/tax-categories';
 export * from './ovds/ovds.types';
 export * from './ovds/vat.types';
 export * from './ovds/ifrs.types';
-// Re-export tax-calc without VatResult (conflicts with @ovds/core)
+// Re-export the unified tax engine without VatResult (conflicts with @ovds/core)
 export type {
   TaxCalculationInput,
   TaxCalculationResult,
   DrrfCategory,
   Ifrs18Category,
   Ifrs18LineItem,
+  WhtType,
+  PaymentMode,
+  ExpenseDeductibilityResult,
 } from './ovds/tax-calc';
 export {
   TaxCalculationType,
   TAX_CALCULATION_TYPE_LABELS,
   computeTaxFromType,
   TaxCalculationTypeSchema,
-  // Ethiopian tax functions
+  // Ethiopian tax functions — single source of truth: @ovds/tax-engine
   calcVAT,
   calcWHT,
   getWhtLabel,
@@ -70,6 +73,17 @@ export {
   getNextVatDeadline,
   getNextDrrfDeadline,
   getVatPeriod,
+  calcTOT,
+  calcExcise,
+  calcImportSurtax,
+  calcStampDuty,
+  calculateInvoiceTaxBreakdown,
+  checkExpenseDeductibility,
+  computeLineNet,
+  computeLineTax,
+  splitGoodsServices,
+  round2,
+  toFraction,
 } from './ovds/tax-calc';
 export * from './ovds/money';
 export * from './ovds/vat-declaration';
@@ -79,7 +93,12 @@ export * from './ovds/stamp-duty.types';
 export * from './ovds/wht-certificate.types';
 export * from './ovds/stock-valuation.types';
 export * from './ovds/schedule-d.types';
+export * from './ovds/schedule-c.types';
+export * from './ovds/schedule-c';
 export * from './ovds/ledger.types';
+export * from './ovds/withholding';
+export * from './ovds/ifrs15';
+export * from './ovds/ifrs16-lease';
 export * from './ovds/business-workflow.types';
 export * from './ovds/etax-payload.types';
 export * from './ovds/financial-statements.types';
@@ -117,7 +136,7 @@ export {
 export * from './ovds/workflow-task-catalog';
 export * from './ovds/report.types';
 export * from './ovds/report.builder';
-export * from './ovds/ethiopian-compliance-map';
+export * from './ovds/compliance-map';
 // Re-export universal-tax-config without FilingFrequency (conflicts with @ovds/core)
 export type {
   TaxTypeCode,

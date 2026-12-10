@@ -21,7 +21,6 @@
  */
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-
 import {
   WHT_GOVERNMENT_DEFAULT_RATE,
   computeWithholdingTax,
@@ -171,7 +170,7 @@ export class SalesOrderFiscalService {
     const result = await this.resolveWithholding(input);
     return {
       whtApplicable: result.applicable,
-      whtRate: result.applicable ? round2(result.rate * 100) : null,
+      whtRate: result.applicable ? round2((result.rate ?? 0) * 100) : null,
       whtAmount: result.applicable ? result.amount : null,
     };
   }
@@ -201,9 +200,9 @@ export class SalesOrderFiscalService {
     const applied = result.type === 'NONE'
       ? { whtAmount: 0, whtRate: 0, whtType: null }
       : {
-          whtAmount: result.amount,
-          whtRate: round2(result.rate * 100),
-          whtType: result.type,
+          whtAmount: result.amount ?? 0,
+          whtRate: round2((result.rate ?? 0) * 100),
+          whtType: result.type as string | null,
         };
 
     const customer = order.CustomerId

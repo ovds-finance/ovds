@@ -4,4 +4,3 @@ export declare enum ProjectStatus {
     COMPLETED = "COMPLETED",
     CANCELLED = "CANCELLED"
 }
-//# sourceMappingURL=projects.d.ts.map

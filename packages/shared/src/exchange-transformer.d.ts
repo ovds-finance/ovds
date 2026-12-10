@@ -106,4 +106,3 @@ export declare class ExchangeTransformer {
     static format(amount: DualAmount, locale?: string, showBase?: boolean): string;
 }
 export { round as roundCurrency };
-//# sourceMappingURL=exchange-transformer.d.ts.map

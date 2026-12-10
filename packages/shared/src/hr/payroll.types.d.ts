@@ -133,4 +133,3 @@ export interface TaxDeclarationForm {
     submittedAt?: string;
     status: 'DRAFT' | 'SUBMITTED' | 'PAID';
 }
-//# sourceMappingURL=payroll.types.d.ts.map

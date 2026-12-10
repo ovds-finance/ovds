@@ -140,4 +140,3 @@ export declare function buildTaxpayerDeclaration(params: {
  * Returns array of error strings; empty = valid.
  */
 export declare function validateTaxpayerDeclaration(d: TaxpayerDeclaration): string[];
-//# sourceMappingURL=etax-payload.types.d.ts.map

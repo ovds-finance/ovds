@@ -75,7 +75,7 @@ const TransactionCategories: React.FC = () => {
   const [modal, setModal]   = useState<{ open: boolean; data: Partial<Category> }>({ open: false, data: {} });
 
   const { rows, total, page, loading, saving, save, remove, refetch, setPage } = useApiCrud<Category>({
-    endpoint: '/ovds/transaction-categories',
+    endpoint: '/ovds/transaction',
     companyId: selectedCompanyId,
     pageSize: 50,
   });
@@ -192,4 +192,5 @@ const TransactionCategories: React.FC = () => {
 };
 
 export default TransactionCategories;
+
 

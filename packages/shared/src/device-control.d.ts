@@ -79,4 +79,3 @@ export interface ReviewDeviceControlChangeRequestDTO {
 export declare const DEVICE_CONTROL_DEFAULT_SETTINGS: Record<DeviceControlCategory, DeviceControlSettings>;
 /** Options used to render structured editors for each category. */
 export declare const DEVICE_CONTROL_ENUM_FIELDS: Partial<Record<DeviceControlCategory, Record<string, string[]>>>;
-//# sourceMappingURL=device-control.d.ts.map

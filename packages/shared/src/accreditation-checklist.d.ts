@@ -17,4 +17,3 @@ export declare const ACCREDITATION_SECTION_META: Record<string, {
     icon: string;
 }>;
 export declare const ACCREDITATION_SECTION_ORDER: string[];
-//# sourceMappingURL=accreditation-checklist.d.ts.map

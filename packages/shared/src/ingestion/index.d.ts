@@ -75,4 +75,3 @@ export declare function commitProductVariants(prisma: any, rows: Record<string, 
     ids: string[];
     errors: string[];
 }>;
-//# sourceMappingURL=index.d.ts.map

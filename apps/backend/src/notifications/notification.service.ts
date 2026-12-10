@@ -9,7 +9,6 @@ import { WS_EVENTS } from '@ovds/shared';
 
 import { PrismaService } from '../common/prisma.service';
 
-import { NotificationGateway } from './notification.gateway';
 import { NotificationDispatchService } from './notification-dispatch.service';
 import {
   NotificationEvent,
@@ -17,6 +16,7 @@ import {
   type NotificationPayload,
   type NotificationEventType,
 } from './notification.events';
+import { NotificationGateway } from './notification.gateway';
 
 @Injectable()
 export class NotificationService {

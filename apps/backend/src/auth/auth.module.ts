@@ -1,7 +1,7 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
-import { PassportModule } from '@nestjs/passport';
+import { AuthModuleOptions } from '@nestjs/passport';
 
 import { AccountLockoutService } from '../common/account-lockout.service';
 import { OtpService } from '../common/otp.service';
@@ -20,9 +20,9 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
 
 
+@Global()
 @Module({
   imports: [
-    PassportModule,
     PrismaModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
@@ -38,8 +38,8 @@ import { LocalStrategy } from './strategies/local.strategy';
       },
     }),
   ],
-  providers: [AuthService, AccountLockoutService, OtpService, TokenBlacklistService, JwtStrategy, LocalStrategy, RolesGuard, PermissionsGuard, AccessPolicyService, AccessPolicyGuard, ModuleSubscriptionGuard, RefreshTokenGuard],
+  providers: [{ provide: AuthModuleOptions, useValue: { defaultStrategy: 'jwt' } }, AuthService, AccountLockoutService, OtpService, TokenBlacklistService, JwtStrategy, LocalStrategy, RolesGuard, PermissionsGuard, AccessPolicyService, AccessPolicyGuard, ModuleSubscriptionGuard, RefreshTokenGuard],
   controllers: [AuthController],
-  exports: [AuthService, AccessPolicyService, AccessPolicyGuard, PermissionsGuard, RolesGuard, ModuleSubscriptionGuard, RefreshTokenGuard],
+  exports: [AuthModuleOptions, AuthService, AccessPolicyService, AccessPolicyGuard, PermissionsGuard, RolesGuard, ModuleSubscriptionGuard, RefreshTokenGuard],
 })
 export class AuthModule {}

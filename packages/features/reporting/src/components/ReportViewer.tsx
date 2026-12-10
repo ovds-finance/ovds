@@ -79,7 +79,7 @@ export default function ReportViewer({ template, config, onBack, onSchedule, com
       icon={<BarChart3 size={16} className="text-white" />}
       iconBg="bg-[var(--pro-azure)]"
       crumbs={[
-        { label: 'Reports', to: '/reports-dashboard' },
+        { label: 'Reports', to: '/reports' },
         { label: template.category === 'standard' ? 'Standard' : 'Modular' },
         { label: template.title },
       ]}
@@ -192,3 +192,4 @@ export default function ReportViewer({ template, config, onBack, onSchedule, com
     </AppPage>
   );
 }
+

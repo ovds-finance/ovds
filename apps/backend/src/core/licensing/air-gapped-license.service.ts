@@ -29,6 +29,14 @@ export interface LicenseFeatures {
   issuedAt?: number;
 }
 
+export interface SignedTokenVerificationResult {
+  valid: boolean;
+  companyId: string | null;
+  modules: string[];
+  expiresAt: Date | null;
+  reason?: string;
+}
+
 @Injectable()
 export class AirGappedLicenseService {
   private readonly logger = new Logger(AirGappedLicenseService.name);
@@ -118,6 +126,57 @@ export class AirGappedLicenseService {
     } catch (err: any) {
       this.logger.error(`License verification error: ${err?.message ?? String(err)}`);
       return { payload: null, valid: false };
+    }
+  }
+
+  /**
+   * Verify a central-issued RS256 entitlement JWT (see
+   * CentralLicenseController POST /v1/licensing/refresh-token).
+   * Self-hosted instances exchange this token during offline grace
+   * periods: signature + expiry + issuer are all checked locally.
+   * Public key comes from LICENSE_PUBLIC_KEY, falling back to
+   * OFFLINE_PUBLIC_KEY.
+   */
+  verifySignedToken(token: string): SignedTokenVerificationResult {
+    const fail = (reason: string): SignedTokenVerificationResult => ({
+      valid: false,
+      companyId: null,
+      modules: [],
+      expiresAt: null,
+      reason,
+    });
+
+    const publicKey = process.env.LICENSE_PUBLIC_KEY || this.publicKey;
+    if (!publicKey) return fail('No public key configured (LICENSE_PUBLIC_KEY / OFFLINE_PUBLIC_KEY)');
+    if (!token) return fail('Empty token');
+
+    const parts = token.split('.');
+    if (parts.length !== 3) return fail('Malformed JWT');
+
+    try {
+      const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+      if (header.alg !== 'RS256') return fail(`Unexpected JWT alg "${header.alg}" (expected RS256)`);
+
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+      if (payload.iss && payload.iss !== 'ovds-central') return fail(`Unexpected JWT iss "${payload.iss}"`);
+      if (typeof payload.exp !== 'number' || payload.exp * 1000 <= Date.now()) return fail('Token expired');
+
+      const verifier = crypto.createVerify('RSA-SHA256');
+      verifier.update(`${parts[0]}.${parts[1]}`);
+      const valid = verifier.verify(
+        { key: publicKey, format: 'pem' },
+        Buffer.from(parts[2], 'base64url'),
+      );
+      if (!valid) return fail('Signature verification failed');
+
+      return {
+        valid: true,
+        companyId: payload.companyId || payload.sub || null,
+        modules: Array.isArray(payload.modules) ? payload.modules : [],
+        expiresAt: new Date(payload.exp * 1000),
+      };
+    } catch (err: any) {
+      return fail(`Token parse/verify error: ${err?.message ?? String(err)}`);
     }
   }
 

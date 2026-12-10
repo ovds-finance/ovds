@@ -4,7 +4,7 @@ import path from 'path';
 const domains = [
   'accounting', 'appstore', 'audit-outsourcing', 'auth', 'banking', 'compliance',
   'cost-centers', 'crm', 'currency', 'custom-fields', 'dashboard', 'device-control',
-  'disaster-fund', 'double-entry', 'expense-claims', 'fiscal', 'general-ledger-compliance',
+  'disaster-fund', 'double-entry', 'expense-claims', 'fiscal', 'compliance',
   'helpdesk', 'hr', 'ifrs', 'infrastructure', 'inventory', 'invoice', 'iot',
   'loyalty', 'manufacturing', 'monetization', 'nodes', 'notifications', 'offline-sync',
   'onboarding', 'procurement', 'purchases', 'release', 'reporting', 'sales',
@@ -18,7 +18,7 @@ const features = [
   'onboarding', 'audit-outsourcing', 'disaster-fund', 'appstore', 'offline-sync',
   'release', 'banking', 'vendors', 'customers', 'items', 'expenses', 'payments',
   'receipts', 'trade', 'contracts', 'notifications', 'double-entry', 'invoice',
-  'sub-ledger', 'currency', 'cost-centers', 'general-ledger-compliance', 'ifrs',
+  'sub-ledger', 'currency', 'cost-centers', 'compliance', 'ifrs',
   'expense-claims', 'fiscal', 'custom-fields', 'workflow', 'monetization', 'security-evaluator',
 ];
 

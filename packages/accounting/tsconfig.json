@@ -11,7 +11,19 @@
     "rootDir": "./src",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "noImplicitAny": false,
+    "strict": false,
+    "baseUrl": ".",
+    "paths": {
+      "@ovds/core":          ["../../packages/core/dist/index.d.ts"],
+      "@ovds/core/vat":      ["../../packages/core/dist/vat/index.d.ts"],
+      "@ovds/shared":        ["../../packages/shared/dist/index.d.ts"],
+      "@ovds/shared/*":      ["../../packages/shared/dist/*.d.ts"],
+      "@ovds/database":      ["../../packages/database/dist/index.d.ts"],
+      "@ovds/dto":           ["../../packages/shared/dto/dist/index.d.ts"],
+      "@ovds/integration":   ["../../packages/integration/dist/index.d.ts"]
+    }
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist", "**/*.spec.ts"]

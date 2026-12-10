@@ -17,7 +17,7 @@
 import { PageHeader, EmptyState, StatusBadge } from '@ovds/ui';
 import { useState } from 'react';
 
-import { Can } from '../components/can';
+import { Can } from '../components/Can';
 import { useBusiness } from '../context/businessContext';
 import { useAabeAuditReadiness, useDualLedgerStatus } from '../features/accounting/hooks/useGlCompliance';
 import { useIfrsDashboard } from '../features/accounting/hooks/useIfrs';

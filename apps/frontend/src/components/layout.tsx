@@ -1,4 +1,4 @@
-﻿import { zIndex } from '@ovds/ui';
+import { zIndex } from '@ovds/ui';
 import { CommandPalette, useCommandPalette } from '@ovds/ui';
 import type { CommandPaletteAction } from '@ovds/ui';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -31,7 +31,7 @@ import SessionExpiryBanner from './sessionExpiryBanner';
 import SetupWizardBanner from './setupWizardBanner';
 import Sidebar from './sidebar';
 import { TabBar, TabManagerProvider } from './tabManager/TabManager';
-import TrialBanner from './trialBanner';
+import TrialBanner from './TrialBanner';
 import { Icon } from './ui';
 
 
@@ -86,7 +86,7 @@ const routeTitleMap: Record<string, string> = {
    '/settings/email':                  'nav.items_ext.email_smtp',
    '/settings/catalog':                'nav.items_ext.settings_catalog',
   '/settings/api-docs':               'nav.items.api_docs',
-   '/reports-dashboard':        'nav.items.reports_dashboard',
+   '/reports':        'nav.items.reports_dashboard',
    '/reports/insights':      'nav.items.business_insights',
   '/items':                  'Items & Inventory',
   '/sales/invoices':               'nav.items.invoices',
@@ -143,8 +143,8 @@ const routeTitleMap: Record<string, string> = {
   '/compliance/auditor':     'nav.items.compliance_auditor',
   '/compliance/security':     'Security Evaluator',
   '/ifrs':                   'nav.items.ref_ifrs',
-  '/general-ledger-compliance':        'GL & Compliance Dashboard',
-  '/general-ledger-compliance/dashboard': 'GL & Compliance Dashboard',
+  '/compliance':        'GL & Compliance Dashboard',
+  '/compliance/dashboard': 'GL & Compliance Dashboard',
   '/accounting/aabe-audit':            'AABE Audit Readiness',
   '/accounting/consolidation':         'Group Consolidation',
   '/companies/new':               'nav.items.companies',
@@ -253,7 +253,7 @@ const routeTitleMap: Record<string, string> = {
    '/banking/workflow':        'Banking Workflow',
    '/ovds/accounts':            'Chart of Accounts',
    '/ovds/reports/trial-balance':  'Trial Balance',
-   '/ovds/reports/general-ledger': 'General Ledger',
+   '/ovds/reports/ledger': 'General Ledger',
    '/ovds/reports/balance-sheet':  'Balance Sheet',
    '/ovds/reports/profit-loss':  'Profit & Loss',
    '/double-entry/journals':       'Journal Entries',
@@ -1045,6 +1045,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 };
 
 export default Layout;
+
 
 
 

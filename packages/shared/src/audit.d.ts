@@ -103,4 +103,3 @@ export interface UpdateFindingDto {
     assignedTo?: string;
     referenceDocUrl?: string;
 }
-//# sourceMappingURL=audit.d.ts.map

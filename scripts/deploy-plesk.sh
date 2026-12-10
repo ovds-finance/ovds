@@ -97,7 +97,7 @@ echo "[1/8] Wiping node_modules and reinstalling for Linux..."
 rm -f package-lock.json
 rm -rf node_modules
 
-npm install --legacy-peer-deps
+pnpm install --legacy-peer-deps
 
 # Fix execute permissions immediately after install
 echo "  Fixing .bin permissions..."
@@ -107,7 +107,7 @@ chmod -R +x node_modules/.bin/ 2>/dev/null || true
 # STEP 2 — Pin Prisma to v7 (compatible with MySQL 8.4.0)
 # ─────────────────────────────────────────────────────────────────────────────
 echo "[2/8] Pinning Prisma 7.8.0 for MySQL 8.4.0..."
-npm install \
+pnpm install \
   prisma@7.8.0 \
   @prisma/client@7.8.0 \
   @prisma/adapter-mariadb@7.8.0 \
@@ -123,7 +123,7 @@ echo "  Prisma: $(node_modules/.bin/prisma --version 2>/dev/null | head -1 || ec
 # STEP 3 — Generate Prisma client (targets MySQL 8.4.0 WASM engine)
 # ─────────────────────────────────────────────────────────────────────────────
 echo "[3/8] Generating Prisma client..."
-PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 npm run generate:plesk -w @ovds/database
+PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 pnpm run generate:plesk -w @ovds/database
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 4 — Sync schema to production DB
@@ -131,30 +131,30 @@ PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 npm run generate:plesk -w @ovds/database
 # db:push:prod with --accept-data-loss for new unique constraints.
 # ─────────────────────────────────────────────────────────────────────────────
 echo "[4/8] Syncing schema to MySQL 8.4.0 (mysql-db02.remote:32636)..."
-if npm run migrate:prod -w @ovds/database; then
+if pnpm run migrate:prod -w @ovds/database; then
   echo "  ✔ migrate:prod succeeded"
 else
   echo "  migrate:prod failed or has pending migrations — running db:push:prod..."
-  npm run db:push:prod -w @ovds/database
+  pnpm run db:push:prod -w @ovds/database
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 5 — Build shared libraries
 # ─────────────────────────────────────────────────────────────────────────────
 echo "[5/8] Building shared libraries (design-system → shared → ui → database)..."
-npm run build:libs
+pnpm run build:libs
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 6 — Build backend
 # ─────────────────────────────────────────────────────────────────────────────
 echo "[6/8] Building NestJS backend..."
-npm run build -w @ovds/backend
+pnpm run build -w @ovds/backend
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 7 — Build frontend
 # ─────────────────────────────────────────────────────────────────────────────
 echo "[7/8] Building React frontend..."
-npm run build -w ovds-frontend
+pnpm run build -w ovds-frontend
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 8 — Verify

@@ -15,16 +15,20 @@ import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
 import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 
 import { Permissions } from '../auth/decorators/permissions.decorator';
+import { AccessPolicyGuard } from '../auth/guards/access-policy.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
-import { AccessPolicyGuard } from '../auth/guards/access-policy.guard';
 import { PrismaService } from '../common/prisma.service';
 
 function cid(h: Record<string, string | undefined>, req: any): string | undefined {
   return (h['x-company-id'] as string | undefined) || req?.user?.companyId;
 }
 
-const WHT_RATE = 0.02; // 2% WHT for qualifying bills (Ethiopian Proc. 1395/2025)
+// Statutory WHT on qualifying supplier payments — Proc. 1395/2025 Art. 94 (3%).
+// Single source of truth: @ovds/tax-engine. The hardcoded 2% here drifted
+// from the statutory rate and under-withheld on every payment run.
+import { ETH_TAX } from '@ovds/shared';
+const WHT_RATE = ETH_TAX.WHT_GOODS_RATE; // 3%
 
 interface ProposalQuery {
   dueDateFrom?: string;
@@ -238,7 +242,7 @@ export class SupplierPaymentRunController {
     });
 
     let totalAmount = 0;
-    const batchItems = [];
+    const batchItems: Record<string, unknown>[] = [];
 
     for (const bill of bills) {
       const paidAmount = bill.billPayment.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
@@ -388,7 +392,7 @@ export class SupplierPaymentRunController {
     }
 
     let paidCount = 0;
-    const results = [];
+    const results: Array<Record<string, unknown>> = [];
 
     for (const item of batch.paymentBatchItem) {
       if (!item.billId) continue;

@@ -1,8 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { TOT_PAGINATION_LIMIT, WHT_PAGINATION_LIMIT, ETH_TAX } from '@ovds/shared';
 import { Prisma } from '@ovds/database';
-
-import { PrismaService } from '../common/prisma.service';
+import { TOT_PAGINATION_LIMIT, WHT_PAGINATION_LIMIT, ETH_TAX } from '@ovds/shared';
 import {
   calculateNetVat,
   calculateTot,
@@ -10,7 +8,12 @@ import {
   calculatePenalties,
   calculateInterest,
   Decimal,
-} from '@ovds/tax-calculator';
+} from '@ovds/tax-engine';
+
+import { PrismaService } from '../common/prisma.service';
+
+// Single source of truth for tax computation — @ovds/tax-engine
+// (replaces the retired @ovds/tax-calculator package).
 
 
 export interface TaxRateView {
@@ -194,7 +197,7 @@ export class TaxService {
     const goods = new Decimal(data.goodsAmount || '0');
     const services = new Decimal(data.servicesAmount || '0');
     
-    // Use tax-calculator engine
+    // Use the unified @ovds/tax-engine
     const calc = calculateTot({ goodsAmount: goods, servicesAmount: services });
 
     const filing = await this.prisma.totFiling.create({
@@ -300,7 +303,7 @@ export class TaxService {
 
     const gross = new Decimal(data.amount || '0');
     
-    // Use tax-calculator engine
+    // Use the unified @ovds/tax-engine
     const calc = calculateWht({
       grossAmount: gross,
       category: data.whtType as any,
@@ -428,11 +431,10 @@ export class TaxService {
       this.prisma.whtWithholding.findMany({ where: { companyId } }),
     ]);
 
-    // Use tax-calculator engine for accurate VAT calculation
-    const vatResult = calculateNetVat({
-      outputVat: new Decimal(vatFilings.reduce((sum, f) => sum + Number(f.outputVat), 0).toFixed(2)),
-      inputVat: new Decimal(vatFilings.reduce((sum, f) => sum + Number(f.inputVat), 0).toFixed(2)),
-    });
+    // Use the unified @ovds/tax-engine for accurate VAT calculation
+    const totalOutputVat = vatFilings.reduce((sum, f) => sum + Number(f.outputVat), 0);
+    const totalInputVat = vatFilings.reduce((sum, f) => sum + Number(f.inputVat), 0);
+    const vatResult = calculateNetVat(totalOutputVat, totalInputVat);
     
     const totGoods = totFilings.reduce((sum, f) => sum + Number(f.totGoods), 0);
     const totServices = totFilings.reduce((sum, f) => sum + Number(f.totServices), 0);
@@ -608,11 +610,11 @@ export class TaxService {
     return mapping[companyType] || 'MEDIUM_TAXPAYER';
   }
 
-  // ── Penalty & Interest Calculation (using tax-calculator engine) ────────────
+  // ── Penalty & Interest Calculation (using @ovds/tax-engine) ────────────────
 
   /**
    * Calculate penalties for overdue tax filings
-   * Uses the centralized penalty engine from @ovds/tax-calculator
+   * Uses the centralized penalty engine from @ovds/tax-engine
    */
   async calculateTaxPenalties(companyId: string, input: {
     taxType: 'VAT' | 'TOT' | 'WHT' | 'BIT';
@@ -650,41 +652,39 @@ export class TaxService {
 
   /**
    * Calculate statutory interest on overdue tax
-   * Uses the centralized interest engine from @ovds/tax-calculator
+   * Uses the centralized interest engine from @ovds/tax-engine
    */
   async calculateTaxInterest(input: {
     taxType: string;
-    principal: string;
+    taxDue: string;
     dueDate: Date;
     paidDate?: Date;
-    compoundMonthly?: boolean;
   }): Promise<any> {
     const paidDate = input.paidDate || new Date();
-    const daysOverdue = Math.max(0, Math.ceil((paidDate.getTime() - input.dueDate.getTime()) / (1000 * 60 * 60 * 24)));
+    const daysLate = Math.max(0, Math.ceil((paidDate.getTime() - input.dueDate.getTime()) / (1000 * 60 * 60 * 24)));
 
     const result = calculateInterest({
-      principal: new Decimal(input.principal),
-      daysOverdue,
-      compoundMonthly: input.compoundMonthly,
+      taxDue: new Decimal(input.taxDue),
+      daysLate,
     });
 
     return {
       taxType: input.taxType,
-      principal: input.principal,
+      principal: input.taxDue,
       dueDate: input.dueDate.toISOString().split('T')[0],
       paidDate: paidDate.toISOString().split('T')[0],
-      daysOverdue,
-      interest: result.interest.toFixed(2),
-      totalDue: result.totalDue.toFixed(2),
+      daysLate,
+      interest: result.interestAmount.toFixed(2),
+      totalDue: new Decimal(input.taxDue).plus(result.interestAmount).toFixed(2),
       monthlyRate: result.monthlyRate.toString(),
       annualRate: result.annualRate.toString(),
-      breakdown: result.breakdown.map(b => ({
+      breakdown: result.breakdown?.map((b: any) => ({
         period: b.period,
         days: b.days,
         rate: b.rate.toString(),
         interest: b.interest.toFixed(2),
         cumulativeInterest: b.cumulativeInterest.toFixed(2),
-      })),
+      })) ?? [],
     };
   }
 
@@ -712,7 +712,7 @@ export class TaxService {
 
     const interestResult = await this.calculateTaxInterest({
       taxType: input.taxType,
-      principal: input.taxDue,
+      taxDue: input.taxDue,
       dueDate: input.dueDate,
       paidDate,
     });
@@ -730,4 +730,122 @@ export class TaxService {
       calculatedAt: new Date().toISOString(),
     };
   }
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // Schedule C — Business Income Tax Declaration (Proc. 1395/2025)
+  // ═══════════════════════════════════════════════════════════════════════════════
+
+  async getScheduleCDeclarations(companyId: string, year?: number): Promise<ScheduleCDeclarationView[]> {
+    const where: any = { companyId };
+    if (year) where.year = year;
+
+    const declarations = await this.prisma.scheduleCDeclaration.findMany({
+      where,
+      orderBy: { year: 'desc' },
+    });
+
+    return declarations.map((d) => this.toScheduleCDeclarationView(d));
+  }
+
+  async getScheduleCDeclaration(companyId: string, year: number, sector: string, formType: string): Promise<ScheduleCDeclarationView | null> {
+    const declaration = await this.prisma.scheduleCDeclaration.findFirst({
+      where: { companyId, year, sector, formType },
+    });
+
+    if (!declaration) return null;
+    return this.toScheduleCDeclarationView(declaration);
+  }
+
+  async createScheduleCDeclaration(companyId: string, data: {
+    year: number;
+    sector: string;
+    formType: string;
+    taxpayerInfo: any;
+    lines: any;
+    status?: string;
+  }): Promise<ScheduleCDeclarationView> {
+    const declaration = await this.prisma.scheduleCDeclaration.create({
+      data: {
+        companyId,
+        year: data.year,
+        sector: data.sector,
+        formType: data.formType,
+        taxpayerInfo: JSON.stringify(data.taxpayerInfo),
+        lines: JSON.stringify(data.lines),
+        status: data.status || 'DRAFT',
+      },
+    });
+
+    return this.toScheduleCDeclarationView(declaration);
+  }
+
+  async updateScheduleCDeclaration(companyId: string, year: number, sector: string, formType: string, data: {
+    taxpayerInfo?: any;
+    lines?: any;
+    status?: string;
+    ercaReference?: string;
+    filedAt?: Date;
+  }): Promise<ScheduleCDeclarationView> {
+    const updateData: any = {};
+    if (data.taxpayerInfo) updateData.taxpayerInfo = JSON.stringify(data.taxpayerInfo);
+    if (data.lines) updateData.lines = JSON.stringify(data.lines);
+    if (data.status) updateData.status = data.status;
+    if (data.ercaReference) updateData.ercaReference = data.ercaReference;
+    if (data.filedAt) updateData.filedAt = data.filedAt;
+
+    const declaration = await this.prisma.scheduleCDeclaration.update({
+      where: { companyId_year_sector_formType: { companyId, year, sector, formType } },
+      data: updateData,
+    });
+
+    return this.toScheduleCDeclarationView(declaration);
+  }
+
+  async submitScheduleCDeclaration(companyId: string, year: number, sector: string, formType: string): Promise<ScheduleCDeclarationView> {
+    const declaration = await this.prisma.scheduleCDeclaration.update({
+      where: { companyId_year_sector_formType: { companyId, year, sector, formType } },
+      data: {
+        status: 'FILED',
+        filedAt: new Date(),
+      },
+    });
+
+    return this.toScheduleCDeclarationView(declaration);
+  }
+
+  private toScheduleCDeclarationView(d: any): ScheduleCDeclarationView {
+    return {
+      id: d.id,
+      companyId: d.companyId,
+      year: d.year,
+      sector: d.sector,
+      formType: d.formType,
+      taxpayerInfo: JSON.parse(d.taxpayerInfo),
+      lines: JSON.parse(d.lines),
+      status: d.status,
+      ercaReference: d.ercaReference,
+      filedAt: d.filedAt?.toISOString() ?? null,
+      createdAt: d.createdAt.toISOString(),
+      updatedAt: d.updatedAt.toISOString(),
+    };
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// Schedule C — Business Income Tax Declaration (Proc. 1395/2025)
+// ════════════════════════════════════════════════════════════════════════════════
+
+export interface ScheduleCDeclarationView {
+  id: string;
+  companyId: string;
+  year: number;
+  sector: string;
+  formType: string;
+  taxpayerInfo: any;
+  lines: any;
+  status: string;
+  ercaReference: string | null;
+  filedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

@@ -22,4 +22,3 @@ export declare function getWebAppSecuritySummary(): {
     pending: number;
     readinessScore: number;
 };
-//# sourceMappingURL=web-app-security-checklist.d.ts.map

@@ -14,4 +14,3 @@ export interface ReviewDto {
     rating: number;
     comment?: string;
 }
-//# sourceMappingURL=appstore.d.ts.map

@@ -176,7 +176,7 @@ const LoyaltyDashboard: React.FC = () => {
                 <AppTd align="right">
                   <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
-                      onClick={() => navigate(`/customer-summary/${m.customerId}`)}
+                      onClick={() => navigate(`/customers/${m.customerId}`)}
                       className="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:bg-[var(--pro-azure-50)] hover:text-[var(--pro-azure)] transition-all"
                       title="View customer"
                     >
@@ -194,4 +194,5 @@ const LoyaltyDashboard: React.FC = () => {
 };
 
 export default LoyaltyDashboard;
+
 

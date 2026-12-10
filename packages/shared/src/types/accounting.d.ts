@@ -252,4 +252,3 @@ export interface IFRSCompliance {
     isCompliant: boolean;
     lastAuditDate?: Date;
 }
-//# sourceMappingURL=accounting.d.ts.map

@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import * as path from 'path';
+
+import { describe, it, expect } from 'vitest';
 
 /**
  * Guards against silent route shadowing across the whole backend.
@@ -24,15 +25,15 @@ import * as path from 'path';
 const SRC_ROOT = path.resolve(__dirname, '..');
 
 /** Recursively collects every `*.controller.ts` under the backend source tree. */
-function findControllerFiles(dir: string = SRC_ROOT): string[] {
+function findControllerFiles(rootDir: string, dir: string = rootDir): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name === 'dist') continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      found.push(...findControllerFiles(full));
+      found.push(...findControllerFiles(rootDir, full));
     } else if (entry.isFile() && entry.name.endsWith('.controller.ts')) {
-      found.push(path.relative(SRC_ROOT, full));
+      found.push(path.relative(rootDir, full));
     }
   }
   return found;
@@ -59,43 +60,68 @@ function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 }
 
+/** Finds all controller class definitions with their @Controller prefix. */
+function findControllerClasses(source: string): Array<{ className: string; prefix: string; startIndex: number; endIndex: number }> {
+  const results: Array<{ className: string; prefix: string; startIndex: number; endIndex: number }> = [];
+
+  // Match @Controller(...) then any number of decorators/whitespace, then export class ClassName
+  const controllerRegex = /@Controller\(\s*([^)]*)\)\s*(?:(?:@\w+(?:\([^)]*\))?\s*)*)(?:export\s+)?(?:abstract\s+)?class\s+(\w+)/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = controllerRegex.exec(source)) !== null) {
+    const args = match[1];
+    const className = match[2];
+    const startIndex = match.index;
+
+    // Find the class body (between { and matching })
+    const classStart = source.indexOf('{', startIndex);
+    if (classStart === -1) continue;
+
+    let braceCount = 1;
+    let endIndex = classStart + 1;
+    while (endIndex < source.length && braceCount > 0) {
+      if (source[endIndex] === '{') braceCount++;
+      else if (source[endIndex] === '}') braceCount--;
+      endIndex++;
+    }
+
+    const literals = [...args.matchAll(/'([^']*)'/g)].map((m) => m[1]);
+    const prefix = literals.length === 0 ? '' : literals.join('/');
+
+    results.push({ className, prefix, startIndex, endIndex });
+  }
+
+  return results;
+}
+
 function collectRoutes(): RouteDef[] {
-  const files = findControllerFiles();
+  const files = findControllerFiles(SRC_ROOT);
 
   const routes: RouteDef[] = [];
 
   for (const file of files) {
     const source = stripComments(readFileSync(path.join(SRC_ROOT, file), 'utf8'));
 
-    const controllerPrefix = readControllerPrefix(source);
-    if (controllerPrefix === null) continue;
+    const controllers = findControllerClasses(source);
 
-    for (const route of readMethodRoutes(source)) {
-      routes.push({
-        method: route.method,
-        path: normalisePath([controllerPrefix, route.path].filter(Boolean).join('/')),
-        file,
-        handler: route.handler,
-      });
+    for (const controller of controllers) {
+      const controllerSource = source.slice(controller.startIndex, controller.endIndex);
+
+      for (const route of readMethodRoutes(controllerSource)) {
+        routes.push({
+          method: route.method,
+          path: normalisePath([controller.prefix, route.path].filter(Boolean).join('/')),
+          file,
+          handler: `${controller.className} :: ${route.handler}`,
+        });
+      }
     }
   }
 
   return routes;
 }
 
-/** Reads the base path from `@Controller('x')` / `@Controller('x', 'y')`. */
-function readControllerPrefix(source: string): string | null {
-  const match = /@Controller\(\s*([^)]*)\)/m.exec(source);
-  if (!match) return null;
-
-  const args = match[1];
-  // A bare `@Controller()` with no arguments has an empty base path.
-  const literals = [...args.matchAll(/'([^']*)'/g)].map((m) => m[1]);
-  if (literals.length === 0) return '';
-  return literals.join('/');
-}
-
-/** Reads every `@Get|@Post|@Put|@Patch|@Delete|@All` route in the file. */
+/** Reads every `@Get|@Post|@Put|@Patch|@Delete|@All` route in the source. */
 function readMethodRoutes(source: string): Array<{ method: string; path: string; handler: string }> {
   const out: Array<{ method: string; path: string; handler: string }> = [];
   const decorator = /@(Get|Post|Put|Patch|Delete|All)\(\s*([^)]*)\s*\)/g;

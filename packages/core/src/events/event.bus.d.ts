@@ -16,4 +16,3 @@ export declare class EventBus implements EventBusInterface {
     }>;
     getHistory(eventName?: string): import('./event.interface').Event[];
 }
-//# sourceMappingURL=event.bus.d.ts.map

@@ -1,6 +1,6 @@
 // apps/shared-domains/accounting/src/events/state-reconstructor.service.ts
 import { Injectable } from '@nestjs/common';
-import { EventStoreService } from './event-store.service';
+import { EventStoreService } from './event-store.service.js';
 
 export interface ReconstructedAccountState { accountId: string; runningDebit: number; runningCredit: number; netBalance: number; lastMutatedEventTimestamp: Date | null; }
 

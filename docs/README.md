@@ -84,7 +84,7 @@ All terminology, rates, deadlines, and permissions are centralized in [`CORE-CON
 | [04](04-financial-ops/data-import-export.md) | Data Import / Export | Opening balances, CSV import order, export formats, scheduled exports |
 | [04](04-financial-ops/fixed-assets.md) | Fixed Assets | SLM/DB depreciation, IAS 16 vs ERCA, disposals, impairment |
 | [04](04-financial-ops/budgets-and-planning.md) | Budgets & Planning | Budget creation, line items, CSV import, Budget vs Actual report, variance dashboard |
-| [04](04-financial-ops/general-ledger-and-journals.md) | General Ledger & Journal Entries | Chart of Accounts, manual entries, accruals, prepayments, recurring templates, period-end sequence |
+| [04](04-financial-ops/ledger-and-journals.md) | General Ledger & Journal Entries | Chart of Accounts, manual entries, accruals, prepayments, recurring templates, period-end sequence |
 | [04](04-financial-ops/customers-and-vendors.md) | Customers & Vendors | Customer 360, credit scores, statements, vendor TIN/WHT setup, transaction categories |
 | [04](04-financial-ops/credit-notes.md) | Credit Notes | Create from invoice, partial credits, apply/refund, VAT reversal, GL entries |
 | [04](04-financial-ops/cost-centers.md) | Cost Centers | Create centers, tag transactions, P&L by center, hierarchy, shared cost allocation |
@@ -143,6 +143,7 @@ All terminology, rates, deadlines, and permissions are centralized in [`CORE-CON
 | [LIFECYCLE](./FILING-LIFECYCLE.md) | **Digital Automated Filing Lifecycle** | End-to-end pipeline: data capture → tax calc → V&V → e-Tax submission → payment → compliance scoring. Automated cron schedule + compliance gates. |
 | [ARCH](ARCHITECTURE.md) | System Architecture | Nx monorepo, build graph, NestJS module map, IoT tax pipeline |
 | [MODULES](MODULES-BLUEPRINT.md) | **Module Ecosystem Blueprint** | Complete blueprint of all primary functional modules, categorized by business function with data-flow pipeline and installation guide |
+| [COMPANIES-MODULES](./COMPANIES-MODULES.md) | **Companies & Modules/Apps — Dashboard + CLI** | English operator guide + gap register: manage companies and per-company modules from the UI or `scripts/ovds-cli.mjs`, canonical APIs, SaaS vs self-hosted, migration roadmap (CompanyUser, Company.isActive, ModuleGuard rollout) |
 | [REVIEW](REVIEW.md) | System Review | Gap analysis, 51 resolved issues, production readiness checklist |
 | [Compliance Documentation](../compliance/README.md) | Compliance Docs | Master checklist, OF/AEAD/001 cybersecurity audit, MoR EIMS functional gap analysis, compliance status dashboard |
 

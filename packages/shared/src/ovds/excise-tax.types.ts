@@ -10,6 +10,8 @@
  * or CIF value (imports).
  */
 
+import { ETH_TAX } from '@ovds/tax-engine';
+
 export type ExciseGoodsCategory =
   | 'TOBACCO_CIGARETTES'
   | 'TOBACCO_OTHER'
@@ -149,7 +151,7 @@ export function calculateExciseTax(input: ExciseCalcInput): ExciseCalcResult {
   }
 
   const vatIfApplied = input.applyVatOnTop
-    ? (input.baseValue + exciseTaxDue) * 0.15
+    ? (input.baseValue + exciseTaxDue) * ETH_TAX.VAT_RATE
     : undefined;
 
   const totalTaxBurden = exciseTaxDue + (vatIfApplied ?? 0);

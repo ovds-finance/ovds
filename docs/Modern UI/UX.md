@@ -1383,7 +1383,7 @@ No user identifiers, session IDs, or personal data are sent to analytics endpoin
 ```bash
 # 1. Clone the repo
 git clone <ovds-repo>
-cd nxfk
+cd ovds
 
 # 2. Install dependencies
 npm install

@@ -89,7 +89,7 @@ export default function ReportBuilder({ onBack, onComplete, companyId }: Props) 
       subtitle="Build a custom report from a template — choose basis, timeline and grouping."
       icon={<FileText size={16} className="text-white" />}
       iconBg="bg-[var(--pro-azure)]"
-      crumbs={[{ label: 'Reports', to: '/reports-dashboard' }, { label: 'New Report' }]}
+      crumbs={[{ label: 'Reports', to: '/reports' }, { label: 'New Report' }]}
       actions={
         <>
           <Btn size="xs" variant="ghost" onClick={onBack}>← Back</Btn>
@@ -307,3 +307,4 @@ export default function ReportBuilder({ onBack, onComplete, companyId }: Props) 
     </AppPage>
   );
 }
+

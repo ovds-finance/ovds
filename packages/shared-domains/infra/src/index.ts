@@ -10,5 +10,3 @@ export * from './guards/roles.guard';
 export * from './guards/jwt-auth.guard';
 export * from './guards/zone-isolation.guard';
 export * from './guards/m2m-api-key.guard';
-export * from './strategies/tenant-jwt.strategy';
-export * from './auth';

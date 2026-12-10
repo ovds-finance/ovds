@@ -201,7 +201,7 @@ Transforms OVDS from a basic single-entry cash tracker into an audit-ready, IFRS
 
 | Module | Description | Key Docs |
 |--------|-------------|----------|
-| **Double-Entry** *(App)* | Implements traditional debit/credit bookkeeping rules with immutable journal entries. Unlocks corporate financial reports: Balance Sheet, General Ledger, Trial Balance, Cash Flow, and Notes to Financials. Required for Tier 1 & 2 IFRS entities. | [general-ledger-and-journals](04-financial-ops/general-ledger-and-journals.md) |
+| **Double-Entry** *(App)* | Implements traditional debit/credit bookkeeping rules with immutable journal entries. Unlocks corporate financial reports: Balance Sheet, General Ledger, Trial Balance, Cash Flow, and Notes to Financials. Required for Tier 1 & 2 IFRS entities. | [ledger-and-journals](04-financial-ops/ledger-and-journals.md) |
 | **Tax Module** | Built-in logic for multi-layered Ethiopian tax frameworks: compound rates, inclusive/exclusive calculations, reverse-charge VAT, withholding tax (2% services, 2% goods, 15% non-resident), TOT, DRRF (17+ levy categories), and automated tax reporting through the e-Tax/SIGTAS portal. | [vat-and-tot](06-tax-compliance/vat-and-tot.md) |
 | **Compliance Apps** | Localized legal extensions engineered to meet specific national mandates: UK MTD, European SAF-T, Ethiopian e-Invoice (ERCA QR/NBE-IQR), and country-specific electronic invoicing protocols. | [ifrs-and-audit](06-tax-compliance/ifrs-and-audit.md) |
 
@@ -899,7 +899,7 @@ Each module's transactional data feeds specific financial and operational report
 | **Profit & Loss** | Sales, Purchases, Tax, Payroll, Banking | Revenue, COGS, Expenses, Net Profit | `reports:pl:read` | [financial-reports](07-reports/financial-reports.md) |
 | **Cash Flow** | Banking, Sales, Purchases | Inflows, Outflows, Operating Net | `reports:cf:read` | [financial-reports](07-reports/financial-reports.md) |
 | **Trial Balance** | Double-Entry | All accounts with Dr/Cr totals | `reports:gl:read` | [financial-reports](07-reports/financial-reports.md) |
-| **General Ledger** | Double-Entry, Sales, Purchases, Banking | All journal entries with line details | `reports:gl:read` | [general-ledger](04-financial-ops/general-ledger-and-journals.md) |
+| **General Ledger** | Double-Entry, Sales, Purchases, Banking | All journal entries with line details | `reports:gl:read` | [ledger](04-financial-ops/ledger-and-journals.md) |
 | **AR Aging** | Sales | Outstanding invoices by days overdue | `reports:read` | [financial-reports](07-reports/financial-reports.md) |
 | **AP Aging** | Purchases | Outstanding bills by due date | `reports:read` | [financial-reports](07-reports/financial-reports.md) |
 | **Tax Summary** | Tax | Output VAT, Input VAT, WHT, Net Payable | `reports:read` | [tax-reports](06-tax-compliance/vat-and-tot.md) |

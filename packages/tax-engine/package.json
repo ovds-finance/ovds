@@ -1,0 +1,89 @@
+{
+  "name": "@ovds/tax-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unified Ethiopian tax/VAT calculation engine — single source of truth for all tax computations (stateless shared library: pure functions, exact arithmetic, no I/O)",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./constants": {
+      "types": "./dist/constants/index.d.ts",
+      "default": "./dist/constants/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./documents": {
+      "types": "./dist/documents/index.d.ts",
+      "default": "./dist/documents/index.js"
+    },
+    "./vat": {
+      "types": "./dist/vat/index.d.ts",
+      "default": "./dist/vat/index.js"
+    },
+    "./wht": {
+      "types": "./dist/wht/index.d.ts",
+      "default": "./dist/wht/index.js"
+    },
+    "./bit": {
+      "types": "./dist/bit/index.d.ts",
+      "default": "./dist/bit/index.js"
+    },
+    "./tot": {
+      "types": "./dist/tot/index.d.ts",
+      "default": "./dist/tot/index.js"
+    },
+    "./drrf": {
+      "types": "./dist/drrf/index.d.ts",
+      "default": "./dist/drrf/index.js"
+    },
+    "./excise": {
+      "types": "./dist/excise/index.d.ts",
+      "default": "./dist/excise/index.js"
+    },
+    "./stamp-duty": {
+      "types": "./dist/stamp-duty/index.d.ts",
+      "default": "./dist/stamp-duty/index.js"
+    },
+    "./import": {
+      "types": "./dist/import/index.d.ts",
+      "default": "./dist/import/index.js"
+    },
+    "./penalties": {
+      "types": "./dist/penalties/index.d.ts",
+      "default": "./dist/penalties/index.js"
+    },
+    "./interest": {
+      "types": "./dist/interest/index.d.ts",
+      "default": "./dist/interest/index.js"
+    },
+    "./validation": {
+      "types": "./dist/validation/index.d.ts",
+      "default": "./dist/validation/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "test": "vitest run",
+    "lint": "eslint src --ext .ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.0"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "restricted"
+  }
+}

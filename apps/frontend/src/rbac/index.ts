@@ -30,7 +30,7 @@ export {
   type RoleMetadata,
 } from './rbac';
 // Enhanced Can with ABAC (company context, MFA step-up, subsidiary, businessType, negate, render prop)
-export { Can } from '../components/can';
+export { Can } from '../components/Can';
 export { RoleBadge } from '../components/roleBadge';
 export { PermissionTooltip } from '../components/permissionTooltip';
 export { StepUpProvider, useStepUp } from '../components/stepUpAuthModal';

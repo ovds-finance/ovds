@@ -1,4 +1,3 @@
-import { AccountingModule } from './accounting/accounting.module';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -6,15 +5,19 @@ import { APP_FILTER, APP_PIPE, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { BankingModule as PaymentGatewayModule } from '@ovds/banking';
+import { LedgerEngineService, PRISMA_CLIENT } from '@ovds/ledger';
+import { ZoneIsolationGuard } from '@ovds/shared-domains-infra';
 
+import { AccountingModule } from './accounting/accounting.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuditLogModule } from './audit-log/audit-log.module';
+import { AuditorPlatformModule } from './auditor/auditor.module';
 import { AuthModule } from './auth/auth.module';
 import { ModuleSubscriptionGuard } from './auth/guards/module-subscription.guard';
 import { PermissionsGuard } from './auth/guards/permissions.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
-import { ZoneIsolationGuard } from '@ovds/infra';
 import { BankingModule } from './banking/banking.module';
 import { OnPremiseMigrationBootstrapper } from './bootstrap/on-premise-migration.bootstrapper';
 import { CommonModule } from './common/common.module';
@@ -25,13 +28,14 @@ import { StatusCodeAbuseGuard } from './common/guards/status-code-abuse.guard';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 import { PrismaService } from './common/prisma.service';
 import { TaxSerializationInterceptor } from './common/tax-serialization.interceptor';
+import { TenantContextInterceptor } from './common/tenant-context.middleware';
 import { ZodValidationPipe } from './common/zod-validation.pipe';
 import { ComplianceModule } from './compliance/compliance.module';
 import { CoreModule } from './core/core.module';
 import { CrmModule } from './crm/crm.module';
 import { CyberAuditModule } from './cyber-audit/cyber-audit.module';
-import { DashboardController } from './dashboard/dashboard.controller';
 import { DashboardAggregatesService } from './dashboard/dashboard-aggregates.service';
+import { DashboardController } from './dashboard/dashboard.controller';
 import { EimsModule } from './eims/eims.module';
 import { HrModule } from './hr/hr.module';
 import { ItemsModule } from './items/items.module';
@@ -47,13 +51,10 @@ import { SalesModule } from './sales/sales.module';
 import { SecurityModule } from './security/security.module';
 import { SecurityAssessmentModule } from './security-assessment/security-assessment.module';
 import { AccreditationModule } from './settings/accreditation/accreditation.module';
-import { AuditorPlatformModule } from './auditor/auditor.module';
 import { SettingsModule } from './settings/settings.module';
 import { TaxModule } from './tax/tax.module';
 import { TradeModule } from './trade/trade.module';
 
-import { LedgerEngineService, PRISMA_CLIENT } from '@ovds/ledger';
-import { BankingModule as PaymentGatewayModule } from '@ovds/banking';
 
 @Module({
   imports: [
@@ -183,6 +184,10 @@ import { BankingModule as PaymentGatewayModule } from '@ovds/banking';
     {
       provide: APP_INTERCEPTOR,
       useClass: TaxSerializationInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TenantContextInterceptor,
     },
     OnPremiseMigrationBootstrapper,
   ],

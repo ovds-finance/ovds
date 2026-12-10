@@ -126,4 +126,3 @@ export declare abstract class VatModule extends ModuleApp {
      */
     validateEnvVars(): string[];
 }
-//# sourceMappingURL=vat-module.d.ts.map

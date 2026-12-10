@@ -10,6 +10,8 @@
 
 // No top-level crypto import — use dynamic require in Node.js only (avoids Vite browser-bundle error)
 
+import { ETH_TAX } from '@ovds/tax-engine';
+
 // ---------------------------------------------------------------------------
 // Core Header
 // ---------------------------------------------------------------------------
@@ -269,7 +271,7 @@ export function validateTaxpayerDeclaration(d: TaxpayerDeclaration): string[] {
     const v = d.VatSummary;
     if (v.OutputVatCollectedETB < 0) errors.push('OutputVatCollectedETB cannot be negative');
     if (v.TotalEligibleInputVatETB < 0) errors.push('TotalEligibleInputVatETB cannot be negative');
-    const expectedOutput = Math.round(v.StandardTaxableSalesETB * 0.15 * 100) / 100;
+    const expectedOutput = Math.round(v.StandardTaxableSalesETB * ETH_TAX.VAT_RATE * 100) / 100;
     const actualOutput   = Math.round(v.OutputVatCollectedETB * 100) / 100;
     if (Math.abs(expectedOutput - actualOutput) > 1)
       errors.push(`OutputVatCollectedETB (${actualOutput}) does not match StandardTaxableSales × 15% (${expectedOutput})`);

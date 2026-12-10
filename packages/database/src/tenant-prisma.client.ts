@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './prisma-stubs';
 import { TENANT_CONTEXT, type RequestContext } from './tenant-context.middleware';
 import { buildTenantScopedExtension } from './tenant-extension-builder';
 

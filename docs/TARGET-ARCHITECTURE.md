@@ -1,8 +1,8 @@
 ﻿# OVDS Module Architecture — Ovds SaaS-Inspired Target Structure
 
 ## Current Issues
-- **Duplicate/overlapping modules**: `accounting` + `double-entry` + `sub-ledger` + `general-ledger-compliance` all cover core accounting
-- **Inconsistent naming**: `ovds` as a domain name, `general-ledger-compliance` vs `compliance`, `items` vs `inventory`
+- **Duplicate/overlapping modules**: `accounting` + `double-entry` + `sub-ledger` + `compliance` all cover core accounting
+- **Inconsistent naming**: `ovds` as a domain name, `compliance` vs `compliance`, `items` vs `inventory`
 - **Mixed concerns**: `settings` domain contains controllers (DDD violation)
 - **Scattered APIs**: 30+ frontend services in `apps/frontend/src/services/` with no clear ownership
 - **Inline features**: `apps/frontend/src/features/reports/` and `accounting/` not in feature packages
@@ -43,7 +43,7 @@ Each module is a **self-contained business capability** with:
 
 | Current Domains | Target Module | Rationale |
 |---|---|---|
-| `accounting` + `double-entry` + `sub-ledger` + `general-ledger-compliance` | `chart-of-accounts` + `journal` | Split into two focused modules: COA management and journal posting |
+| `accounting` + `double-entry` + `sub-ledger` + `compliance` | `chart-of-accounts` + `journal` | Split into two focused modules: COA management and journal posting |
 | `invoice` + `expenses` + `receipts` | `invoicing` | Unified invoicing/billing module |
 | `sales` + `purchases` + `procurement` | `invoicing` + `projects` | Sales → invoicing; Purchases/procurement → invoicing (bills) |
 | `banking` + `payments` + `treasury` | `banking` + `payments` | Banking = accounts/reconciliation; Payments = payment processing |
@@ -51,7 +51,7 @@ Each module is a **self-contained business capability** with:
 | `hr` + `payroll` | `hr` | Unified HR module |
 | `inventory` + `items` | `inventory` | Unified inventory module |
 | `crm` + `customers` + `vendors` | `crm` | Unified CRM module |
-| `ifrs` + `compliance` + `audit-outsourcing` + `general-ledger-compliance` | `compliance` + `reporting` | Compliance = rules/audits; Reporting = IFRS reports |
+| `ifrs` + `compliance` + `audit-outsourcing` + `compliance` | `compliance` + `reporting` | Compliance = rules/audits; Reporting = IFRS reports |
 | `helpdesk` + `notifications` + `iot` + `workflow` + `release` + `appstore` + `offline-sync` | `platform` | Platform services module |
 | `manufacturing` + `trade` + `projects` | `projects` + `inventory` | Manufacturing → projects; Trade → projects/logistics |
 
@@ -59,7 +59,7 @@ Each module is a **self-contained business capability** with:
 
 **Backend Domains**: kebab-case, singular, business-meaningful
 - ✅ `chart-of-accounts`, `journal`, `invoicing`, `banking`, `payments`, `tax`, `hr`, `inventory`, `crm`, `projects`, `reporting`, `settings`, `compliance`, `platform`
-- ❌ `ovds`, `double-entry`, `sub-ledger`, `general-ledger-compliance`, `invoice`, `items`, `sales`, `purchases`, `procurement`, `treasury`, `expenses`
+- ❌ `ovds`, `double-entry`, `sub-ledger`, `compliance`, `invoice`, `items`, `sales`, `purchases`, `procurement`, `treasury`, `expenses`
 
 **Frontend Features**: kebab-case, singular, matches backend domain
 - ✅ Same as backend domains

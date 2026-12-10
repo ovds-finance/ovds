@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@nestjs/common": "*",
+    "@ovds/database": "workspace:*",
     "@ovds/domains-infrastructure": "workspace:*",
     "@ovds/shared": "workspace:*",
     "@prisma/client": "*",

@@ -13,6 +13,8 @@ import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../auth/guards/permissions.guard';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
+import { ModuleGuard } from '../../common/guards/module.guard';
 import { PrismaService } from '../../common/prisma.service';
 import { HrService } from '../hr.service';
 
@@ -24,7 +26,8 @@ function cid(h: Record<string, string | undefined>, req: any) {
 @ApiTags('leaves')
 @ApiHeader({ name: 'x-company-id', required: false })
 @Controller('leaves')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard, ModuleGuard)
+@RequireModule('hr')
 @Permissions('leaves:read_own')
 export class LeavesController {
   constructor(

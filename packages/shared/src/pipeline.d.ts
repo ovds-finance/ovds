@@ -45,4 +45,3 @@ export declare function statusColor(status: string | undefined | null): string;
  * Pure function — no React or browser dependencies.
  */
 export declare function statusLabel(status: string | undefined | null, t: (key: string) => string): string;
-//# sourceMappingURL=pipeline.d.ts.map

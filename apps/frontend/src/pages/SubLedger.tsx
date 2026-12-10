@@ -141,7 +141,7 @@ const ARTab: React.FC<{ companyId?: string; asOf: string }> = ({ companyId, asOf
           ) : filtered.map((r: any) => (
             <AppTr key={r.customerId}>
               <AppTd>
-                <Link to={`/customer-summary/${r.customerId}`} className="font-semibold text-[var(--pro-azure)] hover:underline">{r.customerName}</Link>
+                <Link to={`/customers/${r.customerId}`} className="font-semibold text-[var(--pro-azure)] hover:underline">{r.customerName}</Link>
                 <p className="text-[10px] text-slate-400 font-mono">{r.customerId}</p>
               </AppTd>
               <AppTd align="right"><Amount value={r.outstanding ?? 0} size="sm" /></AppTd>
@@ -472,4 +472,5 @@ const SubLedger: React.FC = () => {
 };
 
 export default SubLedger;
+
 

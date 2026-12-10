@@ -16,7 +16,7 @@ import {
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 
-import Can from '../components/can';
+import Can from '../components/Can';
 import { useBusiness } from '../context/businessContext';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { usePageTitle } from '../hooks/usePageTitle';

@@ -16,7 +16,7 @@ packages/
 │   ├── banking/                # dto/, entities/, events/, lib/, constants.ts
 │   ├── crm/                    # dto/, entities/, events/, lib/, constants.ts
 │   ├── double-entry/           # dto/, entities/, events/, lib/, constants.ts, tests/
-│   ├── general-ledger-compliance/
+│   ├── compliance/
 │   ├── helpdesk/
 │   ├── hr/                     # lib/, dto/, events/, constants.ts
 │   ├── ifrs/
@@ -220,8 +220,8 @@ packages/
 
 ### General Ledger Compliance
 - **Models**: Compliance-related ledger models
-- **Domain**: `packages/domains/general-ledger-compliance/`
-- **Feature**: `packages/features/general-ledger-compliance/`
+- **Domain**: `packages/domains/compliance/`
+- **Feature**: `packages/features/compliance/`
 - **Backend**: `apps/backend/src/` (GL compliance controllers)
 - **Responsibilities**: General ledger compliance, audit outsourcing
 
@@ -371,7 +371,7 @@ packages/
 │   ├── banking/                # dto/, entities/, events/, lib/, constants.ts
 │   ├── crm/                    # dto/, entities/, events/, lib/, constants.ts
 │   ├── double-entry/           # dto/, entities/, events/, lib/, constants.ts, tests/
-│   ├── general-ledger-compliance/
+│   ├── compliance/
 │   ├── helpdesk/
 │   ├── hr/                     # lib/, dto/, events/, constants.ts
 │   ├── ifrs/

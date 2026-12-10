@@ -157,7 +157,7 @@ For the equivalent on the purchasing side — adjusting what a vendor owes you �
 | Debit notes for vendor adjustments | [Creating a Bill → Debit Notes](./creating-a-bill.md#debit-notes) |
 | VAT impact on credit notes | [Tax & Compliance → VAT & TOT](../06-tax-compliance/vat-and-tot.md) |
 | Credit note in the customer's account | [Customers & Vendors → Customer 360°](./customers-and-vendors.md#customer-360-view) |
-| GL reversal entries | [General Ledger & Journal Entries](./general-ledger-and-journals.md) |
+| GL reversal entries | [General Ledger & Journal Entries](./ledger-and-journals.md) |
 
 
 

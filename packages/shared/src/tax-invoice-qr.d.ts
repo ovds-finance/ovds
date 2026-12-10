@@ -59,4 +59,3 @@ export declare function parseTaxInvoiceQr(qr: string): TaxInvoiceQrPayload & {
  * Returns true when the embedded hash matches the payload.
  */
 export declare function verifyTaxInvoiceQr(qr: string): boolean;
-//# sourceMappingURL=tax-invoice-qr.d.ts.map

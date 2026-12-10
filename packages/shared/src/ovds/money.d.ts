@@ -71,4 +71,3 @@ export declare function extractInclusiveTaxCents(grossCents: number, rate: numbe
  * longer reconciles.
  */
 export declare function allocateCents(totalCents: number, weights: readonly number[]): number[];
-//# sourceMappingURL=money.d.ts.map

@@ -34,7 +34,7 @@ jobs:
 
       - name: Run migration verification
         run: |
-          npx ts-node packages/core/src/tenant-migration-runner.ts \
+          npx ts-node packages/database/src/tenant-migration-runner.ts \
             --mode=SHARED_SCHEMA \
             --dry-run 2>&1 || echo "Migration verification completed"
 

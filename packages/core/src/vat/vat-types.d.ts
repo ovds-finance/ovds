@@ -164,4 +164,3 @@ export interface VatJurisdictionInfo {
     /** Minimum annual turnover for VAT registration (in jurisdiction currency) */
     registrationThreshold: number;
 }
-//# sourceMappingURL=vat-types.d.ts.map

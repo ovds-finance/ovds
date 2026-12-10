@@ -17,7 +17,7 @@ import {
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import toast from 'react-hot-toast';
 
-import { Can } from '../components/can';
+import { Can } from '../components/Can';
 import { useBusiness } from '../context/businessContext';
 import { useDebounce } from '../hooks';
 import { usePageTitle } from '../hooks/usePageTitle';

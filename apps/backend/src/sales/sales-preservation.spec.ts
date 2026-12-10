@@ -329,7 +329,7 @@ describe('Preservation: findAll without search param does not add search filter'
  * to exist as callable functions throughout and after fix 8 (alias additions).
  * Validates: Requirements 3.3, 3.4 — existing method names unchanged
  */
-import { estimatesApi } from '@ovds/features/accounting';
+import { estimatesApi } from '@ovds/features-accounting';
 
 describe('Preservation: estimatesApi.remove and estimatesApi.convertToInvoice remain callable', () => {
   it('estimatesApi.remove is a function (existing canonical method)', () => {

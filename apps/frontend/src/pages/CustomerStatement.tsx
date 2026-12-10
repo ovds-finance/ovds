@@ -74,7 +74,7 @@ const CustomerStatement: React.FC = () => {
   // Load customer list
   useEffect(() => {
     const cq = selectedCompanyId ? `?companyId=${selectedCompanyId}` : '';
-    api.get(`/ovds/reports/customer-statement${cq}`, { headers: { 'x-background': '1' } } as any)
+    api.get(`/ovds/reports/customers${cq}`, { headers: { 'x-background': '1' } } as any)
       .then((r: any) => setCustomers(r.data?.data ?? r.data ?? []))
       .catch(() => {})
       .finally(() => setListLoading(false));
@@ -88,7 +88,7 @@ const CustomerStatement: React.FC = () => {
       if (dateFrom) params.set('dateFrom', dateFrom);
       if (dateTo)   params.set('dateTo', dateTo);
       if (selectedCompanyId) params.set('companyId', selectedCompanyId);
-      const r = await api.get(`/ovds/reports/customer-statement/${selected}?${params}`);
+      const r = await api.get(`/ovds/reports/customers/${selected}?${params}`);
       setStatement(r.data?.data ?? r.data);
     } catch { toast.error('Failed to load statement'); }
     finally { setLoading(false); }
@@ -377,5 +377,6 @@ const CustomerStatement: React.FC = () => {
 };
 
 export default CustomerStatement;
+
 
 

@@ -27,4 +27,3 @@ export declare class DataMappingRegistry {
     }[];
 }
 export declare const globalDataMappingRegistry: DataMappingRegistry;
-//# sourceMappingURL=data-mapping-registry.d.ts.map

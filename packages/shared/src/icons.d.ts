@@ -141,4 +141,3 @@ export declare const ICONS: {
     readonly LINK_2: "link-2";
 };
 export type IconType = keyof typeof ICONS;
-//# sourceMappingURL=icons.d.ts.map

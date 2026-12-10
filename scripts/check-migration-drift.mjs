@@ -21,6 +21,7 @@
  */
 
 import { readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,7 +29,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function parseArgs() {
   const args = process.argv.slice(2);
-  const result: Record<string, string> = {};
+  const result = {};
   for (const arg of args) {
     if (arg.startsWith('--')) {
       const [key, value] = arg.slice(2).split('=');
@@ -48,8 +49,9 @@ console.log('========================================');
 console.log(`Schema:  ${schemaPath}`);
 console.log(`Migrations: ${migrationsDir}`);
 
-let appliedMigrations: string[] = [];
-let migrationFiles: string[] = [];
+let appliedMigrations = [];
+let migrationFiles = [];
+let dbChecked = false;
 
 // 1. Read migration files from disk
 try {
@@ -57,11 +59,10 @@ try {
   migrationFiles = entries
     .filter(e => statSync(join(migrationsDir, e)).isDirectory())
     .filter(e => /^\d{8}_/.test(e) || /^\d{14}_/.test(e))
-    .map(e => e.split('_').slice(1).join('_'))
     .sort();
   console.log(`\n[1] Migration files on disk: ${migrationFiles.length}`);
   migrationFiles.forEach((m, i) => console.log(`    ${i + 1}. ${m}`));
-} catch (err: any) {
+} catch (err) {
   console.error(`\n[1] Could not read migrations directory: ${err.message}`);
   process.exit(2);
 }
@@ -76,24 +77,39 @@ if (!dbUrl) {
   console.log('    Set DATABASE_URL to verify applied migrations.');
 } else {
   try {
-    const { PrismaClient } = await import('@prisma/client');
-    const prisma = new PrismaClient({ log: ['error'] });
+    // Resolve through packages/database: the generated Prisma Client lives
+    // in that workspace's node_modules (pnpm store copy), not the root one.
+    // Prisma 7 also requires a driver adapter (same MariaDB adapter the
+    // backend PrismaService uses).
+    const dbRequire = createRequire(join(__dirname, '..', 'packages', 'database', 'package.json'));
+    const { PrismaClient } = dbRequire('@prisma/client');
+    const { PrismaMariaDb } = dbRequire('@prisma/adapter-mariadb');
+    const prisma = new PrismaClient({ adapter: new PrismaMariaDb(dbUrl), log: ['error'] });
 
-    const result: any[] = await prisma.$queryRaw`
+    const result = await prisma.$queryRaw`
       SELECT migration_name, finished_at
       FROM _prisma_migrations
       ORDER BY finished_at ASC
     `;
 
     appliedMigrations = result.map(r => r.migration_name);
+    dbChecked = true;
     console.log(`    Applied migrations: ${appliedMigrations.length}`);
     appliedMigrations.forEach((m, i) => console.log(`    ${i + 1}. ${m}`));
 
     await prisma.$disconnect();
-  } catch (err: any) {
+  } catch (err) {
     console.error(`    ❌ Database check failed: ${err.message}`);
     process.exit(2);
   }
+}
+
+// Without a database comparison, "on disk" alone proves nothing — every
+// uncompared migration would look like false drift. Report incomplete.
+if (!dbChecked) {
+  console.log('\n[3] Drift analysis skipped — no database comparison was performed.');
+  console.log('    Set DATABASE_URL (or PRISMA_DATABASE_URL) and re-run to detect real drift.');
+  process.exit(2);
 }
 
 // 3. Compare

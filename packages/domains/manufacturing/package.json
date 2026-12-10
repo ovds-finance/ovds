@@ -13,7 +13,7 @@
     "@ovds/core": "workspace:*",
     "@ovds/shared": "workspace:*",
     "@ovds/database": "workspace:*",
-    "@ovds/domains-projects": "workspace:*"
+    "@ovds/features-projects": "workspace:*"
   },
   "devDependencies": {
     "@nestjs/common": "*"

@@ -308,4 +308,3 @@ export interface FullFinancialReportBundle {
     generatedAt: string;
     aabeSubmissionRef?: string;
 }
-//# sourceMappingURL=financial-statements.types.d.ts.map

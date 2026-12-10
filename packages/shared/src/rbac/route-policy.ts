@@ -4,7 +4,7 @@ import { Permission } from './permissions';
 // -- Route Policy --------------------------------------------------------------
 
 export const ROUTE_POLICY: Record<string, Permission> = {
-  '/employees': 'employees:read',
+  'employees': 'employees:read',
   '/hr/employees': 'employees:read',
   '/departments': 'departments:read',
   '/hr/departments': 'departments:read',
@@ -58,8 +58,7 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/crm/activities': 'crm:read',
   '/crm/interactions': 'crm:activities:read',
   '/crm/settings': 'crm:settings:read',
-   '/reports': 'reports:read',
-   '/reports-dashboard': 'reports:read',
+  '/reports': 'reports:read',
   '/settings/audit-logs': 'audit_logs:read',
   '/settings/users': 'users:read',
   '/settings': 'settings:read',
@@ -91,14 +90,12 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/sales/receipts': 'invoices:read',
   '/refunds': 'invoices:write',
   '/sales/refunds': 'invoices:write',
-  '/customer-statement': 'ovds:read',
+  '/customers': 'crm:contacts:read',
   '/customers/statement': 'ovds:read',
-  '/customer-growth': 'ovds:read',
   '/customers/growth': 'ovds:read',
-  '/customer-summary': 'ovds:read',
   '/customers/summary': 'ovds:read',
-  '/client-portal': 'invoices:read',
   '/customers/portal': 'invoices:read',
+  '/client-portal': 'invoices:read',
   '/payment-tracker': 'ovds:read',
   '/customers/payment-tracker': 'ovds:read',
   '/smes': 'ovds:read',
@@ -109,8 +106,7 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/hr/calendar': 'leaves:read_own',
   '/compliance-auditor': 'audit_outsourcing:read',
   '/security-evaluator': 'audit_logs:read',
-  '/onboarding': 'onboarding:read',
-  '/onboarding-admin': 'onboarding:write',
+  '/onboarding': 'onboarding:write',
   '/app-store': 'apps:read',
   '/settings/app-store': 'apps:read',
   '/releases': 'settings:read',
@@ -123,7 +119,7 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/ovds': 'ovds:read',
   '/ovds/partnerships': 'partnerships:read',
   '/ovds/investments': 'investments:read',
-  '/transaction-categories': 'ovds:read',
+  '/transaction': 'ovds:read',
   '/accounting/categories': 'ovds:read',
   // compliance aliases
   '/compliance/audit-outsourcing': 'audit_outsourcing:read',
@@ -139,7 +135,6 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/business-insights': 'insights:read',
   '/reports/insights': 'insights:read',
   '/notifications': 'notifications:read',
-  '/customers': 'crm:contacts:read',
   '/admin/notifications-settings': 'notifications:config',
   // Dashboard — accessible to all authenticated roles
   '/dashboard': 'reports:read',
@@ -158,13 +153,12 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/reports/profit-loss':          'reports:financial:read',
   '/reports/cash-flow':            'reports:financial:read',
   '/reports/trial-balance':        'reports:gl:read',
-  '/accounting-dashboard':         'ovds:read',
   '/inventory/variants':           'inventory:read',
   '/inventory/adjustments':        'items:write',
   '/purchases/grn':                'bills:read',
   '/accounting/sub-ledger': 'ovds:read',
-  '/general-ledger-compliance': 'ovds:read',
-  '/general-ledger-compliance/dashboard': 'ovds:read',
+  '/compliance': 'ovds:read',
+  '/compliance/dashboard': 'ovds:read',
   '/nodes': 'node:manage',
   '/manufacturing': 'manufacturing:read',
   '/reports/notes': 'reports:financial:read',
@@ -225,7 +219,7 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/settings/digital-wallets':           'banking:read',
   '/settings/payment-gateways/chapa':    'apps:read',
   '/settings/security':                  'settings:write',
-  '/settings/maintaining-technology':     'settings:write',
+  '/settings/maintaining':     'settings:write',
   '/settings/license':                   'settings:write',
   // -- Pre-existing gaps filled ----------------------------------------------
   '/fx-rates':                   'ovds:read',
@@ -258,7 +252,7 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/double-entry':               'ovds:read',
   '/double-entry/journals':      'ovds:write',
   '/double-entry/trial-balance': 'reports:gl:read',
-  '/double-entry/general-ledger':'reports:gl:read',
+  '/double-entry/ledger':'reports:gl:read',
   '/double-entry/balance-sheet': 'reports:financial:read',
   '/double-entry/income-statement': 'reports:financial:read',
   // -- Device Control Governance (org-wide maker-checker) ----------------------
@@ -272,7 +266,7 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   // -- Reports sub-routes ------------------------------------------------------
   '/reports/equity':             'reports:financial:read',
   // -- Gap-fix routes ----------------------------------------------------------
-  '/customer-summary/:id':       'ovds:read',
+  '/customers/:id':       'ovds:read',
   '/customers/summary/:id':      'ovds:read',
   '/settings/taxes':             'settings:read',
   '/inventory/dashboard':        'items:read',
@@ -297,7 +291,6 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/companies/new':              'companies:write',
   '/reconciliation':             'bank_reconciliation:read',
   '/tax/summary':                'vat:read',
-  '/compliance/dashboard':       'audit_outsourcing:read',
    '/compliance/eims':            'eims:compliance',
    '/compliance/source-systems':  'eims:source_systems',
    '/compliance/certificates':    'eims:certificates',
@@ -315,7 +308,7 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/accounting/assets':          'fixed_assets:read',
   '/ovds/accounts':              'ovds:read',
   '/ovds/reports/trial-balance': 'reports:gl:read',
-  '/ovds/reports/general-ledger':'reports:gl:read',
+  '/ovds/reports/ledger':'reports:gl:read',
   '/ovds/reports/balance-sheet': 'reports:financial:read',
   '/ovds/reports/profit-loss':   'reports:financial:read',
   '/ovds/workflow':              'ovds:read',
@@ -329,19 +322,10 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/tax/acknowledgement-vault':  'vat:read',
   '/sales/offline-resilience':   'ovds:read',
   '/settings/catalog':           'settings:write',
-   '/settings/eims':              'eims:compliance',
+  '/settings/eims':              'eims:compliance',
   '/settings/currencies':        'ovds:read',
   '/settings/email':             'settings:write',
   '/banking/verify':             'banking:read',
-  '/refine/users':               'users:read',
-  '/refine/companies':           'companies:read',
-  '/refine/dashboard':           'reports:read',
-  '/refine/companies/:id':       'companies:read',
-  '/refine/invoices':            'invoices:read',
-  '/refine/vendors':             'bills:read',
-  '/refine/employees':           'employees:read',
-  '/refine/items':               'items:read',
-  '/refine/customers':           'crm:contacts:read',
   '/blade-demo':                 'settings:read',
   // -- Gap-fix: parent/base routes missing from policy --------------------------
   '/crm':                        'crm:read',
@@ -350,7 +334,6 @@ export const ROUTE_POLICY: Record<string, Permission> = {
   '/purchases':                  'bills:read',
   '/procurement':                'bills:read',
   '/procurement/import-shipments': 'bills:read',
-  '/compliance':                 'audit_outsourcing:read',
   '/settings/import-pro':        'import_center:write',
 };
 
@@ -382,4 +365,14 @@ export const DEFAULT_ROUTE: Record<Role, string> = {
   [Role.CLIENT]: '/customers/portal',
   [Role.PARTNER]: '/purchases/orders',
   [Role.DATA_CLERK]: '/inventory/items',
+  [Role.GUEST_PENDING_VERIFICATION]: '/onboarding/verify',
+  [Role.VERIFIED_TAXPAYER]:          '/dashboard',
+  [Role.VERIFIED_POS_SYNC]:          '/dashboard',
+  [Role.VERIFIED_AUDITOR]:           '/settings/audit-logs',
+  [Role.TAX_INSPECTOR]:              '/compliance/vandv',
 };
+
+
+
+
+

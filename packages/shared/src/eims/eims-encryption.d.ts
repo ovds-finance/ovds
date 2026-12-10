@@ -20,4 +20,3 @@ export declare function wrapEncryptedBody(payload: unknown, encryptionKey: strin
 } | unknown>;
 /** Unwrap { data: ciphertext } response */
 export declare function unwrapEncryptedBody<T = unknown>(body: unknown, encryptionKey: string | null): Promise<T>;
-//# sourceMappingURL=eims-encryption.d.ts.map

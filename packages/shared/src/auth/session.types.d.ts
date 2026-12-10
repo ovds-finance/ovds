@@ -16,4 +16,3 @@ export interface UserSessions {
     sessionsCount: number;
     sessions: SessionDto[];
 }
-//# sourceMappingURL=session.types.d.ts.map

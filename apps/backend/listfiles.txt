@@ -1209,7 +1209,7 @@ C:/xampp/htdocs/ovds/packages/shared/dist/ovds/workflow-engine.types.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/ovds/workflow-task-catalog.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/ovds/report.types.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/ovds/report.builder.d.ts
-C:/xampp/htdocs/ovds/packages/shared/dist/ovds/ethiopian-compliance-map.d.ts
+C:/xampp/htdocs/ovds/packages/shared/dist/ovds/compliance-map.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/ovds/index.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/payment-gateway.d.ts
 C:/xampp/htdocs/ovds/packages/shared/dist/pipeline.d.ts

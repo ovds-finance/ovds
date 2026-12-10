@@ -375,6 +375,12 @@ export interface EimsIntegrationConfig {
   callbackUrl?: string;
   sandbox: boolean;
   timeout?: number;
+  authMode?: EimsAuthMode;
+  endpoints?: EimsEndpoints;
+  tls?: EimsTlsMaterial;
+  oauth2?: EimsOAuth2Config;
+  trustedPublicKeyPem?: string;
+  verifyResponseSignature?: boolean;
 }
 
 /** CSR configuration for INSA certificate request */
@@ -399,4 +405,65 @@ export interface InsaComplianceItem {
   /** Whether OVDS implements this control */
   implemented: boolean;
   evidence?: string;
+}
+
+// ── Extended integration types ───────────────────────────────────────────────
+
+/**
+ * Authentication mode for the EIMS MoR client.
+ * - `'key'`    — API-key + client-secret (default)
+ * - `'oauth2'` — OAuth 2.0 client_credentials flow
+ * - `'cert'`   — mTLS client certificate
+ */
+export type EimsAuthMode = 'key' | 'oauth2' | 'cert' | 'mtls' | 'all';
+
+/** mTLS client certificate material loaded from PEM files. */
+export interface EimsTlsMaterial {
+  certPem: string;
+  keyPem: string;
+  /** Optional certificate-authority chain for peer verification. */
+  caPem?: string;
+}
+
+/** Configurable EIMS API endpoint paths (relative to `apiUrl`). */
+export interface EimsEndpoints {
+  auth:                string;
+  register:            string;
+  bulkRegister:        string;
+  cancel:              string;
+  bulkCancel:          string;
+  verify:              string;
+  receiptSales:        string;
+  receiptWithholding:  string;
+  summaryReport:       string;
+}
+
+/** OAuth 2.0 client_credentials grant config for EIMS. */
+export interface EimsOAuth2Config {
+  tokenUrl: string;
+  scope?:   string;
+  /** Optional per-grant credentials (fall back to the top-level clientId/Secret). */
+  clientId?:     string;
+  clientSecret?: string;
+}
+
+
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+/**
+ * Format a Date as an EIMS-compliant timestamp string in the
+ * Africa/Addis_Ababa timezone (UTC+3, no DST).
+ *
+ * MoR requires timestamps in `YYYY-MM-DDTHH:mm:ss` format, local to Addis Ababa,
+ * regardless of the server's system timezone.
+ *
+ * @example
+ *   toMorTimestamp(new Date()) // "2026-12-08T14:30:00"
+ */
+export function toMorTimestamp(date: Date): string {
+  // Africa/Addis_Ababa is UTC+3 with no DST.
+  const offset = 3 * 60; // minutes
+  const local  = new Date(date.getTime() + offset * 60 * 1000);
+  return local.toISOString().slice(0, 19); // "YYYY-MM-DDTHH:mm:ss"
 }

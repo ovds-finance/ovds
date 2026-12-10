@@ -1,0 +1,69 @@
+
+> @ovds/backend@0.1.0 dev C:\xampp\htdocs\ovds\apps\backend
+> nest start --watch --builder swc
+
+>  SWC  Running...
+Successfully compiled: 275 files with swc (713.75ms)
+(node:17320) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Watching for file changes.
+node:internal/modules/esm/resolve:1006
+    throw error;
+    ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\xampp\htdocs\ovds\node_modules\.pnpm\@nestjs+core@12.0.2_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.14.4_ref_t22sdiucxyrlirw5k4hrkzhlgm\node_modules\@nestjs\common\internal' imported from C:\xampp\htdocs\ovds\node_modules\.pnpm\@nestjs+core@12.0.2_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.14.4_ref_t22sdiucxyrlirw5k4hrkzhlgm\node_modules\@nestjs\core\metadata-scanner.js
+    at finalizeResolution (node:internal/modules/esm/resolve:274:11)
+    at moduleResolve (node:internal/modules/esm/resolve:864:10)
+    at defaultResolve (node:internal/modules/esm/resolve:990:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:712:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:729:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:758:52)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:611:27)
+    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:143:33)
+    at ModuleJobSync.link (node:internal/modules/esm/module_job:463:17)
+    at new ModuleJobSync (node:internal/modules/esm/module_job:453:26) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'C:/xampp/htdocs/ovds/node_modules/.pnpm/@nestjs+core@12.0.2_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.14.4_ref_t22sdiucxyrlirw5k4hrkzhlgm/node_modules/@nestjs/common/internal'
+}
+
+Node.js v25.2.1
+Successfully compiled src\auditor\auditor.module.ts with swc (580.58ms)
+Successfully compiled src\auditor\mor.controller.ts with swc (575.8ms)
+Successfully compiled src\controllers\vat-declaration.controller.ts with swc (557.05ms)
+Successfully compiled src\eims\notification\notification.service.ts with swc (555.62ms)
+Successfully compiled src\core\module-bootstrap.service.ts with swc (540.63ms)
+Successfully compiled src\auditor\overview.controller.ts with swc (497.64ms)
+Successfully compiled src\main.ts with swc (675.57ms)
+Successfully compiled src\eims\eims.service.ts with swc (913.72ms)
+Successfully compiled src\ledger\supplier-payment-run.controller.ts with swc (847.14ms)
+Successfully compiled src\payment-gateway\payment-gateway.module.ts with swc (897.34ms)
+Successfully compiled src\platform\offline.controller.ts with swc (897.5ms)
+Successfully compiled src\ovds\vat\vat-filing.service.ts with swc (898.33ms)
+Successfully compiled src\ovds\vat\ovds-vat.module.ts with swc (896.58ms)
+Successfully compiled src\payment-gateway\payment-event.listener.ts with swc (896.33ms)
+Successfully compiled src\sales\sales-order.service.ts with swc (895.91ms)
+Successfully compiled src\settings\accreditation\accreditation.service.ts with swc (871.81ms)
+Successfully compiled src\platform\nav.controller.ts with swc (896.32ms)
+Successfully compiled src\settings\rbac\rbac.service.ts with swc (871.64ms)
+Successfully compiled src\tax\vat.controller.ts with swc (312.41ms)
+Successfully compiled src\ovds\ovds.controller.ts with swc (658.82ms)
+node:internal/modules/esm/resolve:1006
+    throw error;
+    ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\xampp\htdocs\ovds\node_modules\.pnpm\@nestjs+core@12.0.2_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.14.4_ref_t22sdiucxyrlirw5k4hrkzhlgm\node_modules\@nestjs\common\internal' imported from C:\xampp\htdocs\ovds\node_modules\.pnpm\@nestjs+core@12.0.2_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.14.4_ref_t22sdiucxyrlirw5k4hrkzhlgm\node_modules\@nestjs\core\metadata-scanner.js
+    at finalizeResolution (node:internal/modules/esm/resolve:274:11)
+    at moduleResolve (node:internal/modules/esm/resolve:864:10)
+    at defaultResolve (node:internal/modules/esm/resolve:990:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:712:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:729:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:758:52)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:611:27)
+    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:143:33)
+    at ModuleJobSync.link (node:internal/modules/esm/module_job:463:17)
+    at new ModuleJobSync (node:internal/modules/esm/module_job:453:26) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'C:/xampp/htdocs/ovds/node_modules/.pnpm/@nestjs+core@12.0.2_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.14.4_ref_t22sdiucxyrlirw5k4hrkzhlgm/node_modules/@nestjs/common/internal'
+}
+
+Node.js v25.2.1

@@ -556,4 +556,3 @@ export declare const BUSINESS_MODULE_CONFIGS: BusinessModuleConfig[];
 export declare function getBusinessModuleConfig(size: BusinessModuleConfig['size']): BusinessModuleConfig;
 /** Check if a specific module is required for a business size */
 export declare function isModuleRequired(size: BusinessModuleConfig['size'], module: WorkflowModuleKey): boolean;
-//# sourceMappingURL=workflow-engine.types.d.ts.map

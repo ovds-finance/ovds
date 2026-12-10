@@ -72,7 +72,7 @@ import api from '../services/api';
 import { invoicesApi, estimatesApi } from '../services/ovdsApi';
 import { confirm, prompt } from '../utils/confirm';
 import { matchesEimsFilter, type EimsFilter } from '../utils/eimsBadge';
-import { calcLineTax } from '../utils/ethiopianTax';
+import { calcLineTax, ETH_TAX } from '../utils/ethiopianTax';
 import { fmtCurrency } from '../utils/fmt';
 // ── Grid-over-Card architecture imports ───────────────────────────────────────
 
@@ -83,6 +83,7 @@ const fmt = (n: number) => fmtCurrency(n, 'ETB');
 const MS_PER_DAY = 86_400_000;
 const DEFAULT_DUE_DAYS = 30;
 const DEFAULT_VAT_RATE = 15;
+const DEFAULT_DRRF_RATE = ETH_TAX.DRRF_RATE; // 1% — single source of truth (@ovds/tax-engine)
 const MONTHLY_CHART_MONTHS = 6;
 const INTERVAL_DAILY_FACTOR = 30;
 const INTERVAL_WEEKLY_FACTOR = 4.33;
@@ -959,7 +960,7 @@ const InvoicesInner: React.FC = () => {
         ? subtotal * (invoiceDiscVal / 100)
         : invoiceDiscVal;
       const subtotalAfterDisc = Math.max(0, subtotal - invoiceDiscAmt);
-      const drrfAmount  = Math.round(subtotalAfterDisc * 0.01 * 100) / 100;
+      const drrfAmount  = Math.round(subtotalAfterDisc * DEFAULT_DRRF_RATE * 100) / 100;
       const grandTotal  = Math.round((subtotalAfterDisc + totalVat + drrfAmount) * 100) / 100;
 
       try {
@@ -1197,14 +1198,16 @@ const InvoicesInner: React.FC = () => {
     let subtotal = 0;
     let totalVat = 0;
     const items = newEstimate.items ?? [];
-    items.forEach((li: { price: number; quantity: number; discount: number }) => {
+    items.forEach((li: { price: number; quantity: number; discount: number; showTax?: boolean }) => {
       const price = Number(li.price || 0);
       const qty = Number(li.quantity || 0);
       const disc = Number(li.discount || 0);
       const net = price * qty - (price * qty * disc) / 100;
       subtotal += net;
       const vatRate = Number(settings?.ovds_default_vat_rate || DEFAULT_VAT_RATE);
-      totalVat += net * (vatRate / 100);
+      // Canonical per-line VAT (2dp) from @ovds/tax-engine — previously this
+      // branch summed unrounded VAT and drifted from the invoice path.
+      totalVat += li.showTax !== false ? calcLineTax(net, vatRate) : 0;
     });
     const invoiceDiscountAmt =
       subtotal * (Number(newEstimate.invoiceDiscount || 0) / 100);

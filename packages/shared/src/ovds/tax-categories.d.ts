@@ -18,4 +18,3 @@ export declare function getIncomeTaxSchedule(turnover: number): IncomeTaxSchedul
 export declare function getVatTotComplianceBand(annualRevenue: number): VatTotComplianceBand;
 /** @deprecated Use getIncomeTaxSchedule — kept for existing API fields named taxpayerCategory. */
 export declare function getTaxpayerCategory(turnover: number): IncomeTaxSchedule;
-//# sourceMappingURL=tax-categories.d.ts.map

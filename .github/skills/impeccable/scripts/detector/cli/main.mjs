@@ -295,7 +295,7 @@ async function detectCli() {
     const paths = targets.length > 0 ? targets : [process.cwd()];
     // file:// URLs get the same Puppeteer-rendered pass as http(s) — the
     // real cascade, real computed styles, real layout. Callers that want a
-    // browser-grade scan of a local artifact can pass file:///abs/path.html
+    // browser-grade scan of a local artifact can pass abs/path.html
     // instead of the bare path (which stays on the static engine).
     const urlRe = /^(?:https?|file):\/\//i;
     const urlTargetCount = paths.filter(target => urlRe.test(target)).length;

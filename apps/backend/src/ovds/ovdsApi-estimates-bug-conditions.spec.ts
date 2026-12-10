@@ -1,4 +1,4 @@
-import { estimatesApi } from '@ovds/features/accounting';
+import { estimatesApi } from '@ovds/features-accounting';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 /**

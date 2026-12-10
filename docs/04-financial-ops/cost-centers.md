@@ -133,7 +133,7 @@ Dr  Rent Expense — Admin (6100)    ETB 24,000  [Cost Center: ADMIN]
     Cr  Accounts Payable / Cash              ETB 60,000
 ```
 
-Use a **Recurring Journal Template** to automate this monthly split — see [General Ledger & Journal Entries → Recurring Templates](./general-ledger-and-journals.md#recurring-journal-templates).
+Use a **Recurring Journal Template** to automate this monthly split — see [General Ledger & Journal Entries → Recurring Templates](./ledger-and-journals.md#recurring-journal-templates).
 
 ---
 
@@ -142,7 +142,7 @@ Use a **Recurring Journal Template** to automate this monthly split — see [Gen
 | Topic | Where to go |
 |-------|-------------|
 | Budgets per cost center | [Budgets & Planning](./budgets-and-planning.md) |
-| Manual journal entries with cost center tags | [General Ledger & Journal Entries](./general-ledger-and-journals.md) |
+| Manual journal entries with cost center tags | [General Ledger & Journal Entries](./ledger-and-journals.md) |
 | Payroll cost allocation | [Advanced → HR & Payroll](../08-advanced/hr-and-payroll.md#payroll-generation) |
 | Expense claims by cost center | [Expense Claims](./expense-claims.md) |
 | Financial reports | [Reports → Financial Reports](../07-reports/financial-reports.md) |

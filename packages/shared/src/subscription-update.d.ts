@@ -65,4 +65,3 @@ export interface ActivateLicenseResponse {
     success: boolean;
     message: string;
 }
-//# sourceMappingURL=subscription-update.d.ts.map

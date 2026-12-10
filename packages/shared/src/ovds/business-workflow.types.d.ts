@@ -87,4 +87,3 @@ export interface WorkflowStep {
 }
 /** Get the 7-step accounting workflow for a given business profile */
 export declare function getWorkflowSteps(profile: BusinessProfile): WorkflowStep[];
-//# sourceMappingURL=business-workflow.types.d.ts.map

@@ -229,9 +229,9 @@ export const integrationsSettingsApi = {
 };
 
 export const maintainingTechnologyApi = {
-  get: (companyId: string) => get<any>(`/settings/maintaining-technology${qs({ companyId })}`),
+  get: (companyId: string) => get<any>(`/settings/maintaining${qs({ companyId })}`),
   update: (companyId: string, data: Record<string, string>) =>
-    patch<any>(`/settings/maintaining-technology`, { ...data, companyId }),
+    patch<any>(`/settings/maintaining`, { ...data, companyId }),
 };
 
 // ── Advanced Access Controls ───────────────────────────────────────────────────
@@ -318,6 +318,7 @@ export const auditEventCatalogApi = {
   list: (companyId?: string | null) =>
     get<AuditEventCatalogDTO[]>(`/settings/rbac/audit-events${qs({ companyId })}`),
 };
+
 
 
 

@@ -21,7 +21,7 @@ import Layout from './components/layout';
 import { ModuleGuard } from './components/ModuleGuard';
 import { NavigateInjector } from './components/NavigateInjector';
 import { PushNotificationInit } from './components/PushNotificationInit';
-import { SecurityWrapper } from './components/securityWrapper';
+import { SecurityWrapper } from './components/SecurityWrapper';
 import { StepUpProvider } from './components/stepUpAuthModal';
 import { Icon } from './components/ui';
 import { VatNavBridgeMount } from './components/VatNavBridgeMount';
@@ -286,6 +286,7 @@ const TaxDashboard = lazyWithRetry(() => import('./pages/TaxDashboard'));
 const TaxFiling = lazyWithRetry(() => import('./pages/TaxFiling'));
 const TaxSummary = lazyWithRetry(() => import('./pages/TaxSummary'));
 const BusinessIncomeTax = lazyWithRetry(() => import('./pages/BusinessIncomeTax'));
+const ScheduleCTax = lazyWithRetry(() => import('./pages/ScheduleCTax'));
 const TotFiling = lazyWithRetry(() => import('./pages/TotFiling'));
 const DeferredTax = lazyWithRetry(() => import('./pages/DeferredTax'));
 const GoodsReceivedNotes = lazyWithRetry(() => import('./pages/GoodsReceivedNotes'));
@@ -573,8 +574,7 @@ const ROUTES: RouteRecord[] = [
   ['/hr/holidays', Holidays],
   ['/hr/payroll', Payroll],
   ['/hr/payroll-administration', PayrollAdministration],
-  ['/customer-summary/:id', CustomerSummary],
-  ['/customers/summary', CustomerSummary],
+  ['/customers/summary/:id', CustomerSummary],
   ['/reports', Reports],
   ['/notifications', Notifications],
   ['/settings/enroll', Enrollment, {
@@ -608,6 +608,7 @@ const ROUTES: RouteRecord[] = [
     meta: { module: 'sales', entity: 'invoice' },
   }],
   ['/companies', Companies],
+  ['/settings/companies', Companies],
   ['/inventory', Inventory],
   ['/inventory/dashboard', InventoryDashboard],
   ['/customers', Customers],
@@ -730,6 +731,7 @@ const ROUTES: RouteRecord[] = [
   ['/banking/fx-rates', FxRates],
   ['/accounting/period-close', PeriodClose],
   ['/tax/business-income', BusinessIncomeTax],
+  ['/tax/schedule-c', ScheduleCTax],
   ['/tax/tot', TotFiling],
   ['/ifrs/deferred-tax', DeferredTax],
   ['/purchases/grn', GoodsReceivedNotes],
@@ -807,7 +809,7 @@ const ROUTES: RouteRecord[] = [
   ['/compliance/bulk', BulkOperations],
   ['/compliance/checklists', ComplianceChecklists],
   ['/compliance/cyber-audit', CyberAuditChecklist],
-  ['/compliance/master-checklist', MasterComplianceChecklist],
+   ['/compliance/checklist', MasterComplianceChecklist],
   ['/compliance/accreditation', AccreditationChecklist],
   ['/compliance/tax-reports', TaxReports],
   ['/compliance/withholding', WithholdingTax],
@@ -828,14 +830,14 @@ const ROUTES: RouteRecord[] = [
   ['/reports/trial-balance', TrialBalance],
   ['/accounting-dashboard', AccountingDashboard],
   ['/accounting/sub-ledger', SubLedger],
-  ['/general-ledger-compliance', GeneralLedgerCompliance],
+  ['/compliance', GeneralLedgerCompliance],
   ['/accounting/aabe-audit', AabeAuditReadiness],
   ['/accounting/consolidation', Consolidation],
   ['/nodes', ConnectedNodes],
   ['/manufacturing', Manufacturing],
   ['/ovds/accounts',                     DoubleEntry, undefined, 'double-entry'],
   ['/ovds/reports/trial-balance',        DoubleEntry, undefined, 'double-entry'],
-  ['/ovds/reports/general-ledger',       DoubleEntry, undefined, 'double-entry'],
+  ['/ovds/reports/ledger',       DoubleEntry, undefined, 'double-entry'],
   ['/ovds/reports/balance-sheet',        DoubleEntry, undefined, 'double-entry'],
   ['/ovds/reports/profit-loss',          DoubleEntry, undefined, 'double-entry'],
   ['/ovds/workflow',                     AccountingWorkflow],
@@ -889,7 +891,7 @@ const ROUTES: RouteRecord[] = [
   // -- Universal Tax Configuration (ADMIN / ovds) ----------------------------
   ['/tax/universal-config',       UniversalTaxConfig],
   ['/reports/mor-report',         MoRReport],
-  ['/reports-dashboard',          ReportsDashboard],
+  ['/reports',          ReportsDashboard],
   ['/sales/offline-resilience',   OfflineResilience],
   // -- CRM Interactions ---------------------------------------------------------
   ['/crm/interactions',            CustomerInteraction],
@@ -1251,7 +1253,7 @@ const AppRoutes: React.FC = () => {
     <Route path="/inventory/items" element={<Navigate to="/items" replace />} />
     {/* Accounting */}
     <Route path="/accounting-hub" element={<Navigate to="/accounting/hub" replace />} />
-    <Route path="/accounting-collections" element={<Navigate to="/accounting/collections" replace />} />
+    <Route path="/accounting"  element={<Navigate to="/accounting/collections" replace />} />
     <Route path="/accounting-workflow" element={<Navigate to="/accounting/workflow" replace />} />
     <Route path="/fixed-assets" element={<Navigate to="/accounting/fixed-assets" replace />} />
     <Route path="/leases" element={<Navigate to="/accounting/leases" replace />} />

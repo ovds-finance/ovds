@@ -35,6 +35,7 @@ export * from './components/StatusBadge';
 export * from './components/ContextualInsight';
 export * from './components/LoadMoreButton';
 export * from './components/Confirm';
+export * from './components/ErrorBoundary';
 
 // -- Advanced navigation primitives -------------------------------------------
 export * from './components/NavigationPrimitives';
@@ -415,6 +416,32 @@ export {
   calculateRentalIncomeTax,
   calculateCorporateRentalTax,
   calculateCustomsDuty,
+} from '@ovds/shared';
+
+// -- Schedule C Business Income Tax Declaration (all 6 variants) ---------------
+export type {
+  ScheduleCSector,
+  ScheduleCFormType,
+  ScheduleCVariant,
+  ScheduleCLineDef,
+  ScheduleCTaxpayerInfo,
+  ScheduleCLineValue,
+  ScheduleCDeclaration,
+  ScheduleCComputation,
+} from '@ovds/shared';
+export {
+  SCHEDULE_C_SECTORS,
+  SCHEDULE_C_FORM_TYPES,
+  SCHEDULE_C_LINE_DEFS,
+  getScheduleCLinesForSector,
+  getScheduleCFormLine,
+  emptyScheduleCLineValue,
+  initScheduleCLines,
+  etbToCents,
+  centsToEtb,
+  computeScheduleC,
+  validateScheduleC,
+  createEmptyScheduleCDeclaration,
 } from '@ovds/shared';
 
 // -- General Ledger, Dual Depreciation & IFRS Accounting types -----------------

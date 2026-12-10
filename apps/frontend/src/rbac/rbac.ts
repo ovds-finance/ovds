@@ -166,6 +166,31 @@ export const ROLE_METADATA: Record<AppRole, RoleMetadata> = {
     description: 'Regulatory compliance, audit coordination, and ethics enforcement.',
     color: { badge: 'bg-teal-500/10 text-teal-500 border-teal-500/20', dot: 'bg-teal-500' }
   },
+  GUEST_PENDING_VERIFICATION: {
+    label: 'Guest (Unverified)',
+    description: 'Registration pending taxpayer identity verification.',
+    color: { badge: 'bg-slate-500/10 text-slate-500 border-slate-500/20', dot: 'bg-slate-500' }
+  },
+  VERIFIED_TAXPAYER: {
+    label: 'Verified Taxpayer',
+    description: 'Taxpayer identity confirmed via TIN / eTax.',
+    color: { badge: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20', dot: 'bg-emerald-500' }
+  },
+  VERIFIED_POS_SYNC: {
+    label: 'POS Sync (Machine)',
+    description: 'Verified service account for POS fiscalisation sync.',
+    color: { badge: 'bg-violet-500/10 text-violet-500 border-violet-500/20', dot: 'bg-violet-500' }
+  },
+  VERIFIED_AUDITOR: {
+    label: 'Verified Auditor',
+    description: 'External statutory auditor with verified identity.',
+    color: { badge: 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20', dot: 'bg-indigo-500' }
+  },
+  TAX_INSPECTOR: {
+    label: 'Tax Inspector (MoR)',
+    description: 'Regulator read-only access to OVDS tax control accounts.',
+    color: { badge: 'bg-orange-500/10 text-orange-500 border-orange-500/20', dot: 'bg-orange-500' }
+  },
 };
 
 export const RESOURCE_DOMAINS_FLAT: Record<string, Permission[]> = Object.fromEntries(

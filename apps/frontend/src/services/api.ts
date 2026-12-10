@@ -164,7 +164,9 @@ api.interceptors.request.use(
       // 1. The companies list bootstrap call (used to discover available companies)
       // 2. Auth routes (they don't need company context and the guard skips them)
       const reqUrl = config.url ?? '';
-      const isCompaniesBootstrap = reqUrl.includes('/ovds/companies') && !reqUrl.includes('/ovds/companies/');
+      const isCompaniesBootstrap =
+        (reqUrl.includes('/ovds/companies') && !reqUrl.includes('/ovds/companies/')) ||
+        (/(^|\/)companies(\?.*)?$/.test(reqUrl) && !reqUrl.includes('/companies/'));
       const isAuthRoute = reqUrl.startsWith('/auth/') || reqUrl === '/auth';
       if (!isCompaniesBootstrap && !isAuthRoute) {
         config.headers!['x-company-id'] = selectedCompanyId;

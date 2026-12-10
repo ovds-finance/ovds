@@ -43,6 +43,13 @@ export const ROLE_HIERARCHY: Record<Role, number> = {
   [Role.EMPLOYEE]: 10,
   [Role.DATA_CLERK]: 8,
   [Role.CLIENT]: 5,
+  [Role.GUEST_PENDING_VERIFICATION]: 2,
+  [Role.VERIFIED_TAXPAYER]:          3,
+  [Role.VERIFIED_POS_SYNC]:          4,
+  [Role.VERIFIED_AUDITOR]:           28,
+  // Tax Inspector sits above a plain AUDITOR (30) but below ACCOUNTING (55)
+  // so it cannot access IFRS financial statements or payroll data.
+  [Role.TAX_INSPECTOR]:              32,
 };
 
 // -- Role → Permissions map ----------------------------------------------------
@@ -1025,6 +1032,24 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'notifications:read',
     'apps:read',
   ],
+  // ── New identity / verification roles ─────────────────────────────────────
+  // TAX_INSPECTOR: MoR regulator — real-time read on OVDS tax surfaces only.
+  // Cannot read IFRS financial statements, payroll, or HR data.
+  [Role.TAX_INSPECTOR]: [
+    'tax_inspector:vat:read',
+    'tax_inspector:wht:read',
+    'tax_inspector:eims:read',
+    'tax_inspector:declaration:read',
+    'tax_inspector:audit_chain:read',
+    'vat:read',
+    'audit_logs:read',
+    'notifications:read',
+  ],
+  // ── Identity / verification roles ─────────────────────────────────────────
+  [Role.GUEST_PENDING_VERIFICATION]: ['notifications:read'],
+  [Role.VERIFIED_TAXPAYER]:          ['ovds:read', 'invoices:read', 'notifications:read'],
+  [Role.VERIFIED_POS_SYNC]:          ['eims:submit', 'eims:bulk:submit', 'notifications:read'],
+  [Role.VERIFIED_AUDITOR]:           ['audit_logs:read', 'external_audit:read', 'notifications:read'],
 };
 
 // -- Permission → Module mapping -----------------------------------------------

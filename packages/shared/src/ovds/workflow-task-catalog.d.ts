@@ -62,4 +62,3 @@ export declare function evaluateWorkflowTaskConditions(def: WorkflowTaskDefiniti
 };
 /** Topological execution order derived from catalog dependencies */
 export declare function getWorkflowTaskExecutionOrder(): string[];
-//# sourceMappingURL=workflow-task-catalog.d.ts.map

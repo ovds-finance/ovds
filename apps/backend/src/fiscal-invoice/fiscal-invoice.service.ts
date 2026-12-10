@@ -2,8 +2,10 @@ import { createHash } from 'crypto';
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { computeLineTax } from '@ovds/tax-engine';
 
 import { PrismaService } from '../common/prisma.service';
+
 
 import {
   FiscalInvoiceDto,
@@ -293,7 +295,10 @@ export class FiscalInvoiceService {
         ? gross * (discountValue / 100)
         : Math.min(gross, discountValue);
       const lineTotal = Math.max(0, gross - discount);
-      const taxAmount = taxType === 'VAT' ? Math.round(lineTotal * taxRate) / 100 : 0;
+      // Canonical per-line tax from @ovds/tax-engine. The previous local
+      // formula (Math.round(lineTotal * taxRate) / 100) rounded the product
+      // BEFORE dividing — silently wrong for fractional rate×amount products.
+      const taxAmount = taxType === 'VAT' ? computeLineTax(lineTotal, taxRate) : 0;
       return {
         lineNumber: index + 1,
         description: String(item.description || item.name || 'Item'),
