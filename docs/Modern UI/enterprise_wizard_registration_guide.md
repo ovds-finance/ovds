@@ -1,4 +1,4 @@
-# Enterprise Onboarding Wizard Registration Blueprint
+# Enterprise Onboarding Wizard Registration 
 ## OVDS SaaS Online System Evolution Framework
 
 This document outlines the standard production-ready workflow for the **Enterprise Registration Wizard** on the **OVDS SaaS Online** platform. It provides actionable configurations for onboarding **MOR Customer Enterprise Users** across both **Cloud (Multi-Tenant)** and **On-Premise (Private Infrastructure)** environments.

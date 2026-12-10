@@ -1,4 +1,4 @@
-import { Injectable, NestMiddleware, BadRequestException } from '@nestjs/common';
+import { Injectable, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 
 /**
@@ -76,7 +76,14 @@ export class SanitizeInputMiddleware implements NestMiddleware {
     // ── 1. URL path traversal: reject immediately ────────────────────────────
     const rawUrl = req.url || '';
     if (/\.\.[\\/]/.test(rawUrl) || /%2e%2e/i.test(rawUrl)) {
-      throw new BadRequestException('Invalid request path');
+      res.status(400).json({
+        statusCode: 400,
+        errorCode: 'BAD_REQUEST',
+        message: 'Invalid request path',
+        timestamp: new Date().toISOString(),
+        path: req.path,
+      });
+      return;
     }
 
     // ── 2. Body sanitization ─────────────────────────────────────────────────

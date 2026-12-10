@@ -28,7 +28,7 @@ function resolveCompany(headers: Record<string, string | undefined>, req: any): 
 @ApiHeader({ name: 'x-company-id', description: 'Active company context', required: false })
 @Controller('accounting/ledgers')
 @UseGuards(JwtAuthGuard, RolesGuard)
-export class BlueprintLedgerController {
+export class LedgerController {
   constructor(
     private readonly ledgerService: LedgerService,
     private readonly prisma: PrismaService,

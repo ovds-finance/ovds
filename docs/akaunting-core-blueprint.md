@@ -1,6 +1,6 @@
 # Implementation Guide: Core Ovds Module System with Nx, React, NestJS, and Prisma
 
-This comprehensive technical blueprint provides a reference architecture for building a modular, lightweight core accounting platform inspired by **Akaunting**, leveraging an enterprise-grade full-stack TypeScript ecosystem.
+This comprehensive technical  provides a reference architecture for building a modular, lightweight core accounting platform inspired by **Akaunting**, leveraging an enterprise-grade full-stack TypeScript ecosystem.
 
 ---
 
@@ -54,9 +54,9 @@ npm install --save-dev prisma @types/node
 
 ---
 
-## 3. Database Schema Blueprint (`prisma/schema.prisma`)
+## 3. Database Schema  (`prisma/schema.prisma`)
 
-This blueprint defines structural data elements enforcing multi-tenant isolation, clean sub-ledger isolation tracking, and strict physical records validation.
+This  defines structural data elements enforcing multi-tenant isolation, clean sub-ledger isolation tracking, and strict physical records validation.
 
 ```prisma
 datasource db {

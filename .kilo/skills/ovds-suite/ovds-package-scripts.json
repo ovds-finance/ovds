@@ -1,0 +1,44 @@
+{
+  "scripts": {
+    "ovds:setup": "bash tools/scripts/setup-ovds-skills.sh",
+    "ovds:verify": "bash tools/scripts/verify-ovds-setup.sh",
+    "ovds:tags:sync": "node tools/scripts/sync-nx-tags.mjs",
+    "ovds:tags:check": "node tools/scripts/sync-nx-tags.mjs --check",
+    "ovds:scaffold:module": "node tools/scripts/scaffold-module-app.mjs",
+    "ovds:contracts:sync": "npx nx run database:generate && npx nx run contracts:build",
+    "ovds:affected:check": "npx nx affected -t lint test build --parallel=3"
+  },
+  "ovdsGovernance": {
+    "version": "1.0.0",
+    "apps": 10,
+    "packages": 19,
+    "modules": {
+      "core": [
+        "accounting",
+        "auth",
+        "banking",
+        "common",
+        "items",
+        "ledger",
+        "purchases",
+        "reports",
+        "sales",
+        "settings"
+      ],
+      "app": [
+        "compliance",
+        "hr",
+        "maintenance",
+        "ovds",
+        "platform",
+        "projects",
+        "security"
+      ]
+    },
+    "skills": [
+      ".agents/skills/ovds-fullstack/SKILL.md",
+      ".agents/skills/ovds-tax-ledger/SKILL.md",
+      ".agents/skills/ovds-prisma-contracts/SKILL.md"
+    ]
+  }
+}

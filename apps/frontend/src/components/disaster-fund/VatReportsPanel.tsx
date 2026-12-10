@@ -18,8 +18,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import api from '../../services/api';
-import { fmtDecimal } from '../../utils/fmt';
 import { ETH_TAX } from '../../utils/ethiopianTax';
+import { fmtDecimal } from '../../utils/fmt';
 
 const fmt = fmtDecimal;
 

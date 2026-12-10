@@ -192,7 +192,7 @@ Prisma Schema ምስ ሙሉእ ዝምድናታቱ (Relations)NestJS Multi-Tenant
 Building a system like Akaunting—where you operate as a Service Provider (SaaS) while also 
 
 allowing clients to download and Self-Host (On-Premise)—using Nx, React, NestJS, and Prisma is an excellent architectural choice.
-The ideal blueprint for this is a Hybrid Multi-Tenant Modular Architecture.
+The ideal  for this is a Hybrid Multi-Tenant Modular Architecture.
 
 1.	System Architecture Overview
 
@@ -896,7 +896,7 @@ for scaffolding new Nx modules (nx g @nx/nest:lib + auto-registering in Module t
 
 continue all
 
-Here is the final part of the blueprint covering Automatic Tenant Isolation with Prisma Client Extensions, CLI Module Scaffolding Scripts, and Offline Grace-Period Licensing for self-hosted deployments.
+Here is the final part of the  covering Automatic Tenant Isolation with Prisma Client Extensions, CLI Module Scaffolding Scripts, and Offline Grace-Period Licensing for self-hosted deployments.
 
 1.	Automatic companyId Injection (packages/database/src/tenant-prisma.service.ts)
 
@@ -1558,7 +1558,7 @@ className="w-full py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white h
 );
 }
 Use code with caution.
-Your entire SaaS + Self-Hosted blueprint is now complete. Let me know if you want to explore any specific edge cases, such as:
+Your entire SaaS + Self-Hosted  is now complete. Let me know if you want to explore any specific edge cases, such as:
 Automated reporting queries (Balance Sheet, Profit & Loss, and Trial Balance SQL/Prisma aggregations)Automated CI/CD GitHub Actions workflow to build and publish your self-hosted Docker images on every release
 
 continue all
@@ -1753,7 +1753,7 @@ bash
 docker compose pull
 docker compose up -d
 Use code with caution.
-You now have a complete, production-ready blueprint from database schema to CI/CD deployment. Let me know if you need any assistance debugging specific code as you start building, or if you'd like to explore automated backup & restore scripts for self-hosted Postgres databases.
+You now have a complete, production-ready  from database schema to CI/CD deployment. Let me know if you need any assistance debugging specific code as you start building, or if you'd like to explore automated backup & restore scripts for self-hosted Postgres databases.
 
 continue all
 
@@ -2223,7 +2223,7 @@ Complete Sale & Print Receipt
 );
 }
 Use code with caution.
-You now have the complete code blueprint 
+You now have the complete code  
 
 across every core and add-on layer. Let me know if you want to generate any specific configuration file (such as nginx.conf for routing React and NestJS inside Docker) or if you're ready to start building.
 

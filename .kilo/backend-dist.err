@@ -1,0 +1,9 @@
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from packages\database\prisma\schema.prisma.
+Error: P3005
+
+The database schema is not empty. Read more about how to baseline an existing production database: https://pris.ly/d/migrate-baseline
+
+[31m[Nest] 14184  - [39m11/18/2026, 6:30:51 AM [31m  ERROR[39m [38;5;3m[OnPremiseMigrationBootstrapper] [39m[31mFATAL: Schema migration failed on startup.[39m
+Command failed: pnpm exec prisma migrate deploy --schema="C:\xampp\htdocs\ovds\packages\database\prisma\schema.prisma"

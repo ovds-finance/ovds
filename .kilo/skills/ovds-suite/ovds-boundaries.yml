@@ -1,0 +1,100 @@
+name: OVDS Architecture & Contract Guard
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nx-boundaries-and-tags:
+    name: Nx Module Boundaries & Tag Registry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm ci
+
+      - name: Verify Nx project tags match OVDS registry
+        run: node tools/scripts/sync-nx-tags.mjs --check
+
+      - name: Derive Nx affected base/head SHAs
+        uses: nrwl/nx-set-shas@v4
+
+      - name: Enforce module boundaries & lint affected projects
+        run: npx nx affected -t lint --parallel=3
+
+  prisma-zod-contracts-drift:
+    name: Prisma Schema -> Zod Contracts Drift Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm ci
+
+      - name: Validate Prisma schema
+        run: npx nx run database:validate || npx prisma validate --schema=packages/database/prisma/schema.prisma
+
+      - name: Regenerate Prisma client & Zod contracts
+        run: |
+          npx nx run database:generate
+          npx nx run contracts:build
+
+      - name: Fail if generated Zod contracts are out of sync
+        run: |
+          if ! git diff --exit-code packages/contracts packages/database; then
+            echo "ERROR: Generated Prisma client or Zod contracts in packages/contracts are out of sync with schema.prisma."
+            echo "Run 'npx nx run database:generate && npx nx run contracts:build' and commit the updated files."
+            exit 1
+          fi
+
+  tax-and-ledger-invariants:
+    name: Tax Engine & Double-Entry Ledger Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm ci
+
+      - name: Derive Nx affected base/head SHAs
+        uses: nrwl/nx-set-shas@v4
+
+      - name: Run affected tests across financial & sync boundaries
+        run: |
+          npx nx affected -t test --parallel=3
+          npx nx run-many -t test -p tax-engine ledger declaration accounting banking pos-pwa

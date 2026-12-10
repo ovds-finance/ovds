@@ -17,7 +17,7 @@ export class DataRetentionEngine {
 
     try {
       const targetEntries = await this.prisma.journalEntry.findMany({
-        where: { postedAt: { lt: retentionCutoff } }, include: { journalLine: true },
+        where: { postedAt: { lt: retentionCutoff } }, include: { journalLines: true },
       });
       if (targetEntries.length === 0) { console.log('✅ Zero historical records exceeded the 7-year retention limit.'); return; }
 

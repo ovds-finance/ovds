@@ -8,7 +8,7 @@
 **Online VAT Declaretion System (OVDS) — Unified Brand for the Multinational Enterprise**
 **Intellectual Property Certification No. 04/03/491**
 
-Online Vat Declaretion System (OVDS) is a comprehensive, production-ready architectural blueprint for a financial management and Online VAT Declaretion System(Ovds) Return platform designed for Ethiopian businesses and extended for multinational enterprise operations. It provides essential tools for invoice, expense tracking, inventory, and cash flow management — scaled to support a very large number of accounting users across multiple companies. Users subscribe online, register their company and modules via website or offline access on-promise full crud operations functioned, and can either use the system directly from the cloud or download it to their own computers after payment. The system handles end-to-end VAT and tax operations with automated report submission to the Ministry of Revenue (MoR) e-Tax portal.
+Online Vat Declaretion System (OVDS) is a comprehensive, production-ready architectural  for a financial management and Online VAT Declaretion System(Ovds) Return platform designed for Ethiopian businesses and extended for multinational enterprise operations. It provides essential tools for invoice, expense tracking, inventory, and cash flow management — scaled to support a very large number of accounting users across multiple companies. Users subscribe online, register their company and modules via website or offline access on-promise full crud operations functioned, and can either use the system directly from the cloud or download it to their own computers after payment. The system handles end-to-end VAT and tax operations with automated report submission to the Ministry of Revenue (MoR) e-Tax portal.
 
 OVDS reconciles three competing financial logic engines, enforces Ethiopian Business Sectors Legally Covered by the Regulation compliance (MoR / IFRS / AABE), and scales to multinational, multi-entity enterprise groups under IFRS/AABE. Sectors that require offline functionality (Resiliency) can continue sales/purchase even during internet interruptions.
 
@@ -104,7 +104,7 @@ All terminology, rates, deadlines, and permissions are centralized in [`CORE-CON
 | [06](06-tax-compliance/ifrs-and-audit.md) | IFRS & Audit | IFRS tiers, ECL, IFRS 16 leases, compliance score, external audit, period lock |
 | [06](06-tax-compliance/leases-ifrs16.md) | IFRS 16 — Lease Accounting | ROU asset, lease liability, PV calculation, amortisation schedule, modifications, disclosures |
 | [06](06-tax-compliance/property-tax-and-excise.md) | Property Tax, Excise Tax & TASS | Property tax recording, excise rates, TASS device registration, V&V dashboard, period close checklist |
-| [06](06-tax-compliance/universal-tax-configuration.md) | Universal Tax Configuration | Ethiopian ERP blueprint — tax type registry, IAS 12 classification, GL account mappings |
+| [06](06-tax-compliance/universal-tax-configuration.md) | Universal Tax Configuration | Ethiopian ERP  — tax type registry, IAS 12 classification, GL account mappings |
 | [07](07-reports/README.md) | **Reports** | Report categories overview |
 | [07](07-reports/financial-reports.md) | Financial Reports | Balance Sheet, P&L, Cash Flow, GL, AR/AP Aging, Ratios, Health Score, IFRS 9 ECL |
 | [07](07-reports/tax-reports.md) | Tax Reports | Monthly VAT Summary, WHT Report, Tax Liability Dashboard, Tax Calendar |
@@ -142,7 +142,7 @@ All terminology, rates, deadlines, and permissions are centralized in [`CORE-CON
 | [CORE](./CORE-CONFIG.md) | **Core Configuration & Terminology** | Centralized references — terminology registry, data-flow links, RBAC matrix, GL account map, tax rates, portal URLs. Dynamic config hub for all docs. |
 | [LIFECYCLE](./FILING-LIFECYCLE.md) | **Digital Automated Filing Lifecycle** | End-to-end pipeline: data capture → tax calc → V&V → e-Tax submission → payment → compliance scoring. Automated cron schedule + compliance gates. |
 | [ARCH](ARCHITECTURE.md) | System Architecture | Nx monorepo, build graph, NestJS module map, IoT tax pipeline |
-| [MODULES](MODULES-BLUEPRINT.md) | **Module Ecosystem Blueprint** | Complete blueprint of all primary functional modules, categorized by business function with data-flow pipeline and installation guide |
+| [MODULES](MODULES-.md) | **Module Ecosystem ** | Complete  of all primary functional modules, categorized by business function with data-flow pipeline and installation guide |
 | [COMPANIES-MODULES](./COMPANIES-MODULES.md) | **Companies & Modules/Apps — Dashboard + CLI** | English operator guide + gap register: manage companies and per-company modules from the UI or `scripts/ovds-cli.mjs`, canonical APIs, SaaS vs self-hosted, migration roadmap (CompanyUser, Company.isActive, ModuleGuard rollout) |
 | [REVIEW](REVIEW.md) | System Review | Gap analysis, 51 resolved issues, production readiness checklist |
 | [Compliance Documentation](../compliance/README.md) | Compliance Docs | Master checklist, OF/AEAD/001 cybersecurity audit, MoR EIMS functional gap analysis, compliance status dashboard |

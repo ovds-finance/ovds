@@ -21,17 +21,31 @@ export class CorsService {
     this.isDevelopment = configService?.get('NODE_ENV') === 'development' || process.env.NODE_ENV === 'test';
     
     const originsConfig = configService?.get<string>('CORS_ORIGIN', '') ?? process.env.CORS_ORIGIN ?? '';
-    this.allowedOrigins = originsConfig
+    const legacyOrigins = process.env.ALLOWED_DOMAINS ?? '';
+    this.allowedOrigins = [originsConfig, legacyOrigins]
+      .join(',')
       .split(',')
       .map((o: string) => o.trim())
       .filter((o: string) => o.length > 0);
   }
 
   getCorsConfig(): CorsConfig {
-    const devOrigins = (this.configService?.get<string>('CORS_DEV_ORIGINS', '') ?? process.env.CORS_DEV_ORIGINS ?? '')
+    const configuredDevOrigins = (this.configService?.get<string>('CORS_DEV_ORIGINS', '') ?? process.env.CORS_DEV_ORIGINS ?? '')
       .split(',')
       .map((o: string) => o.trim())
       .filter((o: string) => o.length > 0);
+    const devOrigins = configuredDevOrigins.length > 0
+      ? configuredDevOrigins
+      : [
+          'http://localhost:5173',
+          'http://localhost:5174',
+          'http://localhost:4200',
+          'http://localhost:4201',
+          'http://localhost:4202',
+          'http://localhost:4203',
+          'http://localhost:4204',
+          'http://localhost:3002',
+        ];
     if (this.isDevelopment) {
       return {
         origin: devOrigins,
@@ -43,14 +57,16 @@ export class CorsService {
           'X-Requested-With',
           'Accept',
           'Origin',
-          'X-CSRF-Token',
-        ],
-        exposedHeaders: ['X-Total-Count', 'X-Page-Count', 'X-Current-Page'],
-        maxAge: parseInt(this.configService?.get('CORS_MAX_AGE', '86400') ?? '86400', 10),
-      };
-    }
+        'X-CSRF-Token',
+        'x-xsrf-token',
+        'x-company-id',
+      ],
+      exposedHeaders: ['X-Total-Count', 'X-Page-Count', 'X-Current-Page'],
+      maxAge: parseInt(this.configService?.get('CORS_MAX_AGE', '86400') ?? '86400', 10),
+    };
+  }
 
-    // In production, use configured origins
+  // In production, use configured origins
     // Never use wildcard (*) with credentials in production
     const origin = this.allowedOrigins.length > 0 
       ? this.allowedOrigins 
@@ -67,6 +83,8 @@ export class CorsService {
         'Accept',
         'Origin',
         'X-CSRF-Token',
+        'x-xsrf-token',
+        'x-company-id',
       ],
       exposedHeaders: ['X-Total-Count', 'X-Page-Count', 'X-Current-Page'],
       maxAge: parseInt(this.configService?.get('CORS_MAX_AGE', '86400') ?? '86400', 10),

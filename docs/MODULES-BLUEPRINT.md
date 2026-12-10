@@ -6,13 +6,13 @@
      📌 UBIQUITOUS LANGUAGE: [docs/UBIQUITOUS-LANGUAGE.md](./UBIQUITOUS-LANGUAGE.md)
      🔄 Last synced: 2026-08-27 -->
 
-# OVDS Module Ecosystem — Functional Blueprint
+# OVDS Module Ecosystem — Functional 
 
 > **Platform:** OVDS — Online VAT Declaration System & Full SaaS
 > **Target:** Ethiopian businesses (Category A, B, C) with IFRS + MoR/ERCA/AABE compliance
 > **Design principle:** Ovds SaaS modular UI/UX logic — a clean dashboard, widgetized layout, and double-entry visual flows, adapted for Ethiopian tax compliance.
 
-This document is the complete functional blueprint of all primary modules within the OVDS ecosystem, organized by business function. Each module maps to a dedicated documentation section, a backend NestJS domain library, a frontend React feature library, a route namespace, an RBAC permission group, and a `ModuleApp` provider in `@ovds/core`.
+This document is the complete functional  of all primary modules within the OVDS ecosystem, organized by business function. Each module maps to a dedicated documentation section, a backend NestJS domain library, a frontend React feature library, a route namespace, an RBAC permission group, and a `ModuleApp` provider in `@ovds/core`.
 
 ## Core Module System
 
@@ -24,9 +24,9 @@ The OVDS platform is built on the `@ovds/core` module kernel. Every installable 
 4. **Boot** — Modules start background jobs, warm caches, and initialize domain services.
 5. **Event Dispatch** — Modules communicate via the `EventBusInterface` using pipeline events.
 
-### Blueprint Module Providers
+###  Module Providers
 
-All 7 primary blueprint modules have dedicated `ModuleApp` providers in `packages/core/src/modules/`:
+All 7 primary  modules have dedicated `ModuleApp` providers in `packages/core/src/modules/`:
 
 | Provider | Module | Install Type |
 |----------|--------|--------------|

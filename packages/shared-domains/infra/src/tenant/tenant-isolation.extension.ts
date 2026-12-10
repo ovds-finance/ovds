@@ -13,6 +13,37 @@ declare global {
   }
 }
 
+const tenantBypassModels = {
+  Tenant: {
+    findUnique: ({ args, query }: any) => query(args),
+    findMany: ({ args, query }: any) => query(args),
+  },
+  GlobalSetting: {
+    findUnique: ({ args, query }: any) => query(args),
+    findMany: ({ args, query }: any) => query(args),
+  },
+  TenantRegistry: {
+    findUnique: ({ args, query }: any) => query(args),
+    findMany: ({ args, query }: any) => query(args),
+  },
+  PayCommission: {
+    findUnique: ({ args, query }: any) => query(args),
+    findMany: ({ args, query }: any) => query(args),
+  },
+  PayBand: {
+    findUnique: ({ args, query }: any) => query(args),
+    findMany: ({ args, query }: any) => query(args),
+  },
+  PayrollEntryGroup: {
+    findUnique: ({ args, query }: any) => query(args),
+    findMany: ({ args, query }: any) => query(args),
+  },
+  PfSubscription: {
+    findUnique: ({ args, query }: any) => query(args),
+    findMany: ({ args, query }: any) => query(args),
+  },
+} as const;
+
 export function createTenantClient(
   prisma: PrismaClient,
   context: TenantContext
@@ -39,20 +70,7 @@ export function createTenantClient(
     },
   }).$extends({
     name: 'tenantBypass',
-    query: {
-      tenant: {
-        findUnique: ({ args, query }: any) => query(args),
-        findMany: ({ args, query }: any) => query(args),
-      },
-      globalSetting: {
-        findUnique: ({ args, query }: any) => query(args),
-        findMany: ({ args, query }: any) => query(args),
-      },
-      tenantRegistry: {
-        findUnique: ({ args, query }: any) => query(args),
-        findMany: ({ args, query }: any) => query(args),
-      },
-    },
+    query: tenantBypassModels as any,
   }) as any;
 }
 

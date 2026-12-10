@@ -5,19 +5,6 @@
 To enforce clean architectural boundaries between the multi-tenant SaaS Layer (OVDS) and the regulatory reporting engine (MoR Integration), the application is partitioned inside an Nx Monorepo. This layout guarantees strict separation of concerns, ensuring that tenant business logic remains decoupled from tax-compliance protocols.
  
 ```
-apps/
-├── ovds-frontend/             # React application (Ovds SaaS UI/UX)
-└── ovds-backend/              # NestJS core application
-libs/
-├── shared/
-│   └── data-access/           # Prisma client and shared database schemas
-├── enterprise/
-│   ├── feature-billing/       # Tenant-specific invoice management and CRUD
-│   └── data-access-ledger/    # Internal transactional ledger
-└── compliance/
-    ├── feature-mor-bridge/    # Dedicated MoR connection, encryption, and dispatch
-    └── util-mapping-registry/ # Centralized schemas converting OVDS types to MoR formats
-```
 
 ---
 

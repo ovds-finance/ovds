@@ -1,8 +1,8 @@
 # Advanced SaaS Accounting Architecture (Akaunting-Inspired)
-## Nx + React + NestJS + Prisma Monorepo Blueprint
+## Nx + React + NestJS + Prisma Monorepo 
 
-I have updated and expanded the blueprint into an advanced enterprise SaaS architectural design. The core configuration has been scaled up to handle true financial precision and strict decoupling required by multi-tenant B2B platforms.
-## Enhanced Features Included in the Architectural Blueprint:
+I have updated and expanded the  into an advanced enterprise SaaS architectural design. The core configuration has been scaled up to handle true financial precision and strict decoupling required by multi-tenant B2B platforms.
+## Enhanced Features Included in the Architectural :
 
 * 
 * Strict GAAP/IFRS Double-Entry Core: Updated the Prisma model configuration with AccountType models (ASSETS, LIABILITIES, etc.) along with fully tracked JournalEntry and Transaction records supporting multi-point decimal structures.
@@ -15,7 +15,7 @@ I have updated and expanded the blueprint into an advanced enterprise SaaS archi
 To take this platform closer to production, would you like to review the NestJS multi-tenant middleware to resolve subdomains, or should we design the Playwright testing configurations to verify the event-driven ledger entries?
 
 accounting-saas-architecture.md.
-I have dramatically expanded the architectural blueprint to support both multi-tenant cloud-hosted SaaS (On-Cloud) and self-hosted single/multi-tenant enterprise installations (On-Premise) within the same Nx, React, NestJS, and Prisma monorepo codebase.
+I have dramatically expanded the architectural  to support both multi-tenant cloud-hosted SaaS (On-Cloud) and self-hosted single/multi-tenant enterprise installations (On-Premise) within the same Nx, React, NestJS, and Prisma monorepo codebase.
 ## 🌟 Enterprise On-Cloud & On-Premise Additions
 
 * ⚙️ Dual-Runtime Bootstrapper: A unified abstraction layer using NestJS environment injections (DeploymentMode) that allows the system to run as a multi-tenant cloud application with dynamic routing, or downscale into an optimized, lightweight single-tenant database instance for on-premise local servers.
@@ -37,25 +37,9 @@ To implement an Akaunting-like module architecture, modules must contain their o
 
 ```text
 apps/
-  ├── api-gateway/                 # NestJS: Core API shell, authentication, tenant resolution, proxying
-  └── client-dashboard/            # React: Core UI shell, layout, global state, dynamic module loader
+  
 packages/
-  ├── core/                        # Enterprise foundational frameworks
-  │   ├── backend-auth/            # Multi-tenant JWT parsing, RBAC/ABAC guards
-  │   ├── backend-ledger/          # Core Double-Entry accounting rules & engine
-  │   ├── frontend-shell/          # Global navigation layout, pluggable slot context
-  │   └── shared-dtos/             # Universal API schemas, validation, strict types
-  └── modules/                     # Akaunting-style isolated business modules
-      ├── double-entry/            # Core Ledgers, Journal Entries, Chart of Accounts
-      │   ├── backend/             # NestJS controllers, services, Prisma operations
-      │   └── frontend/            # React components, forms, hooks, widgets
-      ├── inventory/               # Optional module: Product stock, tracking, valuations
-      │   ├── backend/             
-      │   └── frontend/            
-      └── invoicing/               # Optional module: Recurring invoices, payment portals
-          ├── backend/             
-          └── frontend/            
-```
+  
 
 ---
 

@@ -8,13 +8,13 @@ export declare class CqrsModule {
     static forRoot(): {
         module: typeof CqrsModule;
         imports: (typeof DiscoveryModule)[];
-        providers: (typeof Reflector | {
+        providers: (typeof CqrsExplorer | {
             provide: string;
             useFactory: () => CommandBus;
         } | {
             provide: string;
             useFactory: () => QueryBus;
-        } | typeof CqrsExplorer | {
+        } | typeof Reflector | {
             provide: typeof CommandBus;
             useExisting: string;
         } | {

@@ -5,7 +5,7 @@
  * prevent Tenant A from reading, writing, or detecting Tenant B's data.
  *
  * These tests provision real accounts and journal entries for both tenants,
- * then simulate the 6 attack vectors from the architecture blueprint.
+ * then simulate the 6 attack vectors from the architecture .
  *
  * Run with: npx playwright test --config apps/backend/playwright.config.ts
  * Requires: PLAYWRIGHT_BASE_URL pointing to a running OVDS instance

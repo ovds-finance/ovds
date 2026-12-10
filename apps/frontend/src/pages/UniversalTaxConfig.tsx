@@ -3,7 +3,7 @@
  * Route: /tax/universal-config
  * Permission: settings:read (view) | settings:write (edit profile)
  *
- * Blueprint:
+ * :
  *   Tab 1 — Tax Rules         : canonical rate table, all 21 tax types, IAS 12 + IFRS 18 labels
  *   Tab 2 — Company Profile   : VAT/TOT band, BIT schedule, active taxes, deferred tax toggle
  *   Tab 3 — GL Account Map    : canonical GL codes for every tax posting

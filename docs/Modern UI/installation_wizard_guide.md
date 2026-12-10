@@ -5,7 +5,7 @@
 ---
 
 ## 1. Executive Summary & Core Intent
-This document serves as the authoritative operational blueprint for deploying the **OVDS SaaS Online Full Installation Wizard**. It guides System Administrators, DevOps Engineers, and **MOR Customer Enterprise Users** through the standardized process of initializing, configuring, and provisioning their software environments. 
+This document serves as the authoritative operational  for deploying the **OVDS SaaS Online Full Installation Wizard**. It guides System Administrators, DevOps Engineers, and **MOR Customer Enterprise Users** through the standardized process of initializing, configuring, and provisioning their software environments. 
 
 This guide bridges the gap between high-level wizard interfaces and low-level system realities across both **Cloud** and **On-Premise** delivery models.
 

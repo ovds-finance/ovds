@@ -120,7 +120,7 @@ export class PaymentEventListener {
         },
       });
 
-      const primaryUser = (company as any)?.user?.[0];;
+      const primaryUser = (company as any)?.user?.[0];
       if (!primaryUser) {
         this.logger.warn(`payment.completed: no user found for company ${invoice.companyId}`);
         return;

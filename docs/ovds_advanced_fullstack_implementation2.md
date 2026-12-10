@@ -1,4 +1,4 @@
-# Online VAT Declaration System (OVDS) - Advanced Full-Stack Implementation Blueprint
+# Online VAT Declaration System (OVDS) - Advanced Full-Stack Implementation 
 Inspired by Akaunting Engine, structured utilizing **Nx Monorepo, React, NestJS, and Prisma ORM**.
 
 This system serves as an advanced digital bridge interfacing **Taxpayers, the Ministry of Finance, the Ministry of Revenues (MoR), the Accounting & Auditing Board of Ethiopia (AABE), External Auditors, Internal Auditors, and Financial Systems (Commercial Banks / Telebirr)**.

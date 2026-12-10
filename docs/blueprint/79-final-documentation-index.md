@@ -3,7 +3,7 @@
 ## 1. Complete Documentation Map
 
 ```
-docs/blueprint/
+docs//
 ├── 00-master-index.md                       # Master index
 ├── 01-monorepo-structure.md                 # Nx workspace setup
 ├── 02-prisma-schema.md                      # Database schema

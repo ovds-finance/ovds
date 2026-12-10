@@ -41,7 +41,7 @@ export class LedgerSyncService {
     try {
       const entry = await this.prisma.journalEntry.findUnique({
         where: { id: journalEntryId, tenantId },
-        include: { journalLine: { include: { account: true } } },
+        include: { journalLines: { include: { account: true } } },
       });
 
       if (!entry) {
@@ -58,14 +58,14 @@ export class LedgerSyncService {
       }
 
       await this.prisma.$transaction(async (tx) => {
-await tx.journalEntry.update({
-            where: { id: journalEntryId },
-            data: {
-              status: JournalEntryStatus.POSTED,
-              postedAt: new Date(),
-              postedBy: options.postedBy,
-            },
-          });
+        await tx.journalEntry.update({
+              where: { id: journalEntryId },
+              data: {
+                status: JournalEntryStatus.POSTED,
+                postedAt: new Date(),
+                postedBy: options.postedBy,
+              },
+            });
 
         if (options.validateBalances) {
           const balanceValidation = await this.validator.validateAccountBalances(
@@ -125,7 +125,7 @@ await tx.journalEntry.update({
     try {
       const originalEntry = await this.prisma.journalEntry.findUnique({
         where: { id: journalEntryId, tenantId },
-        include: { journalLine: true },
+        include: { journalLines: true },
       });
 
       if (!originalEntry) {
@@ -151,8 +151,8 @@ await tx.journalEntry.update({
             tenantId,
             postedAt: reversalDate,
             postedBy: reversedBy,
-            journalLine: {
-              create: originalEntry.journalLine.map((line: { accountId: string; credit: unknown; debit: unknown; description?: string | null; sortOrder: number }) => ({
+            journalLines: {
+              create: originalEntry.journalLines.map((line: { accountId: string; credit: unknown; debit: unknown; description?: string | null; sortOrder: number }) => ({
                 accountId: line.accountId,
                 tenantId,
                 debit: line.credit,
@@ -255,7 +255,7 @@ await tx.journalEntry.update({
     };
 
     const incomeStatement = {
-      revenue: trialBalance.filter(b => b.accountType === 'INCOME'),
+      revenue: trialBalance.filter(b => b.accountType === 'REVENUE'),
       expenses: trialBalance.filter(b => b.accountType === 'EXPENSE'),
     };
 

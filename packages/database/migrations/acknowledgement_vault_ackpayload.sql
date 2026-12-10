@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Acknowledgement Vault — ackPayload column
--- OVDS ovds — MoR e-Tax immutable receipt vault (blueprint §7.2.2, §28.1)
+-- OVDS ovds — MoR e-Tax immutable receipt vault ( §7.2.2, §28.1)
 -- ============================================================================
 -- Adds `ackPayload` (LongText) to `mor_acknowledgement_receipt` to persist the
 -- canonical JSON used as the SHA-256 documentHash input, enabling tamper-evident

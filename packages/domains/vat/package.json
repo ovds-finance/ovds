@@ -4,7 +4,8 @@
   "private": true,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-"scripts": {
+  "type": "module",
+  "scripts": {
     "build": "node ../../../scripts/bin-run.mjs typescript/bin/tsc -p tsconfig.json",
     "typecheck": "node ../../../scripts/bin-run.mjs typescript/bin/tsc --noEmit",
     "test": "vitest run"

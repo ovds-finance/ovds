@@ -1,9 +1,13 @@
-import { defineConfig, loadEnv } from 'vite';
-import react from '@vitejs/plugin-react-swc';
-import { VitePWA } from 'vite-plugin-pwa';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import fs from 'fs';
+
+import react from '@vitejs/plugin-react-swc';
+import { defineConfig, loadEnv } from 'vite';
+import { nodePolyfills } from 'vite-plugin-node-polyfills';
+import { VitePWA } from 'vite-plugin-pwa';
+
+
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -167,6 +171,15 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      nodePolyfills({
+        include: ['util', 'crypto', 'stream', 'buffer', 'process', 'path', 'events', 'assert', 'querystring', 'url', 'zlib', 'http', 'https', 'os', 'path', 'fs', 'crypto', 'stream', 'util'],
+        globals: {
+          Buffer: true,
+          global: true,
+          process: true,
+        },
+        protocolImports: true,
+      }),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script',
@@ -270,7 +283,7 @@ export default defineConfig(({ mode }) => {
       // Sourcemaps off in production by default; enable via env var if needed.
       sourcemap: isProd ? (env['VITE_SOURCEMAP'] === 'true') : true,
       rollupOptions: {
-        external: ['@nestjs/common', '@nestjs/core', '@nestjs/platform-express', 'util', 'inspect'],
+        external: ['@nestjs/common', '@nestjs/core', '@nestjs/platform-express'],
         output: {
           // Keep chunk filenames stable for long-term browser caching.
           chunkFileNames: 'assets/[name]-[hash].js',

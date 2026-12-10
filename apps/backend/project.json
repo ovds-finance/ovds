@@ -6,25 +6,13 @@
   "tags": ["scope:backend", "type:app"],
   "targets": {
     "build": {
-      "executor": "@nx/esbuild:esbuild",
-      "outputs": ["{options.outputPath}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/backend"],
       "options": {
-        "outputPath": "dist/apps/backend",
-        "main": "apps/backend/src/main.ts",
-        "tsConfig": "apps/backend/tsconfig.app.json",
-        "platform": "node",
-        "externalDependencies": [
-          "@prisma/client",
-          "@grpc/proto-loader",
-          "@grpc/grpc-js",
-          "kafkajs",
-          "mqtt",
-          "nats",
-          "amqplib",
-          "amqp-connection-manager"
-        ]
+        "command": "node --max-old-space-size=4096 ../../node_modules/typescript/bin/tsc -p tsconfig.build.json",
+        "cwd": "apps/backend"
       },
-      "dependsOn": ["database:build"]
+      "dependsOn": ["database:build", "modules-tax:build", "shared-domains-infra:build", "banking:build", "ledger:build"]
     },
     "serve": {
       "executor": "@nx/js:node",

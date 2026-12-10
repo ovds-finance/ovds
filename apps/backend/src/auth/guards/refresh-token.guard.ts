@@ -2,6 +2,8 @@ import { Injectable, UnauthorizedException , CanActivate, ExecutionContext } fro
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
+import { TokenBlacklistService } from '../../common/token-blacklist.service';
+
 
 /**
  * RefreshTokenGuard
@@ -21,6 +23,7 @@ export class RefreshTokenGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
+    private readonly tokenBlacklistService: TokenBlacklistService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -42,6 +45,9 @@ export class RefreshTokenGuard implements CanActivate {
 
     try {
       const payload = this.jwtService.verify(token, { secret });
+      if (await this.tokenBlacklistService.isTokenBlacklisted(token)) {
+        throw new UnauthorizedException('Refresh token has been revoked. Please log in again.');
+      }
       // Normalise to the same shape the JwtStrategy sets on req.user
       req.user = {
         userId:    payload.sub,

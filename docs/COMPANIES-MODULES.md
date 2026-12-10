@@ -526,7 +526,7 @@ pass `companyId` manually. *Next:* finish the `$extends` client rollout
 
 ---
 
-## 6. Double-entry, payroll, POS, reports, backup, audit (blueprint cross-check)
+## 6. Double-entry, payroll, POS, reports, backup, audit ( cross-check)
 
 Already present in OVDS (not gaps): chart of accounts + journal entries
 with balanced debit/credit enforcement in the ledger/accounting
@@ -536,7 +536,7 @@ pieces in `apps/backend/src/sales/receipt.service.ts`; financial
 reports (trial balance / P&L / balance sheet) in
 `packages/shared-domains/accounting/`; `AuditLog` model + audit
 interceptors; settings export (`GET /api/settings/export`) and
-on-premise volume backups. Treat the earlier generic blueprint snippets
+on-premise volume backups. Treat the earlier generic  snippets
 (Postgres-flavoured) as reference only — OVDS runs MariaDB/SQLite.
 
 ## 7. Changes applied with this document

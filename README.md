@@ -1,6 +1,6 @@
 # OVDS Monorepo
 
-Multi-company ERP platform built with React 19 (Vite + SWC), NestJS 11, and Prisma 7 on MariaDB.
+Multi-company ERP platform built with React 19 (Vite + SWC), NestJS 12, and Prisma 7 on MariaDB.
 
 ## Apps
 

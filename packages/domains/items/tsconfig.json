@@ -23,7 +23,7 @@
     "tsBuildInfoFile": "./dist/.tsbuildinfo",
     "paths": {
       "@ovds/domains-inventory": [
-        "packages/domains/inventory/dist/index.d.ts"
+        "packages/features/inventory/dist/index.d.ts"
       ]
     }
   },
@@ -36,10 +36,5 @@
     "tests",
     "**/*.spec.ts",
     "**/*.test.ts"
-  ],
-  "references": [
-    {
-      "path": "../inventory"
-    }
   ]
 }

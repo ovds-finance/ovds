@@ -8,7 +8,7 @@ export class BalanceSheetService {
     const accountBalances = await prisma.account.findMany({
       where: { type: { in: [AccountType.ASSET, AccountType.LIABILITY, AccountType.EQUITY] } },
       include: {
-        journalLine: {
+        journalLines: {
           where: { journalEntry: { postedAt: { lte: targetDate } } },
         },
       },
@@ -18,13 +18,13 @@ export class BalanceSheetService {
       ASSET:     { items: [], total: 0 },
       LIABILITY: { items: [], total: 0 },
       EQUITY:    { items: [], total: 0 },
-      INCOME:    { items: [], total: 0 },
+      REVENUE:   { items: [], total: 0 },
       EXPENSE:   { items: [], total: 0 },
     };
 
     for (const account of accountBalances) {
       let netValue = 0;
-      for (const line of account.journalLine as Array<{ debit: number; credit: number }>) {
+      for (const line of account.journalLines as Array<{ debit: any; credit: any }>) {
         const debit = Number(line.debit);
         const credit = Number(line.credit);
         if (account.type === AccountType.ASSET) { netValue += (debit - credit); }

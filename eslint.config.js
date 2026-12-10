@@ -1,9 +1,9 @@
-const ts = require('typescript-eslint');
-const reactHooks = require('eslint-plugin-react-hooks');
-const importPlugin = require('eslint-plugin-import');
-const globals = require('globals');
+import tseslint from 'typescript-eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
+import importPlugin from 'eslint-plugin-import';
+import globals from 'globals';
 
-module.exports = [
+export default tseslint.config(
   {
     ignores: [
       '**/*.js',
@@ -14,15 +14,6 @@ module.exports = [
       '**/prisma-zod/**',
     ],
   },
-  ...ts.configs.recommended,
-  // Override the recommended preset's no-unused-vars immediately after spreading it,
-  // so our version (with ignore patterns) is the only one active for all TS files.
-  {
-    files: ['**/*.ts', '**/*.tsx'],
-    rules: {
-      '@typescript-eslint/no-unused-vars': 'off',
-    },
-  },
   {
     files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
@@ -32,17 +23,17 @@ module.exports = [
         ...globals.browser,
         ...globals.node,
       },
-      parser: ts.parser,
-      parserOptions: {
-        ecmaFeatures: { jsx: true },
-      },
     },
+    extends: [tseslint.configs.recommended],
     plugins: {
       'react-hooks': reactHooks,
-      '@typescript-eslint': ts.plugin,
+      '@typescript-eslint': tseslint.plugin,
       'import': importPlugin,
     },
     rules: {
+      // Override the recommended preset's no-unused-vars immediately after spreading it,
+      // so our version (with ignore patterns) is the only one active for all TS files.
+      '@typescript-eslint/no-unused-vars': 'off',
       // ── TypeScript ─────────────────────────────────────────────────────────
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': ['error', {
@@ -107,4 +98,4 @@ module.exports = [
       '@typescript-eslint/no-empty-function': 'off',
     },
   },
-];
+);

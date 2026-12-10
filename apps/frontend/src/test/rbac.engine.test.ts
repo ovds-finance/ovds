@@ -20,9 +20,9 @@ describe('ROLE_HIERARCHY', () => {
     expect(ROLE_HIERARCHY.OVDS).toBeGreaterThan(ROLE_HIERARCHY.ACCOUNTING);
   });
 
-  it('CLIENT has the lowest weight', () => {
+  it('GUEST_PENDING_VERIFICATION has the lowest weight', () => {
     const min = Math.min(...Object.values(ROLE_HIERARCHY) as number[]);
-    expect(ROLE_HIERARCHY.CLIENT).toBe(min);
+    expect(ROLE_HIERARCHY.GUEST_PENDING_VERIFICATION).toBe(min);
   });
 });
 

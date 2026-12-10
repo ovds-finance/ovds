@@ -99,7 +99,7 @@ export declare const MODULE_PERMISSIONS: {
     readonly ADMIN: "admin";
 };
 export type ModulePermissionAction = (typeof MODULE_PERMISSIONS)[keyof typeof MODULE_PERMISSIONS];
-export declare const BLUEPRINT_MODULES: {
+export declare const _MODULES: {
     readonly SALES: {
         readonly name: "sales";
         readonly displayName: "Sales";
@@ -418,4 +418,4 @@ export declare const BLUEPRINT_MODULES: {
         readonly route: "/appstore";
     };
 };
-export type BlueprintModuleKey = keyof typeof BLUEPRINT_MODULES;
+export type ModuleKey = keyof typeof _MODULES;

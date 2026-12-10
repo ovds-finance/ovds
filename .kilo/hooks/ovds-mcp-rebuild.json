@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Rebuild OVDS MCP on source change",
+      "trigger": "PostFileSave",
+      "description": "Automatically recompiles the OVDS MCP server TypeScript whenever a source file is saved, keeping dist/ in sync",
+      "matcher": "packages/ovds-mcp/src/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "pnpm nx build ovds-mcp",
+        "timeout": 120
+      }
+    }
+  ]
+}

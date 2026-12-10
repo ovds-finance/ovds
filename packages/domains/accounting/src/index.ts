@@ -18,8 +18,8 @@
  */
 
 // Primary service
-export { AccountingService } from './lib/accounting.service';
-export * from './lib';
-export * from './dto';
-export * from './events';
-export * from './entities';
+export { AccountingService } from './lib/accounting.service.js';
+export * from './lib/index.js';
+export * from './dto/index.js';
+export * from './events/index.js';
+export * from './entities/index.js';

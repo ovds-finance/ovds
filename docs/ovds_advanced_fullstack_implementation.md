@@ -2,10 +2,10 @@
 
 **Repository:** `ovds/`  
 **Architecture version:** 2.0  
-**Status:** Implementation blueprint aligned to the current Nx monorepo  
+**Status:** Implementation  aligned to the current Nx monorepo  
 **Primary runtime:** NestJS 12.0.2, React 19.2.8, Prisma 7.10, Nx 23.2.1, pnpm workspaces
 
-This document is the canonical engineering blueprint for the Online VAT Declaration System (OVDS). It replaces the earlier concatenated blueprint drafts and distinguishes implemented repository behavior from proposed extensions.
+This document is the canonical engineering  for the Online VAT Declaration System (OVDS). It replaces the earlier concatenated  drafts and distinguishes implemented repository behavior from proposed extensions.
 
 ## 1. Executive summary
 
@@ -34,7 +34,7 @@ The architecture is based on five engineering invariants:
 
 ## 2. Truth boundary and repository alignment
 
-The current repository is a real Nx/pnpm monorepo. The earlier blueprint contained several hypothetical paths and incompatible examples. The following rules apply to this document:
+The current repository is a real Nx/pnpm monorepo. The earlier  contained several hypothetical paths and incompatible examples. The following rules apply to this document:
 
 - The source tree uses `apps/` and `packages/`; it does not use the earlier `libs/` layout.
 - The current applications are `apps/backend`, `apps/frontend`, and the smaller `apps/portal`. There is no separate `apps/authority` application today. Authority workflows are represented by role-scoped routes and can be extracted into a dedicated application later.

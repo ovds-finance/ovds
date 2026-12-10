@@ -89,8 +89,10 @@ export class SecurityHeadersMiddleware implements NestMiddleware {
 
     // ── HSTS: 2 years, preload-eligible ────────────────────────────────────
     // 63072000 seconds = 2 years (minimum for preload list submission).
-    // Only set in production — local dev would break on http://localhost.
-    if (process.env.NODE_ENV === 'production') {
+    // Sent in every deployed environment (production, staging, …); only
+    // local development and tests over plain http://localhost skip it.
+    const env = process.env.NODE_ENV ?? '';
+    if (env !== 'development' && env !== 'test') {
       res.setHeader(
         'Strict-Transport-Security',
         'max-age=63072000; includeSubDomains; preload',
@@ -161,7 +163,8 @@ export class SecurityHeadersMiddleware implements NestMiddleware {
         ? configuredPaths
         : SecurityHeadersMiddleware.SENSITIVE_PATH_PREFIXES;
 
-    if (sensitivePaths.some((p) => req.path.startsWith(p))) {
+    const requestPath = (req.originalUrl ?? req.path ?? '').split('?')[0];
+    if (sensitivePaths.some((p) => requestPath.startsWith(p))) {
       res.setHeader(
         'Cache-Control',
         'no-store, no-cache, must-revalidate, proxy-revalidate, no-transform, private',

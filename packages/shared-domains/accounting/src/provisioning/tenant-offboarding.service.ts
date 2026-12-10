@@ -17,7 +17,7 @@ export class TenantOffboardingService {
       const accounts = await tx.account.findMany({ where: { tenantId } });
       const journalEntries = await tx.journalEntry.findMany({
         where: { tenantId },
-        include: { journalLine: true },
+        include: { journalLines: true },
       });
       return { metadata: tenant, exportedAt: new Date().toISOString(), chartOfAccounts: accounts, generalLedger: journalEntries };
     });

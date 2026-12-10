@@ -1,7 +1,7 @@
 /**
  * AccessPolicyService — the central ABAC / PBAC enforcer.
  *
- * Implements the three-layer check described in the SaaS ABAC blueprint:
+ * Implements the three-layer check described in the SaaS ABAC :
  *
  *   1. Tenant isolation   — resource must belong to the requesting tenant
  *   2. Role / permission  — handled upstream by PermissionsGuard; this

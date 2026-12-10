@@ -6,7 +6,8 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 type DeploymentMode = 'CLOUD_SAAS' | 'ON_PREMISE_SINGLE' | 'ON_PREMISE_MULTI';
 
 @Injectable()
-export class PrismaService extends PrismaClient {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export class PrismaService extends (PrismaClient as any) {
   constructor() {
     const connectionString = process.env.PRISMA_DATABASE_URL;
     if (!connectionString) {

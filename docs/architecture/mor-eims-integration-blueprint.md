@@ -1,9 +1,9 @@
-# OVDS SaaS — Enterprise Technical Architecture Blueprint
+# OVDS SaaS — Enterprise Technical Architecture 
 
 ## Ethiopian Ministry of Revenues (MoR) Electronic Invoice Information Management System (EIMS) Integration
 
 **Version:** 1.0.0  
-**Status:** Official Enterprise Blueprint  
+**Status:** Official Enterprise   
 **Date:** 2026-08-24
 
 ---

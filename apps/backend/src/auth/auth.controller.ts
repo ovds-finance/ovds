@@ -23,7 +23,8 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   private setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
-    const isProduction = process.env.NODE_ENV === 'production';
+    const env = process.env.NODE_ENV ?? '';
+    const isProduction = env !== 'development' && env !== 'test';
 
     // Access token cookie:
     //  - HttpOnly: JS cannot read it (XSS-safe)
@@ -53,9 +54,14 @@ export class AuthController {
   }
 
   private clearAuthCookies(res: Response) {
-    res.clearCookie('access_token', { path: '/' });
-    res.clearCookie('refresh_token', { path: '/' });
-    res.clearCookie('csrf_token', { path: '/' });
+    const env = process.env.NODE_ENV ?? '';
+    const secure = env !== 'development' && env !== 'test';
+    // clearCookie only expires a cookie when name, path and domain match
+    // the Set-Cookie that created it — the paths below mirror setAuthCookies
+    // and CsrfProtectionMiddleware.setCsrfCookie exactly.
+    res.clearCookie('access_token', { path: '/api', httpOnly: true, secure, sameSite: 'strict' });
+    res.clearCookie('refresh_token', { path: '/api/auth/refresh', httpOnly: true, secure, sameSite: 'strict' });
+    res.clearCookie('csrf_token', { path: '/', httpOnly: false, secure, sameSite: 'strict' });
   }
 
   private getOtpService(): any {
@@ -313,9 +319,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Logout current user' })
   async logout(@Request() req: any, @Res() res: Response) {
-    const token = req.headers.authorization?.replace('Bearer ', '');
+    const token =
+      req.headers.authorization?.replace('Bearer ', '') ||
+      req.cookies?.['access_token'];
     if (token) {
       await this.authService.blacklistToken(token);
+    }
+    const refreshToken = req.cookies?.['refresh_token'];
+    if (refreshToken && refreshToken !== token) {
+      await this.authService.blacklistToken(refreshToken);
     }
     this.clearAuthCookies(res);
     return res.status(HttpStatus.OK).json({ success: true, message: 'Logged out successfully' });

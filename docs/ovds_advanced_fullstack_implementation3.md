@@ -1,4 +1,4 @@
-# Enterprise Blueprint: Online VAT Declaration System (OVDS)
+# Enterprise : Online VAT Declaration System (OVDS)
 ## Advanced Multi-Stakeholder Digital Accounting Architecture
 *Inspired by Akaunting Modules | Built with Nx Monorepo, React, NestJS, and Prisma ORM*
  

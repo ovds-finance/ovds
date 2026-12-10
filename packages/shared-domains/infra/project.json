@@ -6,12 +6,11 @@
   "tags": ["type:lib", "scope:shared"],
   "targets": {
     "build": {
-      "executor": "@nx/js:tsc",
+      "executor": "nx:run-commands",
       "outputs": ["{projectRoot}/dist"],
       "options": {
-        "main": "packages/shared-domains/infra/src/index.ts",
-        "tsConfig": "packages/shared-domains/infra/tsconfig.lib.json",
-        "outputPath": "dist/packages/shared-domains/infra"
+        "command": "pnpm run build",
+        "cwd": "packages/shared-domains/infra"
       }
     },
     "lint": {

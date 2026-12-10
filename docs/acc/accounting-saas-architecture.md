@@ -1,10 +1,10 @@
-# Advanced Hybrid Enterprise Accounting Architecture Blueprint
+# Advanced Hybrid Enterprise Accounting Architecture 
 ## Unified Nx + React + NestJS + Prisma Monorepo for On-Cloud SaaS + On-Premise Enterprise
 
 > **Stack:** Nx Monorepo · React SPA · NestJS API · Prisma ORM (PostgreSQL / MySQL / SQLite)
 > **Verified against:** `packages/database/prisma/schema.prisma`, `packages/database/src/tenant-scoped.ts`, `apps/backend`, root `docker-compose.{cloud,onpremise}.yml`
 
-This blueprint is the authoritative, production-ready specification for running a **hybrid On-Cloud B2B Multi-Tenant SaaS** and an **On-Premise Enterprise Single/Multi-Tenant** topology from the **exact same unified TypeScript workspace**. It maps Akaunting's modular, extensible philosophy onto an Nx monorepo and is grounded in the real schema models and isolation utilities already present in this repository.
+This  is the authoritative, production-ready specification for running a **hybrid On-Cloud B2B Multi-Tenant SaaS** and an **On-Premise Enterprise Single/Multi-Tenant** topology from the **exact same unified TypeScript workspace**. It maps Akaunting's modular, extensible philosophy onto an Nx monorepo and is grounded in the real schema models and isolation utilities already present in this repository.
 
 ---
 
@@ -887,7 +887,7 @@ console.log(`✅ ${from} → ${to} schema migrated and pushed to target.`);
 
 ---
 
-## 11. File Manifest (this blueprint)
+## 11. File Manifest (this )
 
 | Artifact | Path |
 |---|---|

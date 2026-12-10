@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 cd "$(dirname "$0")/.."
-echo "=== Blueprint File Verification ==="
+echo "===  File Verification ==="
 found=0
 missing=0
 check() {

@@ -2,7 +2,7 @@
  * MoR Tax-Invoice QR + cryptographic integrity helpers.
  *
  * Implements the mandatory QR-Coded Tax Invoice requirement
- * (OVDS blueprint §7.2.1, Directive 1142/2026): every tax invoice must carry
+ * (OVDS  §7.2.1, Directive 1142/2026): every tax invoice must carry
  * a MoR-verified QR encoding { TIN, FS No., date, total, VAT, SHA-256 hash }.
  *
  * The helper is pure and lives in @ovds/shared so it is the single source of
@@ -35,7 +35,7 @@ export interface TaxInvoiceQrPayload {
 /**
  * Canonical, stable string representation of a tax invoice used as the
  * SHA-256 hash input. Field order is fixed so the hash is reproducible
- * across tiers and replays (idempotency — OVDS blueprint §22.2).
+ * across tiers and replays (idempotency — OVDS  §22.2).
  */
 export function canonicalTaxInvoiceString(p: TaxInvoiceQrPayload): string {
   const currency = (p.currency ?? 'ETB').toUpperCase();

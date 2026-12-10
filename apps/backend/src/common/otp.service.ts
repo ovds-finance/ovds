@@ -3,15 +3,17 @@ import { ConfigService } from '@nestjs/config';
 import { OTP_MAX_REQUESTS } from '@ovds/shared';
 
 import { PrismaService } from './prisma.service';
-import { generateSecureToken, secureCompare } from './security-utils';
+import { generateSecureToken, hashToken, secureCompare } from './security-utils';
 
 
 @Injectable()
 export class OtpService {
   private readonly codeTtlMs: number;
+  private readonly maxAttempts: number;
 
   constructor(private prisma: PrismaService, private configService?: ConfigService) {
     this.codeTtlMs = this.configService?.get('OTP_TTL_MS', 600000) ?? 600000;
+    this.maxAttempts = this.configService?.get('OTP_MAX_ATTEMPTS', 5) ?? 5;
   }
 
   async generateOtp(email: string, purpose: 'LOGIN' | 'REGISTER' | 'PASSWORD_RESET' | 'MFA'): Promise<string> {
@@ -33,7 +35,7 @@ export class OtpService {
     await this.prisma.otpCode.create({
       data: {
         email,
-        code,
+        code: await hashToken(code),
         purpose,
         expiresAt,
       },
@@ -60,8 +62,21 @@ export class OtpService {
       throw new BadRequestException('OTP has expired');
     }
 
-    const isValid = secureCompare(code, otpRecord.code);
+    if ((otpRecord.attempts ?? 0) >= this.maxAttempts) {
+      await this.prisma.otpCode.update({
+        where: { id: otpRecord.id },
+        data: { status: 'EXPIRED' },
+      });
+      throw new BadRequestException('Too many failed attempts. Request a new code.');
+    }
+
+    const isValid = secureCompare(await hashToken(code), otpRecord.code);
     if (!isValid) {
+      const attempts = (otpRecord.attempts ?? 0) + 1;
+      await this.prisma.otpCode.update({
+        where: { id: otpRecord.id },
+        data: { attempts, ...(attempts >= this.maxAttempts ? { status: 'EXPIRED' } : {}) },
+      });
       throw new BadRequestException('Invalid OTP code');
     }
 

@@ -5,7 +5,7 @@ import { LedgerModule, PRISMA_CLIENT } from '@ovds/ledger';
 import { createM2mAuthModule } from '@ovds/shared-domains/infra';
 
 import { OfflineSyncProcessor } from './offline-sync.processor';
-import { PrismaService } from './prisma.service';
+import { PrismaModule } from './prisma.module';
 import { SyncController } from './sync.controller';
 
 // The ingest zone authenticates machine callers against the m2m_api_key table
@@ -17,15 +17,11 @@ const m2mAuth = createM2mAuthModule({ prismaToken: PRISMA_CLIENT as string | sym
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
+    PrismaModule,
     LedgerModule,
     m2mAuth.module,
   ],
   controllers: [SyncController],
-  providers: [
-    PrismaService,
-    // LedgerModule and the M2M store both resolve Prisma through this token.
-    { provide: PRISMA_CLIENT, useExisting: PrismaService },
-    OfflineSyncProcessor,
-  ],
+  providers: [OfflineSyncProcessor],
 })
 export class OfflineSyncModule {}

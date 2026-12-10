@@ -1,4 +1,4 @@
-# Enterprise Accounting & Administration SaaS Implementation Blueprint
+# Enterprise Accounting & Administration SaaS Implementation 
 
 **Status:** Target-state architecture and migration specification  
 **Repository baseline:** OVDS monorepo, NestJS 11, Prisma 7, MariaDB  

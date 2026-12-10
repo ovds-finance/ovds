@@ -4,8 +4,8 @@ import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { QR_CODE_SERVICE_URL } from '../../utils/constants';
-import { fmtDecimal } from '../../utils/fmt';
 import { ETH_TAX } from '../../utils/ethiopianTax';
+import { fmtDecimal } from '../../utils/fmt';
 // Route all QR generation through the first-party backend proxy so TINs,
 // invoice amounts, and reference numbers never leave the OVDS infrastructure.
 // MoR data-privacy obligation: invoice data must not be sent to third parties.

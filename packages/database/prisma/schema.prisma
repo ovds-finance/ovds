@@ -9362,7 +9362,8 @@ model OtpCode {
   id         String   @id @default(uuid())
   userId     String?  @db.VarChar(36)
   email      String?  @db.VarChar(255)
-  code       String   @db.VarChar(6)
+  code       String   @db.VarChar(64)
+  attempts   Int      @default(0)
   purpose    String   @db.VarChar(30)
   /// PENDING | VERIFIED | EXPIRED
   status     String   @default("PENDING") @db.VarChar(20)

@@ -2,7 +2,7 @@
 ## 📁 Architectural File Structure Summary
  
 * 
-* Nx Domain Module Directories: Structured split maps segmenting core layout frames, global shared domains, database utilities, and separate application engines (cloud-api / onpremise-api).
+* Nx Domain Module Directories: Structured split maps segmenting core layout frames, global shared domains, database utilities, and separate application engines (cloud / onpremise).
 * Multi-Provider Data Isolation Engine: Full Prisma configuration mapping double-entry structures (JournalEntry, JournalLine, AccountType) tied to an automated dynamic query proxy $extends interceptor that blocks structural cross-tenant breaches completely.
 * PKI Air-Gapped Verification Guard: Advanced security middleware leveraging symmetric key cryptography (crypto) to process encrypted licenses offline for enterprise modules inside isolated local networks.
 * React Extension Slot Pipeline: Inversion of Control dynamic workspace context providers (ModuleRegistryProvider) that listen to active database flags and register sub-modules directly inside user interfaces without hardcoding layout configurations.
@@ -11,10 +11,10 @@
 If you are ready to configure the infrastructure pipelines next, let me know if you want to look at the NestJS tenant subdomain middleware routing resolver or a script to handle Prisma migrations across different database providers (PostgreSQL to SQLite/MySQL).
 
 ```
-# Advanced Hybrid Enterprise Accounting Architecture Blueprint
+# Advanced Hybrid Enterprise Accounting Architecture 
 ## Stack: Nx Monorepo, React, NestJS, Prisma
 
-This blueprint provides an production-ready architectural implementation matching the dynamic modular architecture of platforms like Ovds, designed for a dual-mode deployment: **Multi-Tenant On-Cloud B2B SaaS** and **Single/Multi-Tenant On-Premise Enterprise** topologies within a single unified TypeScript codebase.
+This  provides an production-ready architectural implementation matching the dynamic modular architecture of platforms like Ovds, designed for a dual-mode deployment: **Multi-Tenant On-Cloud B2B SaaS** and **Single/Multi-Tenant On-Premise Enterprise** topologies within a single unified TypeScript codebase.
 
 ---
 
@@ -23,27 +23,12 @@ This blueprint provides an production-ready architectural implementation matchin
 ```text
 Ovds/
 ├── apps/
-│   ├── cloud-api/                  # Entrypoint for Multi-tenant B2B Cloud Platform
-│   ├── onpremise-api/              # Entrypoint for Single/Multi-tenant On-Premise deployments
-│   ├── web-client/                 # Core unified SPA dashboard frontend
-│   └── web-client-e2e/             # Playwright End-to-End integration suite
+│   ├── backend/                  # Entrypoint for Multi-tenant B2B Cloud Platform
+│   ├── portal/                   # Entrypoint for Single/Multi-tenant On-Premise deployments
+│   ├── frontend/                 # Core unified SPA dashboard frontend
+│   └── /                         # Playwright End-to-End integration suite
 ├── Packages/
-│   ├── backend/
-│   │   ├── core/                   # Kernel, DI Engine, Deployment Bootstrapper
-│   │   ├── database/               # Prisma Client, Multi-Tenant Context Filters, Extenders
-│   │   └── modules/
-│   │       ├── double-entry/       # GAAP/IFRS Ledger, Journaling, Balance Engine
-│   │       ├── invoicing/          # Invoices, Quotes, Customer Portals
-│   │       └── inventory/          # Dynamic extension module example
-│   ├── frontend/
-│   │   ├── core-shell/             # Main Workspace UI Shell, Auth Context, Layout Engine
-│   │   ├── shared/                 # Precise Decimal-safe UI components, charts, grids
-│   │   └── modules/
-│   │       ├── double-entry-ui/    # Ledger views, trial balance reporting
-│   │       └── invoicing-ui/       # Billing management plugins
-│   └── shared/
-│       └── domain-types/           # Common data interfaces, DTOs, Event Contracts
-```
+│   
 
 ---
 
@@ -499,25 +484,25 @@ export const InvoicingPluginConfig: UIModulePlugin = {
 
 ### Multi-Platform Production Deployments
 
-#### On-Cloud Distributed Architecture: `apps/cloud-api/Dockerfile`
+#### On-Cloud Distributed Architecture: `apps/backend/Dockerfile`
 ```dockerfile
 FROM node:20-alpine AS builder
 WORKDIR /app
 COPY . .
-RUN npm ci && npx nx build cloud-api --prod
+RUN npm ci && npx nx build backend --prod
 
 FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV DEPLOYMENT_MODE=CLOUD_SAAS
-COPY --from=builder /app/dist/apps/cloud-api .
+COPY --from=builder /app/dist/apps/backend .
 RUN npm install --omit=dev
 RUN npx prisma generate --schema=./database/schema.prisma
 EXPOSE 3000
 CMD ["node", "main.js"]
 ```
 
-#### On-Premise Single-File Infrastructure: `apps/onpremise-api/docker-compose.yml`
+#### On-Premise Single-File Infrastructure: `apps/portal/docker-compose.yml`
 ```yaml
 version: '3.8'
 services:

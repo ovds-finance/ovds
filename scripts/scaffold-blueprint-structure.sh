@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-echo "📐 Scaffolding Blueprint Directory Structures..."
+echo "📐 Scaffolding  Directory Structures..."
 
 mkdir -p apps/frontend/src/{components/accounting,components/layout,components/admin,components/onboarding,hooks,styles}
 mkdir -p packages/shared-domains/infra/src/{interceptors,guards,middleware,filters,crypto,seed,sharding,locks,lifecycle,monitoring}
@@ -12,4 +12,4 @@ mkdir -p k8s
 mkdir -p config/{monitoring,logging,testing}
 mkdir -p scripts/{tests}
 
-echo "✅ Blueprint directory scaffold complete."
+echo "✅  directory scaffold complete."

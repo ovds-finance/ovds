@@ -25,20 +25,25 @@ export class EstimatesService {
    *
    * grandTotal = subtotalAfterDisc + vatAmount
    */
-  private calculateEstimateTotals(
-    items: any[],
-    vatRate: number,
-    estimateDiscountValue = 0,
-    estimateDiscountType: 'PERCENT' | 'FIXED' = 'FIXED',
-  ): { subtotal: number; subtotalAfterDisc: number; vatAmount: number; grandTotal: number } {
-    const { drrfAmount: _ignored, ...totals } = computeInvoiceTotals(items, {
-      vatRate,
-      discountValue: estimateDiscountValue,
-      discountType: estimateDiscountType,
-      applyDrrf: false,
-    });
-    return totals;
-  }
+   private calculateEstimateTotals(
+     items: any[],
+     vatRate: number,
+     estimateDiscountValue = 0,
+     estimateDiscountType: 'PERCENT' | 'FIXED' = 'FIXED',
+   ): { subtotal: number; subtotalAfterDisc: number; vatAmount: number; grandTotal: number } {
+     const result = computeInvoiceTotals(items, {
+       vatRate,
+       discountValue: estimateDiscountValue,
+       discountType: estimateDiscountType,
+       applyDrrf: false,
+     });
+     return {
+       subtotal: result.subtotal,
+       subtotalAfterDisc: result.subtotalAfterDisc,
+       vatAmount: result.vatAmount,
+       grandTotal: result.grandTotal,
+     };
+   }
 
   // ─── CRUD ────────────────────────────────────────────────────────────────────
 

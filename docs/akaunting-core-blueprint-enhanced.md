@@ -1,9 +1,9 @@
-# Enhanced Core Akaunting Module System Blueprint
+# Enhanced Core Akaunting Module System 
 ## Built with Nx, React, NestJS, Prisma, and dynamic extension modules.
 
 ---
 
-## 1. Monorepo Structural Blueprint (`nx.json` & Workspace Layout)
+## 1. Monorepo Structural  (`nx.json` & Workspace Layout)
 
 ```
 akaunting-workspace/

@@ -28,6 +28,13 @@ export class OnPremiseMigrationBootstrapper implements OnModuleInit {
 
   constructor() {
     const dbUrl = process.env.DATABASE_URL ?? '';
+    // File-backup logic only applies to SQLite `file:` URLs. For network
+    // databases (mysql://, postgresql://) there is no local file to back up
+    // and path.dirname() on a URL produces an invalid directory.
+    if (!dbUrl.startsWith('file:')) {
+      this.backupDir = path.join(process.cwd(), 'var', 'data', 'backups');
+      return;
+    }
     const filePath = dbUrl.replace('file:', '');
     const dir = filePath ? path.dirname(filePath) : path.join(process.cwd(), 'var', 'data');
     this.backupDir = path.join(dir, 'backups');
@@ -35,6 +42,11 @@ export class OnPremiseMigrationBootstrapper implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     if (process.env.DEPLOYMENT_MODE !== 'ON_PREMISE_SINGLE') {
+      return;
+    }
+
+    if (!(process.env.DATABASE_URL ?? '').startsWith('file:')) {
+      this.logger.log('Non-SQLite DATABASE_URL — skipping embedded migration bootstrapper (run migrations via the operator CLI).');
       return;
     }
 
@@ -120,6 +132,10 @@ export class OnPremiseMigrationBootstrapper implements OnModuleInit {
 
   static runRollback(): void {
     const dbUrl = process.env.DATABASE_URL ?? '';
+    if (!dbUrl.startsWith('file:')) {
+      console.error('[Rollback] File rollback is only supported for SQLite `file:` DATABASE_URLs.');
+      process.exit(1);
+    }
     const filePath = dbUrl.replace('file:', '');
     const dir = filePath ? path.dirname(filePath) : path.join(process.cwd(), 'var', 'data');
     const backupDir = path.join(dir, 'backups');

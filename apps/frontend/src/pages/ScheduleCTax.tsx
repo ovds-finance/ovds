@@ -12,7 +12,6 @@
  * Computed (read-only) lines are auto-calculated via exact santim arithmetic.
  */
 
-import React, { useState, useCallback, useMemo } from 'react';
 import { AppPage } from '@ovds/ui';
 import {
   SCHEDULE_C_SECTORS,
@@ -30,7 +29,9 @@ import {
   type ScheduleCDeclaration,
   type ScheduleCLineValue,
 } from '@ovds/ui';
+import React, { useState, useCallback, useMemo } from 'react';
 import toast from 'react-hot-toast';
+
 import api from '../services/api';
 
 const CURRENT_YEAR = new Date().getFullYear();

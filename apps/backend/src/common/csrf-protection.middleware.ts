@@ -1,6 +1,6 @@
 import * as crypto from 'crypto';
 
-import { Injectable, NestMiddleware, BadRequestException } from '@nestjs/common';
+import { Injectable, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 
 @Injectable()
@@ -45,13 +45,30 @@ export class CsrfProtectionMiddleware implements NestMiddleware {
     }
 
     const cookieToken = req.cookies?.[CsrfProtectionMiddleware.cookieName];
-    if (!cookieToken) {
+    // Double-submit only guards requests that authenticate with the
+    // access_token cookie. Bearer-only clients (mobile, API keys, SPA
+    // clients sending Authorization) cannot be forged cross-site — a
+    // cross-site attacker cannot set the Authorization header — so they
+    // are exempt, as are unauthenticated requests with no session cookie.
+    const usesCookieAuth = Boolean(req.cookies?.['access_token']);
+    if (!cookieToken || !usesCookieAuth) {
       return next();
     }
 
     const headerToken = req.headers[this.headerName];
-    if (!headerToken || cookieToken !== headerToken) {
-      throw new BadRequestException('Invalid CSRF token');
+    const cookieBuf = Buffer.from(cookieToken);
+    const headerBuf = Buffer.from(typeof headerToken === 'string' ? headerToken : '');
+    const tokenMatches =
+      cookieBuf.length === headerBuf.length && crypto.timingSafeEqual(cookieBuf, headerBuf);
+    if (!tokenMatches) {
+      res.status(400).json({
+        statusCode: 400,
+        errorCode: 'BAD_REQUEST',
+        message: 'Invalid CSRF token',
+        timestamp: new Date().toISOString(),
+        path: req.path,
+      });
+      return;
     }
 
     next();
@@ -59,11 +76,12 @@ export class CsrfProtectionMiddleware implements NestMiddleware {
 
   static setCsrfCookie(res: Response) {
     const token = crypto.randomBytes(32).toString('hex');
+    const env = process.env.NODE_ENV ?? '';
     res.cookie(CsrfProtectionMiddleware.cookieName, token, {
       // httpOnly MUST be false — the frontend JS reads it to send the header
       httpOnly: false,
-      // Secure=true in production; allows http on localhost dev only
-      secure: process.env.NODE_ENV === 'production',
+      // Secure everywhere except local http development/tests.
+      secure: env !== 'development' && env !== 'test',
       // SameSite=Strict: cookie is never sent on cross-site requests,
       // providing the strongest CSRF protection available.
       sameSite: 'strict',

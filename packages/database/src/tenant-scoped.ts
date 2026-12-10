@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma } from './prisma-stubs';
+import { PrismaClient, Prisma } from '@prisma/client';
 
 export type TenantMode = 'TENANT' | 'BYPASS';
 

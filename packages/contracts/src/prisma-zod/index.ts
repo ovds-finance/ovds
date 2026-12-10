@@ -724,7 +724,7 @@ export const TokenBlacklistScalarFieldEnumSchema = z.enum(['id','jti','userId','
 
 export const SessionScalarFieldEnumSchema = z.enum(['id','userId','refreshToken','ipAddress','userAgent','isActive','expiresAt','createdAt','lastUsedAt','revokedAt']);
 
-export const OtpCodeScalarFieldEnumSchema = z.enum(['id','userId','email','code','purpose','status','expiresAt','createdAt']);
+export const OtpCodeScalarFieldEnumSchema = z.enum(['id','userId','email','code','attempts','purpose','status','expiresAt','createdAt']);
 
 export const CyberAuditScalarFieldEnumSchema = z.enum(['id','companyId','title','description','status','conductedBy','startedAt','completedAt','createdAt','updatedAt']);
 
@@ -13565,6 +13565,7 @@ export const OtpCodeSchema = z.object({
   userId: z.string().nullable(),
   email: z.string().nullable(),
   code: z.string(),
+  attempts: z.number(),
   purpose: z.string(),
   /**
    * PENDING | VERIFIED | EXPIRED
@@ -25326,6 +25327,7 @@ export const OtpCodeSelectSchema: z.ZodType<Prisma.OtpCodeSelect> = z.object({
   userId: z.boolean().optional(),
   email: z.boolean().optional(),
   code: z.boolean().optional(),
+  attempts: z.boolean().optional(),
   purpose: z.boolean().optional(),
   status: z.boolean().optional(),
   expiresAt: z.boolean().optional(),
@@ -62228,6 +62230,7 @@ export const OtpCodeWhereInputSchema: z.ZodType<Prisma.OtpCodeWhereInput> = z.st
   userId: z.union([ z.lazy(() => StringNullableFilterSchema), z.string() ]).optional().nullable(),
   email: z.union([ z.lazy(() => StringNullableFilterSchema), z.string() ]).optional().nullable(),
   code: z.union([ z.lazy(() => StringFilterSchema), z.string() ]).optional(),
+  attempts: z.union([ z.lazy(() => IntFilterSchema), z.number() ]).optional(),
   purpose: z.union([ z.lazy(() => StringFilterSchema), z.string() ]).optional(),
   status: z.union([ z.lazy(() => StringFilterSchema), z.string() ]).optional(),
   expiresAt: z.union([ z.lazy(() => DateTimeFilterSchema), z.date() ]).optional(),
@@ -62239,6 +62242,7 @@ export const OtpCodeOrderByWithRelationInputSchema: z.ZodType<Prisma.OtpCodeOrde
   userId: z.union([ z.lazy(() => SortOrderSchema), z.lazy(() => SortOrderInputSchema) ]).optional(),
   email: z.union([ z.lazy(() => SortOrderSchema), z.lazy(() => SortOrderInputSchema) ]).optional(),
   code: z.lazy(() => SortOrderSchema).optional(),
+  attempts: z.lazy(() => SortOrderSchema).optional(),
   purpose: z.lazy(() => SortOrderSchema).optional(),
   status: z.lazy(() => SortOrderSchema).optional(),
   expiresAt: z.lazy(() => SortOrderSchema).optional(),
@@ -62257,6 +62261,7 @@ export const OtpCodeWhereUniqueInputSchema: z.ZodType<Prisma.OtpCodeWhereUniqueI
   userId: z.union([ z.lazy(() => StringNullableFilterSchema), z.string() ]).optional().nullable(),
   email: z.union([ z.lazy(() => StringNullableFilterSchema), z.string() ]).optional().nullable(),
   code: z.union([ z.lazy(() => StringFilterSchema), z.string() ]).optional(),
+  attempts: z.union([ z.lazy(() => IntFilterSchema), z.number() ]).optional(),
   purpose: z.union([ z.lazy(() => StringFilterSchema), z.string() ]).optional(),
   status: z.union([ z.lazy(() => StringFilterSchema), z.string() ]).optional(),
   expiresAt: z.union([ z.lazy(() => DateTimeFilterSchema), z.date() ]).optional(),
@@ -62268,13 +62273,16 @@ export const OtpCodeOrderByWithAggregationInputSchema: z.ZodType<Prisma.OtpCodeO
   userId: z.union([ z.lazy(() => SortOrderSchema), z.lazy(() => SortOrderInputSchema) ]).optional(),
   email: z.union([ z.lazy(() => SortOrderSchema), z.lazy(() => SortOrderInputSchema) ]).optional(),
   code: z.lazy(() => SortOrderSchema).optional(),
+  attempts: z.lazy(() => SortOrderSchema).optional(),
   purpose: z.lazy(() => SortOrderSchema).optional(),
   status: z.lazy(() => SortOrderSchema).optional(),
   expiresAt: z.lazy(() => SortOrderSchema).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
   _count: z.lazy(() => OtpCodeCountOrderByAggregateInputSchema).optional(),
+  _avg: z.lazy(() => OtpCodeAvgOrderByAggregateInputSchema).optional(),
   _max: z.lazy(() => OtpCodeMaxOrderByAggregateInputSchema).optional(),
   _min: z.lazy(() => OtpCodeMinOrderByAggregateInputSchema).optional(),
+  _sum: z.lazy(() => OtpCodeSumOrderByAggregateInputSchema).optional(),
 });
 
 export const OtpCodeScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.OtpCodeScalarWhereWithAggregatesInput> = z.strictObject({
@@ -62285,6 +62293,7 @@ export const OtpCodeScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.OtpCo
   userId: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema), z.string() ]).optional().nullable(),
   email: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema), z.string() ]).optional().nullable(),
   code: z.union([ z.lazy(() => StringWithAggregatesFilterSchema), z.string() ]).optional(),
+  attempts: z.union([ z.lazy(() => IntWithAggregatesFilterSchema), z.number() ]).optional(),
   purpose: z.union([ z.lazy(() => StringWithAggregatesFilterSchema), z.string() ]).optional(),
   status: z.union([ z.lazy(() => StringWithAggregatesFilterSchema), z.string() ]).optional(),
   expiresAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema), z.date() ]).optional(),
@@ -103631,6 +103640,7 @@ export const OtpCodeCreateInputSchema: z.ZodType<Prisma.OtpCodeCreateInput> = z.
   userId: z.string().optional().nullable(),
   email: z.string().optional().nullable(),
   code: z.string(),
+  attempts: z.number().optional(),
   purpose: z.string(),
   status: z.string().optional(),
   expiresAt: z.date(),
@@ -103642,6 +103652,7 @@ export const OtpCodeUncheckedCreateInputSchema: z.ZodType<Prisma.OtpCodeUnchecke
   userId: z.string().optional().nullable(),
   email: z.string().optional().nullable(),
   code: z.string(),
+  attempts: z.number().optional(),
   purpose: z.string(),
   status: z.string().optional(),
   expiresAt: z.date(),
@@ -103653,6 +103664,7 @@ export const OtpCodeUpdateInputSchema: z.ZodType<Prisma.OtpCodeUpdateInput> = z.
   userId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   email: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   code: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  attempts: z.union([ z.number(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
   purpose: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   status: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   expiresAt: z.union([ z.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
@@ -103664,6 +103676,7 @@ export const OtpCodeUncheckedUpdateInputSchema: z.ZodType<Prisma.OtpCodeUnchecke
   userId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   email: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   code: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  attempts: z.union([ z.number(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
   purpose: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   status: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   expiresAt: z.union([ z.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
@@ -103675,6 +103688,7 @@ export const OtpCodeCreateManyInputSchema: z.ZodType<Prisma.OtpCodeCreateManyInp
   userId: z.string().optional().nullable(),
   email: z.string().optional().nullable(),
   code: z.string(),
+  attempts: z.number().optional(),
   purpose: z.string(),
   status: z.string().optional(),
   expiresAt: z.date(),
@@ -103686,6 +103700,7 @@ export const OtpCodeUpdateManyMutationInputSchema: z.ZodType<Prisma.OtpCodeUpdat
   userId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   email: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   code: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  attempts: z.union([ z.number(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
   purpose: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   status: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   expiresAt: z.union([ z.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
@@ -103697,6 +103712,7 @@ export const OtpCodeUncheckedUpdateManyInputSchema: z.ZodType<Prisma.OtpCodeUnch
   userId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   email: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   code: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  attempts: z.union([ z.number(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
   purpose: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   status: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   expiresAt: z.union([ z.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
@@ -132164,10 +132180,15 @@ export const OtpCodeCountOrderByAggregateInputSchema: z.ZodType<Prisma.OtpCodeCo
   userId: z.lazy(() => SortOrderSchema).optional(),
   email: z.lazy(() => SortOrderSchema).optional(),
   code: z.lazy(() => SortOrderSchema).optional(),
+  attempts: z.lazy(() => SortOrderSchema).optional(),
   purpose: z.lazy(() => SortOrderSchema).optional(),
   status: z.lazy(() => SortOrderSchema).optional(),
   expiresAt: z.lazy(() => SortOrderSchema).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
+});
+
+export const OtpCodeAvgOrderByAggregateInputSchema: z.ZodType<Prisma.OtpCodeAvgOrderByAggregateInput> = z.strictObject({
+  attempts: z.lazy(() => SortOrderSchema).optional(),
 });
 
 export const OtpCodeMaxOrderByAggregateInputSchema: z.ZodType<Prisma.OtpCodeMaxOrderByAggregateInput> = z.strictObject({
@@ -132175,6 +132196,7 @@ export const OtpCodeMaxOrderByAggregateInputSchema: z.ZodType<Prisma.OtpCodeMaxO
   userId: z.lazy(() => SortOrderSchema).optional(),
   email: z.lazy(() => SortOrderSchema).optional(),
   code: z.lazy(() => SortOrderSchema).optional(),
+  attempts: z.lazy(() => SortOrderSchema).optional(),
   purpose: z.lazy(() => SortOrderSchema).optional(),
   status: z.lazy(() => SortOrderSchema).optional(),
   expiresAt: z.lazy(() => SortOrderSchema).optional(),
@@ -132186,10 +132208,15 @@ export const OtpCodeMinOrderByAggregateInputSchema: z.ZodType<Prisma.OtpCodeMinO
   userId: z.lazy(() => SortOrderSchema).optional(),
   email: z.lazy(() => SortOrderSchema).optional(),
   code: z.lazy(() => SortOrderSchema).optional(),
+  attempts: z.lazy(() => SortOrderSchema).optional(),
   purpose: z.lazy(() => SortOrderSchema).optional(),
   status: z.lazy(() => SortOrderSchema).optional(),
   expiresAt: z.lazy(() => SortOrderSchema).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
+});
+
+export const OtpCodeSumOrderByAggregateInputSchema: z.ZodType<Prisma.OtpCodeSumOrderByAggregateInput> = z.strictObject({
+  attempts: z.lazy(() => SortOrderSchema).optional(),
 });
 
 export const CyberAuditMetricListRelationFilterSchema: z.ZodType<Prisma.CyberAuditMetricListRelationFilter> = z.strictObject({

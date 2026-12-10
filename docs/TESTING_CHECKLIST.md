@@ -139,19 +139,19 @@ const wizard = useBusinessRegistration();
 #### Build Commands
 ```bash
 # Backend
-npm run build:backend
+pnpm run build:backend
 # Should complete with no errors
 
 # Frontend  
-npm run build:frontend
+pnpm run build:frontend
 # Should complete with no errors
 
 # Packages
-npm run build:libs
+pnpm run build:libs
 # Should complete with no errors
 
 # Full build
-npm run build:all
+pnpm run build:all
 # Should complete with no errors
 ```
 
@@ -163,7 +163,7 @@ npm run build:all
 #### Type Check Commands
 ```bash
 # All projects
-npm run typecheck
+pnpm run typecheck
 # Should show 0 errors
 
 # Specific packages
@@ -209,8 +209,8 @@ WHERE customerName LIKE '%Acme%';
 
 ### Lint
 ```bash
-npm run lint
-npm run lint:fix  # Auto-fix issues
+pnpm run lint
+pnpm run lint:fix  # Auto-fix issues
 ```
 
 - [ ] No ESLint errors
@@ -219,14 +219,14 @@ npm run lint:fix  # Auto-fix issues
 
 ### Audit
 ```bash
-npm run audit
+pnpm run audit
 ```
 
-- [ ] No high/critical npm vulnerabilities
+- [ ] No high/critical pnpm vulnerabilities
 
 ### Architecture
 ```bash
-npm run check:arch
+pnpm run check:arch
 ```
 
 - [ ] No module boundary violations

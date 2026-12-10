@@ -7,6 +7,7 @@
  * Fetches paid bills for the selected period, computes WHT per vendor,
  * and renders a printable certificate.
  */
+import { calculateWht } from '@ovds/tax-engine';
 import { Bill, ETH_TAX } from '@ovds/ui';
 import { zIndex } from '@ovds/ui';
 import DOMPurify from 'dompurify';
@@ -15,7 +16,6 @@ import { toast } from 'react-hot-toast';
 
 import api from '../services/api';
 import { fmtCurrencyDecimal } from '../utils/fmt';
-import { calculateWht } from '@ovds/tax-engine';
 
 import { Can } from './Can';
 import { Icon } from './ui';

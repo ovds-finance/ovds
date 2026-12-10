@@ -13,8 +13,8 @@
  *   errors?    : unknown       — validation detail array (400/422 only)
  *   errorType? : string        — optional sub-type from the thrower
  *   details?   : unknown       — optional structured detail from the thrower
- *   error?     : string        — raw message exposed only in development
- *   stack?     : string        — stack trace exposed only in development
+ * (Internal messages, stack traces and Prisma details are logged
+ * server-side only and are never included in a 5xx response.)
  * }
  *
  * Error-code map covers the full RESTful status spectrum used by OVDS:
@@ -203,30 +203,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
       ...extra,
     };
 
-    // Expose stack trace only in non-production (aids debugging, never leaks in prod)
-    if (
-      status === HttpStatus.INTERNAL_SERVER_ERROR &&
-      exception instanceof Error &&
-      process.env.NODE_ENV !== 'production'
-    ) {
-      body.error = exception.message;
-      body.stack = exception.stack;
-      // Always log 500s server-side so they are visible in the console
-      this.logger.error(
-        `[${request?.method ?? 'UNKNOWN'} ${request?.url ?? 'unknown'}] ${exception.message}`,
-        exception.stack,
-      );
-    } else if (
-      status === HttpStatus.INTERNAL_SERVER_ERROR &&
-      process.env.NODE_ENV === 'production'
-    ) {
-      // Sanitise: never expose internal details in production
-      body.message = 'An unexpected error occurred. Our team has been notified.';
-      // Still log server-side so ops can see real errors
-      this.logger.error(
-        `[${request?.method ?? 'UNKNOWN'} ${request?.url ?? 'unknown'}] ${exception instanceof Error ? exception.message : String(exception)}`,
-        exception instanceof Error ? exception.stack : undefined,
-      );
+    if (status >= 500) {
+      delete body.details;
+      delete body.errors;
+      delete body.prismaCode;
+      if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
+        body.message = 'An unexpected error occurred. Our team has been notified.';
+        this.logger.error(
+          `[${request?.method ?? 'UNKNOWN'} ${request?.url ?? 'unknown'}] ${exception instanceof Error ? exception.message : String(exception)}`,
+          exception instanceof Error ? exception.stack : undefined,
+        );
+      }
     }
 
     response.status(status).json(body);

@@ -4,7 +4,7 @@
 ---
 
 ## 🏛️ System Architecture Overview
-This blueprint details a modern, loosely coupled architecture inspired by the **Ovds core module engine**. It leverages **Nx** to cleanly separate apps from business logic Packagesraries, allowing you to load or toggle peripheral operational packages (like Payroll or Inventory) dynamically without polluting the core ledger engine.
+This  details a modern, loosely coupled architecture inspired by the **Ovds core module engine**. It leverages **Nx** to cleanly separate apps from business logic Packagesraries, allowing you to load or toggle peripheral operational packages (like Payroll or Inventory) dynamically without polluting the core ledger engine.
 
 ```
 📁 Ovds/

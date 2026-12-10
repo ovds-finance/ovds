@@ -290,7 +290,7 @@ export class OfflineSyncProcessor implements OnModuleInit, OnModuleDestroy {
    *
    * The previous implementation was a 32-bit djb2-style accumulator printed in
    * base36 — roughly four billion distinct values. It was stored in
-   * `offline_sync_log.payloadHash`, which the blueprint designates as the
+   * `offline_sync_log.payloadHash`, which the  designates as the
    * "SHA-256 validation of the modification payload", and which this service
    * now also uses for batch de-duplication. At that width, unrelated batches
    * collide routinely, so a genuine new batch would be discarded as a duplicate

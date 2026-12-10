@@ -1,4 +1,4 @@
-refacter evrything Ovds SaaS Enterprise Accounting Architecture Blueprint (Hybrid On-Cloud & On-Premise)
+refacter evrything Ovds SaaS Enterprise Accounting Architecture  (Hybrid On-Cloud & On-Premise)
 Inspired by Akaunting's Modular Engine. Built online vat declaretion system(Ovds) SaaS using Nx, React, NestJS, and Prisma.
 
 
@@ -12,15 +12,15 @@ The layout maps Akaunting's modular, extensible mindset onto an Nx, React, NestJ
 * **Balanced GAAP Accounting Core** — Section 4 implements `DoubleEntryService.createJournalEntry()` with `BALANCE_TOLERANCE` validation inside atomic `$transaction`.
 * **Event-Driven Module Decoupling** — Section 4b describes the dual-bus architecture (`@ovds/core` EventBus + NestJS EventEmitter2 bridge) connecting invoice events to the ledger observer.
 * **React Extension Slot Registry** — Section 5 implements `ModuleRegistryProvider` with auto-slot registration and `ExtensionSlotRenderer`.
-* **Target Docker-Compose Blueprints** — Section 6 provides verified `docker-compose.cloud.yml` and `docker-compose.onpremise.yml` with the unified `apps/backend/Dockerfile`.
+* **Target Docker-Compose s** — Section 6 provides verified `docker-compose.cloud.yml` and `docker-compose.onpremise.yml` with the unified `apps/backend/Dockerfile`.
 * **Multi-Tenant Migration Strategies** — Section 7 covers cloud rolling migrations and on-premise embedded startup migrations.
 * **Playwright Multi-Tenant Integration Tests** — Section 8 provides a cross-tenant data breach test suite.
 
-do executed a massive structural expansion of the architectural blueprint, elevating it to an Enterprise Grade, Production-Ready Technical Specification Document.
+do executed a massive structural expansion of the architectural , elevating it to an Enterprise Grade, Production-Ready Technical Specification Document.
 
 This update moves past abstract architecture to provide concrete, fully typed TypeScript code, dynamic schema configurations, and low-level system designs modeling Akaunting's core philosophy: Everything is a Module.
 ------------------------------
-## 🚀 What Makes This Blueprint Advanced & Production-Ready## 1. Zero-Overhead Multi-Tenant Lifecycle Engine
+## 🚀 What Makes This  Advanced & Production-Ready## 1. Zero-Overhead Multi-Tenant Lifecycle Engine
 
 * Implements a completely automated, compile-time and run-time multi-tenant router using the Prisma Client 2.x/3.x/Client Extension Engine ($extends).
 
@@ -43,9 +43,9 @@ This update moves past abstract architecture to provide concrete, fully typed Ty
 
 ------------------------------
 
-## 📋 Blueprint Audit Summary (vs. Actual Codebase)
+## 📋  Audit Summary (vs. Actual Codebase)
 
-| # | Section | Blueprint Claim | Verified Reality | Status |
+| # | Section |  Claim | Verified Reality | Status |
 |---|---|---|---|---|
 | 1 | Monorepo layout | `apps/cloud-api/`, `apps/onpremise-api/`, `libs/` | Single `apps/backend/` + `packages/domains/` + `packages/features/` + `packages/core/` | Corrected |
 | 2 | Schema | `AccountType: ASSETS/LIABILITIES/...` | `ASSET/LIABILITY/EQUITY/INCOME/EXPENSE` + `AccountCategory` enum | Corrected |
@@ -157,7 +157,7 @@ packages/
   └── contracts/                  # API contract definitions (Zod/OpenAPI)
 ```
 
-> **Note:** The blueprint previously referenced `apps/cloud-api/`, `apps/onpremise-api/`, and `libs/` — these paths do not exist. The actual monorepo uses a **single** `apps/backend/` NestJS entrypoint that branches at runtime via `DEPLOYMENT_MODE`, plus `packages/domains/` for framework-agnostic domain libraries wired into the backend via the `@ovds/domains-infrastructure` `BaseService` + `IPrismaClient` abstraction.
+> **Note:** The  previously referenced `apps/cloud-api/`, `apps/onpremise-api/`, and `libs/` — these paths do not exist. The actual monorepo uses a **single** `apps/backend/` NestJS entrypoint that branches at runtime via `DEPLOYMENT_MODE`, plus `packages/domains/` for framework-agnostic domain libraries wired into the backend via the `@ovds/domains-infrastructure` `BaseService` + `IPrismaClient` abstraction.
 
 ---
 
@@ -644,7 +644,7 @@ export class ModuleSubscriptionGuard implements CanActivate {
 }
 ```
 
-> **Verified:** `apps/backend/src/auth/guards/module-subscription.guard.ts:44` exports `ModuleSubscriptionGuard`. The guard (1) checks `DEPLOYMENT_MODE === 'ON_PREMISE_SINGLE'`, (2) uses `isSuperUser()` from `@ovds/shared`, (3) queries the `CompanyModule` model (not the blueprint's `InstalledModule`), (4) checks `isEnabled` field, and (5) verifies RSA-SHA256 signatures for premium modules via `process.env.OFFLINE_PUBLIC_KEY`. License verification is integrated directly into the guard — there is no separate `AirGappedLicenseService` class in the actual codebase. The `@RequiredModule('key')` decorator uses metadata key `'requiredModuleKey'`.
+> **Verified:** `apps/backend/src/auth/guards/module-subscription.guard.ts:44` exports `ModuleSubscriptionGuard`. The guard (1) checks `DEPLOYMENT_MODE === 'ON_PREMISE_SINGLE'`, (2) uses `isSuperUser()` from `@ovds/shared`, (3) queries the `CompanyModule` model (not the 's `InstalledModule`), (4) checks `isEnabled` field, and (5) verifies RSA-SHA256 signatures for premium modules via `process.env.OFFLINE_PUBLIC_KEY`. License verification is integrated directly into the guard — there is no separate `AirGappedLicenseService` class in the actual codebase. The `@RequiredModule('key')` decorator uses metadata key `'requiredModuleKey'`.
 
 ---
 
@@ -768,7 +768,7 @@ export class DoubleEntryService extends BaseService {
 }
 ```
 
-> **Verified:** `packages/domains/double-entry/src/lib/double-entry.service.ts:42`. `DoubleEntryService` extends `BaseService` (from `@ovds/domains-infrastructure`) and accepts `IPrismaClient` + `IAuditLogger` interfaces — domain libs do NOT import `PrismaService` directly. The balance check uses tolerance-based comparison (`BALANCE_TOLERANCE = 0.0001`) rather than exact equality. Additional protections not in the blueprint: account cross-tenancy validation (verifies all accounts belong to the company before posting), audit logging on creation, support for `costCenterId` on lines, and `postedBy` tracking.
+> **Verified:** `packages/domains/double-entry/src/lib/double-entry.service.ts:42`. `DoubleEntryService` extends `BaseService` (from `@ovds/domains-infrastructure`) and accepts `IPrismaClient` + `IAuditLogger` interfaces — domain libs do NOT import `PrismaService` directly. The balance check uses tolerance-based comparison (`BALANCE_TOLERANCE = 0.0001`) rather than exact equality. Additional protections not in the : account cross-tenancy validation (verifies all accounts belong to the company before posting), audit logging on creation, support for `costCenterId` on lines, and `postedBy` tracking.
 
 ---
 
@@ -899,7 +899,7 @@ export class LedgerObserver {
 }
 ```
 
-> **Verified:** The dual-bus architecture is confirmed at: `packages/core/src/events/event.bus.ts:4` (singleton `EventBus`), `packages/core/src/events/event.dispatcher.ts:3` (`EventDispatcher` with priority sorting), `packages/domains/invoice/src/events/invoice.events.ts:80` (canonical event constants), `apps/backend/src/sales/invoice-domain-event.service.ts:97` (dual-bus dispatch), `packages/domains/accounting/src/lib/ledger-observer.ts:70` (framework-agnostic observer using `@ovds/core` EventBus interface), and `apps/backend/src/ledger/ledger-observer.service.ts:29` (NestJS adapter that bridges EventEmitter2 events to the core EventBus). The event name is `invoice.invoice.created` (`INVOICE_EVENTS.CREATED`), NOT `invoice.issued` as the older v1/v2 blueprints stated. The LedgerObserver uses Ethiopian Chart of Accounts codes: 1100 (Cash/Bank), 1200 (AR), 2210 (VAT Payable), 2220 (DRRF Payable), 4000 (Revenue).
+> **Verified:** The dual-bus architecture is confirmed at: `packages/core/src/events/event.bus.ts:4` (singleton `EventBus`), `packages/core/src/events/event.dispatcher.ts:3` (`EventDispatcher` with priority sorting), `packages/domains/invoice/src/events/invoice.events.ts:80` (canonical event constants), `apps/backend/src/sales/invoice-domain-event.service.ts:97` (dual-bus dispatch), `packages/domains/accounting/src/lib/ledger-observer.ts:70` (framework-agnostic observer using `@ovds/core` EventBus interface), and `apps/backend/src/ledger/ledger-observer.service.ts:29` (NestJS adapter that bridges EventEmitter2 events to the core EventBus). The event name is `invoice.invoice.created` (`INVOICE_EVENTS.CREATED`), NOT `invoice.issued` as the older v1/v2 s stated. The LedgerObserver uses Ethiopian Chart of Accounts codes: 1100 (Cash/Bank), 1200 (AR), 2210 (VAT Payable), 2220 (DRRF Payable), 4000 (Revenue).
 
 ## 5. React Dynamic Extensible UI Framework Context
 
@@ -1034,7 +1034,7 @@ export const DoubleEntryPluginConfig: ModuleUIRegistration = {
 };
 ```
 
-> **Verified:** `apps/frontend/src/context/ExtensionSlotRegistry.tsx:50` exports `ModuleRegistryProvider`. Unlike the blueprint's simplified version, the actual implementation stores modules in a `Map` keyed by `id`, **auto-registers** each module's `dashboardWidgets` into the `'dashboard.metrics'` slot and `settingsPanel` into `'settings.panels.<id>'` during `registerModule()`, and exposes a `renderSlot()` method for generic slot rendering. The `useModuleRegistry()` hook returns `getActiveModules()` which filters by the backend-provided `activeModulesFromBackend` list. Consumer modules register via `packages/features/double-entry/src/plugin.ts` exporting `DoubleEntryPluginConfig: ModuleUIRegistration`.
+> **Verified:** `apps/frontend/src/context/ExtensionSlotRegistry.tsx:50` exports `ModuleRegistryProvider`. Unlike the 's simplified version, the actual implementation stores modules in a `Map` keyed by `id`, **auto-registers** each module's `dashboardWidgets` into the `'dashboard.metrics'` slot and `settingsPanel` into `'settings.panels.<id>'` during `registerModule()`, and exposes a `renderSlot()` method for generic slot rendering. The `useModuleRegistry()` hook returns `getActiveModules()` which filters by the backend-provided `activeModulesFromBackend` list. Consumer modules register via `packages/features/double-entry/src/plugin.ts` exporting `DoubleEntryPluginConfig: ModuleUIRegistration`.
 
 ---
 
@@ -1136,7 +1136,7 @@ EXPOSE 3001
 CMD ["node", "dist/apps/backend/main.js"]
 ```
 
-> **Verified:** `docker-compose.cloud.yml` and `docker-compose.onpremise.yml` both live at repository root and build from the single `apps/backend/Dockerfile`. Key corrections from the blueprint: (1) single `apps/backend/` Dockerfile replaces separate `cloud-api`/`on-premise-api` Dockerfiles, (2) Dockerfile uses `npm ci` not pnpm/corepack, builds with `npm run build:backend`, (3) both compose files use `PRISMA_DATABASE_URL` alongside `DATABASE_URL` (the PrismaService reads `PRISMA_DATABASE_URL`), (4) the on-premise stack maps port `8080:3001` with `PORT: "3001"` in env, (5) the env var is `OFFLINE_PUBLIC_KEY` (not `OFFLINE_LICENSE_SECRET`), (6) cloud compose includes a Redis sidecar and mounts migrations volume, (7) Node 22 base image, not Node 20.
+> **Verified:** `docker-compose.cloud.yml` and `docker-compose.onpremise.yml` both live at repository root and build from the single `apps/backend/Dockerfile`. Key corrections from the : (1) single `apps/backend/` Dockerfile replaces separate `cloud-api`/`on-premise-api` Dockerfiles, (2) Dockerfile uses `npm ci` not pnpm/corepack, builds with `npm run build:backend`, (3) both compose files use `PRISMA_DATABASE_URL` alongside `DATABASE_URL` (the PrismaService reads `PRISMA_DATABASE_URL`), (4) the on-premise stack maps port `8080:3001` with `PORT: "3001"` in env, (5) the env var is `OFFLINE_PUBLIC_KEY` (not `OFFLINE_LICENSE_SECRET`), (6) cloud compose includes a Redis sidecar and mounts migrations volume, (7) Node 22 base image, not Node 20.
 
 
 
@@ -1355,7 +1355,7 @@ export class OnPremiseMigrationBootstrapper implements OnModuleInit {
 }
 ```
 
-> **Verified:** The `OnPremiseMigrationBootstrapper` pattern is described in the blueprint but the `apps/onpremise-api/` path does not exist — the on-premise deployment uses the same `apps/backend/` codebase with `DEPLOYMENT_MODE=ON_PREMISE_SINGLE`. The Dockerfile runs `npx prisma generate` at build time; runtime migrations would be `prisma migrate deploy` invoked during container startup (see `docker-compose.onpremise.yml`). **Note:** The blueprint section references `packages/database/scripts/migrate-cross-provider.mjs` — this file does NOT exist in the codebase. For schema portability between PostgreSQL and SQLite/MySQL, the actual approach is `DATABASE_PROVIDER` env var + `npx prisma generate` + `npx prisma db push` at build time, not a custom `.mjs` migration script.
+> **Verified:** The `OnPremiseMigrationBootstrapper` pattern is described in the  but the `apps/onpremise-api/` path does not exist — the on-premise deployment uses the same `apps/backend/` codebase with `DEPLOYMENT_MODE=ON_PREMISE_SINGLE`. The Dockerfile runs `npx prisma generate` at build time; runtime migrations would be `prisma migrate deploy` invoked during container startup (see `docker-compose.onpremise.yml`). **Note:** The  section references `packages/database/scripts/migrate-cross-provider.mjs` — this file does NOT exist in the codebase. For schema portability between PostgreSQL and SQLite/MySQL, the actual approach is `DATABASE_PROVIDER` env var + `npx prisma generate` + `npx prisma db push` at build time, not a custom `.mjs` migration script.
 ```
 
 #### Register in the On-Premise App Module
@@ -1739,14 +1739,14 @@ npx playwright show-report
 
 ### 8.6 Actual Test Files in Repository
 
-The blueprint describes a comprehensive fixture-based test infrastructure. The **actual** Playwright test suite lives at `apps/backend/test/` and uses a simpler authentication-driven approach:
+The  describes a comprehensive fixture-based test infrastructure. The **actual** Playwright test suite lives at `apps/backend/test/` and uses a simpler authentication-driven approach:
 
 | Test File | Scope | Verified Location |
 |---|---|---|
 | `apps/backend/test/tenant-subdomain.e2e-spec.ts` | Tenant subdomain resolution via `TenantSubdomainMiddleware` — tests known/unknown subdomains, header priority, reserved subdomain filtering | 114 lines, 8 test cases |
 | `apps/backend/test/ledger-event-driven.e2e-spec.ts` | Event-driven ledger posting — invoice creation → `INVOICE_EVENTS.CREATED` → `InvoiceLedgerListener` → balanced journal entry | 345 lines, 3 test cases |
 
-Key differences from the blueprint's ideal test suite:
+Key differences from the 's ideal test suite:
 
 1. **No `apps/backend/test/fixtures/tenant.fixture.ts`** — tenant context is established via authenticated JWT + `x-company-id` header, not fixture-provisioned companies
 2. **No `/auth/token/test` endpoint** — tests log in via `/api/auth/login` with `OVDS_TEST_USER` / `OVDS_TEST_PASS` env vars
@@ -1757,4 +1757,4 @@ Key differences from the blueprint's ideal test suite:
 
 ---
 
-*Document complete. Next recommended steps: (1) implement the remaining cross-tenant HTTP attack vector tests from Section 8.2 as actual Playwright specs in `apps/backend/test/`, (2) implement the `OnPremiseMigrationBootstrapper` (Section 7.2) referenced above as a real NestJS `OnModuleInit` service in `apps/backend/src/`, wired into `AppModule`, and (3) implement cross-provider schema migration handling — the blueprint's `migrate-cross-provider.mjs` script does not exist; consider adding a `pnpm db:migrate:cloud` / `pnpm db:migrate:onprem` task pair.*
+*Document complete. Next recommended steps: (1) implement the remaining cross-tenant HTTP attack vector tests from Section 8.2 as actual Playwright specs in `apps/backend/test/`, (2) implement the `OnPremiseMigrationBootstrapper` (Section 7.2) referenced above as a real NestJS `OnModuleInit` service in `apps/backend/src/`, wired into `AppModule`, and (3) implement cross-provider schema migration handling — the 's `migrate-cross-provider.mjs` script does not exist; consider adding a `pnpm db:migrate:cloud` / `pnpm db:migrate:onprem` task pair.*

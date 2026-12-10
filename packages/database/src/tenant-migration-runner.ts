@@ -2,7 +2,7 @@
 // client + MariaDB adapter.
 // PrismaClient is imported from the local stubs until `prisma generate` produces
 // real typings (see packages/database/src/prisma-stubs.ts).
-import { PrismaClient } from './prisma-stubs';
+import { PrismaClient } from '@prisma/client';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { execSync } from 'child_process';
 import * as path from 'path';

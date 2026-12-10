@@ -2443,14 +2443,14 @@ model LedgerEntry {
   /// original double-entry engine that used two separate Decimal columns).
   debit          Decimal             @default(0.0)
   credit         Decimal             @default(0.0)
-  /// Blueprint (canonical) double-entry fields — single `amount` + `type`.
+  ///  (canonical) double-entry fields — single `amount` + `type`.
   /// When populated, `type` indicates DEBIT or CREDIT and `amount` holds the
   /// value; `vatAmount` carries the VAT portion of the entry.
   type           EntryType?
   amount         Decimal?            @db.Decimal(18, 4)
   vatAmount      Decimal             @default(0.00) @db.Decimal(18, 4)
   /// Nullable FK linking this entry to a canonical JournalTransaction
-  /// (the blueprint's double-entry engine). NULL => legacy JournalEntry.
+  /// (the 's double-entry engine). NULL => legacy JournalEntry.
   transactionId  String?
   company        Company?            @relation(fields: [companyId], references: [id], map: "LedgerEntry_companyId_fkey")
   journalEntry   JournalEntry?       @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
@@ -10237,8 +10237,8 @@ model VatReportArtifact {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────┐
-// OVDS Blueprint — Canonical Multi-Tenant VAT Double-Entry Architecture         │
-// These models implement the enterprise blueprint's TaxpayerTenant-centric      │
+// OVDS  — Canonical Multi-Tenant VAT Double-Entry Architecture         │
+// These models implement the enterprise 's TaxpayerTenant-centric      │
 // ledger surface alongside the existing Company/Account/JournalEntry tables.    │
 // ─────────────────────────────────────────────────────────────────────────────┘
 
@@ -10506,7 +10506,7 @@ model OfflineSyncLog {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MACHINE-TO-MACHINE API KEYS
-// The blueprint routes `api.ovds.com.et` (POS terminals, ERP bridges, hardware)
+// The  routes `api.ovds.com.et` (POS terminals, ERP bridges, hardware)
 // through a dedicated ingest zone whose only credential is an API key. There
 // was no model to store those keys, so `apps/cloud-api` looked up a non-existent
 // `apiKey` delegate through an optional-chained `as any` cast and silently

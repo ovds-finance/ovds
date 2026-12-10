@@ -1,5 +1,5 @@
 // compliance library exports
-export { GeneralLedgerComplianceService } from './compliance.service';
+export { LedgerComplianceService } from './compliance.service';
 export type {
   IGlComplianceDeps,
   IGlAccountingDeps,

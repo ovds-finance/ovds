@@ -76,7 +76,7 @@ Social media integration generally refers to two distinct patterns:
 * Data Flow: Request specific publish_actions scopes from the user during authentication. Use the retrieved access tokens within background workers to post system updates, achievements, or programmatic messages directly to their social feeds. [11] 
 
 ------------------------------
-## 5. Concrete Code Blueprint (DDD Style)
+## 5. Concrete Code  (DDD Style)
 Here is how you implement this pattern in a decoupled NestJS structure:
 ## Domain Event (libs/auth/domain)
 
@@ -153,7 +153,7 @@ I can provide the boilerplate code or architecture layout for your choice.
 
 
 To build out a production-ready notification infrastructure, we will implement a fully decoupled, type-safe architecture using BullMQ for queue management, WebSockets for real-time React feeds, and an abstract multi-channel routing pattern.
-Here is the step-by-step implementation blueprint across your Nx Monorepo layers.
+Here is the step-by-step implementation  across your Nx Monorepo layers.
 
 ------------------------------
 ## 1. Database Schema (Prisma)

@@ -1,0 +1,53 @@
+﻿{
+  "mcpServers": {
+    "ovds": {
+      "command": "node",
+      "args": ["C:/xampp/htdocs/ovds/packages/ovds-mcp/dist/index.js"],
+      "env": {
+        "OVDS_URL": "http://localhost/aka/public",
+        "OVDS_EMAIL": "admin@ovds.local",
+        "OVDS_PASSWORD": "Admin1234!",
+        "OVDS_COMPANY": "1"
+      },
+      "disabled": false
+    },
+    "perplexity": {
+      "command": "uvx",
+      "args": ["mcp-server-perplexity"],
+      "env": {
+        "PERPLEXITY_API_KEY": "YOUR_PERPLEXITY_KEY_HERE"
+      },
+      "disabled": false
+    },
+    "firecrawl": {
+      "command": "uvx",
+      "args": ["firecrawl-mcp"],
+      "env": {
+        "FIRECRAWL_API_KEY": "YOUR_FIRECRAWL_KEY_HERE"
+      },
+      "disabled": false
+    },
+    "posthog": {
+      "command": "uvx",
+      "args": ["mcp-server-posthog"],
+      "env": {
+        "POSTHOG_API_KEY": "YOUR_POSTHOG_KEY_HERE",
+        "POSTHOG_HOST": "https://app.posthog.com"
+      },
+      "disabled": false
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"],
+      "disabled": false
+    },
+    "composio": {
+      "command": "uvx",
+      "args": ["composio-mcp"],
+      "env": {
+        "COMPOSIO_API_KEY": "YOUR_COMPOSIO_KEY_HERE"
+      },
+      "disabled": false
+    }
+  }
+}

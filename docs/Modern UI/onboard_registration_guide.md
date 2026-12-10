@@ -1,4 +1,4 @@
-# Enterprise Onboarding & Registration Blueprint
+# Enterprise Onboarding & Registration 
 ## OVDS SaaS & Online Enterprise Ecosystem (Cloud / On-Premise)
 
 This master document establishes the unified, step-by-step technical and operational framework for registering and onboarding new **MOR (Ministry of Revenues / Merchant of Record) Customer Enterprises** into the **OVDS SaaS Online** ecosystem. It accommodates both multi-tenant **Cloud hosting** and self-managed **On-Premise deployment** environments.

@@ -89,7 +89,7 @@ Different industries face distinct challenges based on regulation and data sensi
 
 ### Manufacturing
 - **Concerns:** IP protection, supply chain security, trade secrets, partner collaboration.
-- **Controls:** Strict external sharing for R&D, enhanced labeling for designs/specs, access reviews for supply-chain spaces, DLP preventing CAD/blueprint exfiltration.
+- **Controls:** Strict external sharing for R&D, enhanced labeling for designs/specs, access reviews for supply-chain spaces, DLP preventing CAD/ exfiltration.
 - **Copilot:** Carefully scope which engineering repositories Copilot can reach, especially unreleased designs.
 
 ### Legal Services

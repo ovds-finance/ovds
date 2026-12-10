@@ -1,7 +1,7 @@
 <!-- 📌 CORE CONFIG: [docs/CORE-CONFIG.md](./CORE-CONFIG.md)
      📌 FILING LIFECYCLE: [docs/FILING-LIFECYCLE.md](./FILING-LIFECYCLE.md)
      📌 SUBSCRIPTION: [docs/subscription and monitaizetion.md](./subscription%20and%20monitaizetion.md)
-     📌 MODULES BLUEPRINT: [docs/MODULES-BLUEPRINT.md](./MODULES-BLUEPRINT.md)
+     📌 MODULES : [docs/MODULES-.md](./MODULES-.md)
      📌 UBIQUITOUS LANGUAGE: [docs/UBIQUITOUS-LANGUAGE.md](./UBIQUITOUS-LANGUAGE.md)
      🔄 Last synced: 2026-08-27 -->
 # OVDS Monorepo Architecture — Thin Apps, Thick Libraries
@@ -17,7 +17,7 @@ This monorepo follows the **"thin apps, thick libraries"** architecture:
 
 The core platform is built around the Ovds SaaS modular framework. The `@ovds/core` package provides:
 
-- **ModuleApp** — Abstract base class that every installable module extends. Includes blueprint metadata: `installType`, `subscriptionTiers`, `complianceStandards`, `dataFlow`.
+- **ModuleApp** — Abstract base class that every installable module extends. Includes  metadata: `installType`, `subscriptionTiers`, `complianceStandards`, `dataFlow`.
 - **ModuleRegistry** — Singleton registry that manages module lifecycle (register, boot, dependency ordering, entitlement gating).
 - **ModuleDiscovery** — Lightweight factory-based discovery for module instantiation.
 - **ModuleBootstrap** — Orchestrates module instantiation with enable/disable filtering.
@@ -46,7 +46,7 @@ export interface ModuleAppOptions {
 }
 ```
 
-### Blueprint Modules
+###  Modules
 
 The OVDS ecosystem is organized into 7 primary module categories, each with a dedicated `ModuleApp` provider in `packages/core/src/modules/`:
 
@@ -98,9 +98,9 @@ ovds/
 │   ├── frontend/         ← Thin React app: route definitions, layout, providers only
 │   └── portal/           ← Thin React portal app: routing and providers only
 ├── packages/
-│   ├── core/             ← Kernel: module system, event bus, settings, menu, blueprint modules
+│   ├── core/             ← Kernel: module system, event bus, settings, menu,  modules
 │   │   └── src/
-│   │       ├── modules/  ← Blueprint module providers (ModuleApp implementations)
+│   │       ├── modules/  ←  module providers (ModuleApp implementations)
 │   │       │   ├── sales.provider.ts
 │   │       │   ├── purchases.provider.ts
 │   │       │   ├── banking.provider.ts
@@ -112,7 +112,7 @@ ovds/
 │   │       ├── events/   ← Event bus interfaces
 │   │       ├── settings/ ← Settings service
 │   │       ├── menu/     ← Menu builder
-│   │       └── constants.ts ← Blueprint module constants, pipeline events
+│   │       └── constants.ts ←  module constants, pipeline events
 │   ├── shared/           ← Cross-cutting domain utilities (auth, RBAC, types, etc.)
 │   ├── database/         ← Prisma client, generated types, tenant scoping
 │   ├── ui/               ← React UI components, hooks, contexts, enterprise patterns
@@ -160,7 +160,7 @@ These are the foundation. Every app and domain library depends on them.
 
 | Package | Responsibility |
 |---------|---------------|
-| `@ovds/core` | Event bus, module registry, blueprint modules, settings, menu |
+| `@ovds/core` | Event bus, module registry,  modules, settings, menu |
 | `@ovds/shared` | Cross-cutting utilities: auth, RBAC, types, constants, formatting |
 | `@ovds/database` | Prisma client, generated types, tenant scoping helpers |
 | `@ovds/dto` | Shared DTO classes used across backend and frontend |

@@ -180,7 +180,11 @@ export class CompaniesController {
       throw new BadRequestException('name is required');
     }
     if (!body?.type || typeof body.type !== 'string') {
-      throw new BadRequestException('type is required (e.g. PLC, SOLE_PROPRIETOR, NGO)');
+      throw new BadRequestException('type is required (e.g. SMALL_BUSINESS, MEDIUM_ENTERPRISE, NGO)');
+    }
+    const COMPANY_TYPES = ['MANUFACTURING', 'LARGE_ENTERPRISE', 'MEDIUM_ENTERPRISE', 'SMALL_BUSINESS', 'FREELANCER', 'RETAIL', 'WHOLESALE', 'NGO', 'GOVERNMENT'];
+    if (!COMPANY_TYPES.includes(body.type)) {
+      throw new BadRequestException(`type must be one of: ${COMPANY_TYPES.join(', ')}`);
     }
     const data = pickWritable(body);
     const company = await this.prisma.company.create({ data: data as any });

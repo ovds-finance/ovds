@@ -6,7 +6,19 @@
     "module": "commonjs",
     "moduleResolution": "node",
     "target": "ES2022",
-    "declaration": true
+    "declaration": true,
+    "skipLibCheck": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "paths": {
+      "@ovds/shared": ["../../shared/dist/index.d.ts"],
+      "@ovds/shared/*": ["../../shared/dist/*"],
+      "@ovds/core": ["../../core/dist/index.d.ts"],
+      "@ovds/database": ["../../database/dist/index.d.ts"],
+      "@ovds/contracts": ["../../contracts/dist/index.d.ts"],
+      "@ovds/tax-engine": ["../../tax-engine/dist/index.d.ts"],
+      "@ovds/dto": ["../../shared/dto/dist/index.d.ts"]
+    }
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]

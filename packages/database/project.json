@@ -14,9 +14,7 @@
         "command": "pnpm run build",
         "cwd": "packages/database"
       },
-      "dependsOn": [
-        "^build"
-      ],
+      "dependsOn": [],
       "inputs": [
         "production",
         "^production"

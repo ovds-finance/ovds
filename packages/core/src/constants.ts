@@ -110,7 +110,7 @@ export const MODULE_PERMISSIONS = {
 
 export type ModulePermissionAction = (typeof MODULE_PERMISSIONS)[keyof typeof MODULE_PERMISSIONS];
 
-export const BLUEPRINT_MODULES = {
+export const _MODULES = {
   SALES: {
     name: 'sales',
     displayName: 'Sales',
@@ -430,4 +430,4 @@ export const BLUEPRINT_MODULES = {
   },
 } as const;
 
-export type BlueprintModuleKey = keyof typeof BLUEPRINT_MODULES;
+export type ModuleKey = keyof typeof _MODULES;

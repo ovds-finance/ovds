@@ -641,7 +641,7 @@ const ANTIPATTERNS = [
     severity: 'advisory',
     name: 'Decorative grid-line background',
     description:
-      'A decorative grid or line-field background drawn with hairline linear-gradient layers tiled by a fixed pixel cell is a recurring generated-UI signature. Reserve grid overlays for actual canvas, map, blueprint, or measurement surfaces; elsewhere use product structure or a plain surface.',
+      'A decorative grid or line-field background drawn with hairline linear-gradient layers tiled by a fixed pixel cell is a recurring generated-UI signature. Reserve grid overlays for actual canvas, map, , or measurement surfaces; elsewhere use product structure or a plain surface.',
     skillSection: 'Visual Details',
     skillGuideline: 'two-axis grid-line gradient background',
   },

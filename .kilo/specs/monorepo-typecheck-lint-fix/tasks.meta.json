@@ -1,0 +1,542 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "EXIT CODE 2 — 67 TypeScript errors in 15 files.\n\nCategory A (1 error): TS2304 'VatRenderContext' not imported in vat-declaration.orchestrator.ts:298\nCategory B (13 errors): TS2349 not callable — `import * as request from 'supertest'` in auth.controller.spec.ts (lines 36, 47, 58, 68, 72, 76, 80, 87, 96, 100, 109, 115, 119)\nCategory C (20 errors): DOM globals (window, localStorage, sessionStorage) undefined in accounting package files (ovdsApi.ts, useTrialBalance.ts, AccountTreeView.tsx, JournalTable.tsx) — tsconfig.app.json lib missing \"DOM\"\nCategory D (33 errors): Prisma schema drift across 9 files — 'datasourceUrl' removed from PrismaClientOptions (sharding files); 'createdAt'/'hash'/'payload' not on AuditTrail (audit-chain, retention-purger); 'generalLedger' model doesn't exist (prisma-migration-safe, ledger-archiver); 'tin'/'jurisdiction' not on Tenant (tax-matrix seed, tenant-provisioner, tenant-sso-router)",
+      "lastRunTimestamp": 1791530378582
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1791530616049
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530132360
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530143219
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530395988
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530132517
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530401552
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530633776
+      }
+    ],
+    "3.1 Fix 1 — Add missing `VatRenderContext` import (Category A)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530132724
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530641362
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530949036
+      }
+    ],
+    "3.2 Fix 2 — Fix `supertest` import style (Category B)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530132934
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530957468
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530982710
+      }
+    ],
+    "3.3 Fix 3 — Add `DOM` lib to `apps/backend/tsconfig.app.json` (Category C)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530133072
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530991983
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791531019417
+      }
+    ],
+    "3.4 Fix 4 — Fix `datasourceUrl` usage in sharding files (Category D — Prisma v7 API)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530133201
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791531028175
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791531073548
+      }
+    ],
+    "3.5 Fix 5 — Fix `AuditTrail` field mismatches (Category D — schema drift)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530133334
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791531082249
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791531465876
+      }
+    ],
+    "3.6 Fix 6 — Fix `generalLedger` in prisma-migration-safe.extension.ts (Category D)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530133473
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791531475832
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791531513064
+      }
+    ],
+    "3.7 Fix 7 — Fix `tin`/`jurisdiction` mismatches in seed and provisioner (Category D)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530133648
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791531521344
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791532808575
+      }
+    ],
+    "3.8 Fix 8 — Fix `tin`/`jurisdiction` mismatch in SSO router (Category D)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530133860
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791532817418
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791532859651
+      }
+    ],
+    "3.9 Fix missing guard module paths (Requirements 1.1–1.3)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530134037
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791532872134
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791533681411
+      }
+    ],
+    "3.10 Fix moduleResolution and package path mismatches (Requirements 1.4–1.8)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530134171
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791533690915
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791533804962
+      }
+    ],
+    "3.11 Add missing named exports to `@ovds/shared` (Requirements 1.9–1.12)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530134343
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791533815890
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791536008253
+      }
+    ],
+    "3.12 Fix `EtVatModule` property access and `DynamicModule` type conflict (Requirements 1.13–1.14)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530134538
+      },
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791536017266
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791536660710
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791537657192
+      }
+    ],
+    "3.13 Add `PrismaService` export to `@ovds/database` (Requirement 1.16)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530134712
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791537662934
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538035148
+      }
+    ],
+    "3.14 Add missing `BadRequestException` import to accounting package (Requirement 1.17)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530135424
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538040969
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538063326
+      }
+    ],
+    "3.15 Fix portal missing exports: `VatFormEngine`, `SchemaDrivenForm` (Requirement 1.18)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530135711
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538070489
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538333087
+      }
+    ],
+    "3.16 Fix portal missing EIMS hook exports (Requirement 1.19)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530135963
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538338353
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538513598
+      }
+    ],
+    "3.17 Fix missing `@ovds/features-sales` module in portal (Requirement 1.20)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530136319
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538518458
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538523942
+      }
+    ],
+    "3.18 Fix portal JSX type errors: `OvdsErrorBoundary` and `bigint` / `@types/react` conflict (Requirements 1.21–1.22)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530136565
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538529623
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538534283
+      }
+    ],
+    "3.19 Fix MoR missing UI component exports (Requirement 1.23)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530136788
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538539522
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538544344
+      }
+    ],
+    "3.20 Fix MoR `api.ts` implicit `any` on response destructuring (Requirement 1.24)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530137044
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538551370
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538556992
+      }
+    ],
+    "3.21 Fix ESLint `no-unused-vars` violations (Requirement 1.25)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530137278
+      },
+      {
+        "executionId": "6207f486-97c3-43ef-99f2-6378df301805",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791538563561
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791542456264
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543050949
+      }
+    ],
+    "3.22 Fix ESLint `import/no-extraneous-dependencies` violations (Requirement 1.26)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530137522
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543058995
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543412896
+      }
+    ],
+    "3.23 Fix ESLint `no-empty-function` violations in test mocks (Requirement 1.27)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530137771
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543419037
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543424759
+      }
+    ],
+    "3.24 Fix ESLint `no-require-imports` violations (Requirement 1.28)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530138014
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543430115
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543437982
+      }
+    ],
+    "3.25 Fix ESLint `import/no-duplicates` violations (Requirement 1.29)": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530138258
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543442931
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543454675
+      }
+    ],
+    "3.26 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530138479
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543459666
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543725037
+      }
+    ],
+    "3.27 Verify preservation tests still pass": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530138714
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543732575
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543757725
+      }
+    ],
+    "4. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "19406c16-f992-40e7-b999-74125ffd7dcc",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791530138931
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543763851
+      },
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543794194
+      }
+    ],
+    "3. Fix all TypeScript and lint errors across the monorepo": [
+      {
+        "executionId": "ec803dae-4dc7-40f4-975a-3df40532f471",
+        "chatSessionId": "sess_6c078f19-b3ab-4ec5-bfa4-683c832ed26a",
+        "timestamp": 1791543758119
+      }
+    ]
+  }
+}

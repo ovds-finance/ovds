@@ -1,0 +1,195 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add `GET company-filings/:filingId` to `VatController`": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535417336
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535451308
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536051588
+      }
+    ],
+    "1.2 Add `POST company-filings/:filingId/submit` to `VatController`": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535417536
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536072763
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536215875
+      }
+    ],
+    "2.1 Add company-ledger endpoint constants for get and submit": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535417680
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536223347
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536289609
+      }
+    ],
+    "3.1 Widen the `VatFilingDetail` param type to a union": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535417838
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536302959
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536375336
+      }
+    ],
+    "3.2 Make the navigator header title safe for the `{ id }` case": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535418069
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536392317
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536456105
+      }
+    ],
+    "4.1 Fix the navigator param-list import/types in `VatFilingDetailScreen`": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535418254
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536777174
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536846276
+      }
+    ],
+    "5.1 Resolve the filing from either `{ filing }` or `{ id }` with loading/error states": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535418423
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793536880915
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793537092456
+      }
+    ],
+    "5.2 Point \"Submit Filing\" at the company-ledger submit endpoint": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535418560
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793537097130
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793537170843
+      }
+    ],
+    "6.1 Type-check the mobile app": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535418685
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793537191398
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793538171638
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793538181726
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793538490367
+      }
+    ],
+    "6.2 Run relevant unit/integration tests": [
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793535418949
+      },
+      {
+        "executionId": "28a71c04-5737-401b-9cad-e95b730fa5d4",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793538498815
+      },
+      {
+        "executionId": "ddf4addf-3903-4461-a511-f05b59f83a9f",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793548763766
+      },
+      {
+        "executionId": "ddf4addf-3903-4461-a511-f05b59f83a9f",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793548776746
+      },
+      {
+        "executionId": "ddf4addf-3903-4461-a511-f05b59f83a9f",
+        "chatSessionId": "sess_183cf94f-f4c2-483e-a663-261c6e5ef7c7",
+        "timestamp": 1793549160258
+      }
+    ]
+  }
+}

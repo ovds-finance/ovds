@@ -14,6 +14,16 @@
     "lib": ["ES2023", "DOM"],
     "sourceMap": true,
     "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": ".",
+    "paths": {
+      "@ovds/database": ["../../packages/database/dist/index"],
+      "@ovds/ledger": ["../../packages/ledger/dist/index"],
+      "@ovds/shared-domains/infra": ["../../packages/shared-domains/infra/dist/index"],
+      "@ovds/shared-domains-infra": ["../../packages/shared-domains/infra/dist/index"],
+      "@ovds/shared": ["../../packages/shared/dist/index"],
+      "@ovds/shared/*": ["../../packages/shared/dist/*"]
+    },
     "incremental": true,
     "tsBuildInfoFile": "./.tsbuildinfo-dev",
     "strictPropertyInitialization": false,

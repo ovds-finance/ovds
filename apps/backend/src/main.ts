@@ -1,17 +1,24 @@
 ﻿import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { AppModule } from './app.module';
+import { CorsService } from './common/cors.service';
 import { PrecisionValidationFilter } from './common/filters/precision-validation.filter';
 
 async function bootstrapSovereignVatSystem() {
   const logger = new Logger('OVDS_BOOTSTRAP_CORE');
-  const app = await NestFactory.create(AppModule, {
-    cors: {
-      origin: (process.env.ALLOWED_DOMAINS || 'https://ovds.io').split(','),
-      credentials: true,
-    },
-  });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  app.disable('x-powered-by');
+
+  const trustProxy = process.env['TRUST_PROXY'];
+  if (trustProxy !== undefined && trustProxy !== '') {
+    app.set('trust proxy', /^\d+$/.test(trustProxy) ? parseInt(trustProxy, 10) : trustProxy === 'true');
+  }
+
+  const corsService = app.get(CorsService);
+  app.enableCors(corsService.getCorsConfig());
 
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
@@ -22,7 +29,7 @@ async function bootstrapSovereignVatSystem() {
   app.useGlobalFilters(new PrecisionValidationFilter());
   app.setGlobalPrefix('api');
 
-  const runtimePort = process.env.PORT || 4000;
+  const runtimePort = process.env.PORT || 3000;
   await app.listen(runtimePort);
 
   logger.log(`====================================================================`);

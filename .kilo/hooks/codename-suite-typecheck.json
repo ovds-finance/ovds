@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Typecheck codename-suite integrations on save",
+      "trigger": "PostFileSave",
+      "description": "Runs the TypeScript type-check on @ovds/codename-suite (including integration adapters) whenever any source file inside it is saved, surfacing type errors immediately without a full build.",
+      "matcher": "packages/codename-suite/src/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "pnpm nx run codename-suite:typecheck",
+        "timeout": 60
+      }
+    }
+  ]
+}

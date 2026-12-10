@@ -1,7 +1,7 @@
-# Blueprint: Ethiopian Online VAT Declaration & Core Accounting System
+# : Ethiopian Online VAT Declaration & Core Accounting System
 ## Stack: Nx Monorepos, React, NestJS, Prisma ORM
 
-This comprehensive technical blueprint provides the complete code architecture for integrating an automated **Online VAT Declaration System** into a custom core accounting platform modeled after Akaunting, explicitly tailored to meet the federal tax compliance guidelines of the **Ethiopian Ministry of Revenue (MoR)**.
+This comprehensive technical  provides the complete code architecture for integrating an automated **Online VAT Declaration System** into a custom core accounting platform modeled after Akaunting, explicitly tailored to meet the federal tax compliance guidelines of the **Ethiopian Ministry of Revenue (MoR)**.
 
 ---
 

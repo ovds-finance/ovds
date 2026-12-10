@@ -20,7 +20,7 @@ export class TenantProvisioningService {
         { code: '12000', name: 'Accounts Receivable', type: AccountType.ASSET, category: AccountCategory.ACCOUNTS_RECEIVABLE },
         { code: '20000', name: 'Accounts Payable', type: AccountType.LIABILITY, category: AccountCategory.ACCOUNTS_PAYABLE },
         { code: '30000', name: 'Retained Earnings', type: AccountType.EQUITY, category: AccountCategory.EQUITY },
-        { code: '40000', name: 'Operating Revenue', type: AccountType.INCOME, category: AccountCategory.REVENUE },
+        { code: '40000', name: 'Operating Revenue', type: AccountType.REVENUE, category: AccountCategory.REVENUE },
         { code: '50000', name: 'Operational Expense', type: AccountType.EXPENSE, category: AccountCategory.OPERATING_EXPENSE },
       ];
 

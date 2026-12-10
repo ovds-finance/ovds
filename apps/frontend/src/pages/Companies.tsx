@@ -36,7 +36,7 @@ interface Company {
   disabledAt?: string | null;
 }
 
-const COMPANY_TYPES = ['PLC', 'SOLE_PROPRIETOR', 'PARTNERSHIP', 'NGO', 'GOVERNMENT', 'SHARE_COMPANY'];
+const COMPANY_TYPES = ['MANUFACTURING', 'LARGE_ENTERPRISE', 'MEDIUM_ENTERPRISE', 'SMALL_BUSINESS', 'FREELANCER', 'RETAIL', 'WHOLESALE', 'NGO', 'GOVERNMENT'];
 
 const CompanyForm: React.FC<{ data: Partial<Company>; onChange: (d: Partial<Company>) => void }> = ({ data, onChange }) => {
   const set = (k: keyof Company, v: any) => onChange({ ...data, [k]: v });
@@ -47,7 +47,7 @@ const CompanyForm: React.FC<{ data: Partial<Company>; onChange: (d: Partial<Comp
       </FormField>
       <div className="grid grid-cols-2 gap-3">
         <FormField label="Type">
-          <Select value={data.type ?? 'PLC'} onChange={e => set('type', e)}>
+          <Select value={data.type ?? 'SMALL_BUSINESS'} onChange={e => set('type', e)}>
             {COMPANY_TYPES.map(t => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
           </Select>
         </FormField>
@@ -142,7 +142,7 @@ const Companies: React.FC = () => {
           <IFRSBadge compliant />
           <Btn variant="ghost" size="sm" icon={<RefreshCw size={11} />} onClick={refetch}>Refresh</Btn>
           {can('companies:write') && (
-            <Btn variant="primary" size="sm" icon={<Plus size={12} />} onClick={() => setModal({ open: true, data: { type: 'PLC', currencyCode: 'ETB', environment: 'PRODUCTION' } })}>
+            <Btn variant="primary" size="sm" icon={<Plus size={12} />} onClick={() => setModal({ open: true, data: { type: 'SMALL_BUSINESS', currencyCode: 'ETB', environment: 'PRODUCTION' } })}>
               New Company
             </Btn>
           )}
@@ -169,7 +169,7 @@ const Companies: React.FC = () => {
           {loading ? (
             <tr><td colSpan={7} className="py-12 text-center"><RefreshCw size={16} className="animate-spin text-slate-300 mx-auto" /></td></tr>
           ) : filtered.length === 0 ? (
-            <tr><td colSpan={7}><EmptyState icon={<Building2 size={18} />} title="No companies" desc="Create your first company to get started" action={can('companies:write') ? { label: 'New Company', onClick: () => setModal({ open: true, data: { type: 'PLC', currencyCode: 'ETB' } }) } : undefined} /></td></tr>
+            <tr><td colSpan={7}><EmptyState icon={<Building2 size={18} />} title="No companies" desc="Create your first company to get started" action={can('companies:write') ? { label: 'New Company', onClick: () => setModal({ open: true, data: { type: 'SMALL_BUSINESS', currencyCode: 'ETB' } }) } : undefined} /></td></tr>
           ) : filtered.map(c => (
             <AppTr key={c.id}>
               <AppTd>

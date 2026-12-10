@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ZodError } from 'zod';
@@ -20,6 +21,8 @@ import { ZodError } from 'zod';
  */
 @Catch()
 export class PrecisionValidationFilter implements ExceptionFilter {
+  private readonly logger = new Logger(PrecisionValidationFilter.name);
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx    = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -58,10 +61,10 @@ export class PrecisionValidationFilter implements ExceptionFilter {
     // ── Decimal / precision overflow ─────────────────────────────────────────
     const message = exception instanceof Error ? exception.message : String(exception);
     if (/decimal|precision|arithmetic|overflow/i.test(message)) {
+      this.logger.error(`[${request.method} ${request.url}] ${message}`, exception instanceof Error ? exception.stack : undefined);
       response.status(HttpStatus.UNPROCESSABLE_ENTITY).json({
         statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
         message: 'Decimal precision validation failed',
-        detail: message,
         path: request.url,
       });
       return;
@@ -69,7 +72,20 @@ export class PrecisionValidationFilter implements ExceptionFilter {
 
     // ── Everything else ───────────────────────────────────────────────────────
     if (exception instanceof HttpException) {
-      response.status(exception.getStatus()).json(exception.getResponse());
+      const status = exception.getStatus();
+      if (status >= 500) {
+        this.logger.error(
+          `[${request.method} ${request.url}] ${message}`,
+          exception instanceof Error ? exception.stack : undefined,
+        );
+        response.status(status).json({
+          statusCode: status,
+          message: status === HttpStatus.INTERNAL_SERVER_ERROR ? 'Internal server error' : message,
+          path: request.url,
+        });
+        return;
+      }
+      response.status(status).json(exception.getResponse());
       return;
     }
 

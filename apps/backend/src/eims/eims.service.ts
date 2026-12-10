@@ -567,7 +567,7 @@ export class EimsService {
     performedBy?: string | null,
     ipAddress?: string | null,
   ): Promise<void> {
-    await tx.eimsAuditLog.create({
+    await (tx as any).eimsAuditLog.create({
       data: {
         companyId,
         action,

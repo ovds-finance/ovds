@@ -1,5 +1,5 @@
 import { BullModule } from '@nestjs/bullmq';
-import { Module } from '@nestjs/common';
+import { Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -21,14 +21,19 @@ import { RolesGuard } from './auth/guards/roles.guard';
 import { BankingModule } from './banking/banking.module';
 import { OnPremiseMigrationBootstrapper } from './bootstrap/on-premise-migration.bootstrapper';
 import { CommonModule } from './common/common.module';
+import { CookieParserMiddleware } from './common/cookie-parser.middleware';
 import { CorsService } from './common/cors.service';
+import { CsrfProtectionMiddleware } from './common/csrf-protection.middleware';
 import { CustomThrottlerGuard } from './common/custom-throttler.guard';
 import { DataCleanupService } from './common/data-cleanup.service';
 import { StatusCodeAbuseGuard } from './common/guards/status-code-abuse.guard';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 import { PrismaService } from './common/prisma.service';
+import { SanitizeInputMiddleware } from './common/sanitize-input.middleware';
+import { SecurityHeadersMiddleware } from './common/security-headers.middleware';
 import { TaxSerializationInterceptor } from './common/tax-serialization.interceptor';
 import { TenantContextInterceptor } from './common/tenant-context.middleware';
+import { TenantSubdomainMiddleware } from './common/tenant-subdomain.middleware';
 import { ZodValidationPipe } from './common/zod-validation.pipe';
 import { ComplianceModule } from './compliance/compliance.module';
 import { CoreModule } from './core/core.module';
@@ -115,7 +120,7 @@ import { TradeModule } from './trade/trade.module';
     AccountingModule,
     OvdsFacadeModule,
     LedgerModule,
-    // Canonical blueprint ledger engine — registered directly so it can access the global PRISMA_CLIENT token
+    // Canonical  ledger engine — registered directly so it can access the global PRISMA_CLIENT token
     // Payment gateway controller (Telebirr/CBE/Bank Transfer webhooks)
     PaymentGatewayModule,
     ProjectsModule,
@@ -141,6 +146,11 @@ import { TradeModule } from './trade/trade.module';
   providers: [
     AppService,
     CorsService,
+    CookieParserMiddleware,
+    SecurityHeadersMiddleware,
+    SanitizeInputMiddleware,
+    TenantSubdomainMiddleware,
+    CsrfProtectionMiddleware,
     RolesGuard,
     ZoneIsolationGuard,
     PermissionsGuard,
@@ -192,4 +202,16 @@ import { TradeModule } from './trade/trade.module';
     OnPremiseMigrationBootstrapper,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer
+      .apply(
+        CookieParserMiddleware,
+        SecurityHeadersMiddleware,
+        SanitizeInputMiddleware,
+        TenantSubdomainMiddleware,
+        CsrfProtectionMiddleware,
+      )
+      .forRoutes('*');
+  }
+}

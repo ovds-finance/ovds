@@ -369,7 +369,7 @@ export class VatDeclarationController {
     return { success: true, data: filing };
   }
 
-  @Get('declarations/:id')
+  @Get('filings/:id/structured')
   @Permissions('vat:read')
   @ApiOperation({ summary: 'Retrieve a filing as a structured VAT declaration record' })
   async getStructuredFiling(

@@ -211,9 +211,6 @@
       "@ovds/domains/security-evaluator": [
         "packages/domains/security-evaluator/src/index.ts"
       ],
-      "@ovds/domains/compliance": [
-        "packages/domains/compliance/src/index.ts"
-      ],
       "@ovds/domains/ifrs": [
         "packages/domains/ifrs/src/index.ts"
       ],
@@ -382,10 +379,7 @@
       "@ovds/features/cost-centers": [
         "packages/features/cost-centers/src/index.ts"
       ],
-      "@ovds/features/compliance": [
-        "packages/features/compliance/src/index.ts"
-      ],
-      "@ovds/features/ifrs": [
+        "@ovds/features/ifrs": [
         "packages/features/ifrs/src/index.ts"
       ],
       "@ovds/features/expense-claims": [

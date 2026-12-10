@@ -6,12 +6,11 @@
   "tags": ["type:lib", "scope:ovds"],
   "targets": {
     "build": {
-      "executor": "@nx/js:tsc",
+      "executor": "nx:run-commands",
       "outputs": ["{projectRoot}/dist"],
       "options": {
-        "main": "packages/banking/src/index.ts",
-        "tsConfig": "packages/banking/tsconfig.json",
-        "outputPath": "dist/packages/banking"
+        "command": "pnpm run build",
+        "cwd": "packages/banking"
       }
     },
     "typecheck": {

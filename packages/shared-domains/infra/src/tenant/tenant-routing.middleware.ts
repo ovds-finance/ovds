@@ -31,7 +31,7 @@ export class TenantRoutingMiddleware implements NestMiddleware {
     }
 
     try {
-      const tenant = await this.prisma.tenant.findUnique({
+      const tenant = await (this.prisma as any).tenant.findUnique({
         where: { subdomain },
         select: { id: true, subdomain: true, status: true },
       });

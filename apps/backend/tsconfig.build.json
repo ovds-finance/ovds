@@ -1,20 +1,62 @@
 {
-  // Type-check companion for the SWC production build.
-  // SWC handles emit (nest build --builder swc); tsc is typecheck-only here.
-  // Run via: tsc --noEmit -p tsconfig.build.json
-  "extends": "./tsconfig.json",
+  "extends": "./tsconfig.app.json",
   "compilerOptions": {
-    "noEmit": true,
-    "incremental": true,
-    "tsBuildInfoFile": "./.tsbuildinfo-build"
+    "outDir": "../../dist/apps/backend",
+    "rootDir": "./src",
+    "declaration": false,
+    "sourceMap": false,
+    "inlineSourceMap": false,
+    "inlineSources": false,
+    "incremental": false,
+    "paths": {
+      "@ovds/core": ["../../packages/core/dist/index"],
+      "@ovds/core/vat": ["../../packages/core/dist/vat/index"],
+      "@ovds/core/vat/report": ["../../packages/core/dist/vat/report/index"],
+      "@ovds/shared": ["../../packages/shared/dist/index"],
+      "@ovds/shared/types": ["../../packages/shared/dist/types/index"],
+      "@ovds/shared/types/roles": ["../../packages/shared/dist/types/roles"],
+      "@ovds/shared/types/*": ["../../packages/shared/dist/types/*"],
+      "@ovds/shared/ovds/*": ["../../packages/shared/dist/ovds/*"],
+      "@ovds/shared/*": ["../../packages/shared/dist/*"],
+      "@ovds/database": ["../../packages/database/dist/index"],
+      "@ovds/contracts": ["../../packages/contracts/dist/index"],
+      "@ovds/contracts/router": ["../../packages/contracts/dist/router/index"],
+      "@ovds/contracts/schemas": ["../../packages/contracts/dist/schemas/index"],
+      "@ovds/contracts/schemas/*": ["../../packages/contracts/dist/schemas/*"],
+      "@ovds/dto": ["../../packages/shared/dto/dist/index"],
+      "@ovds/auth": ["../../packages/shared-domains/infra/dist/index"],
+      "@ovds/auth/*": ["../../packages/shared-domains/infra/dist/*"],
+      "@ovds/infra": ["../../packages/shared-domains/infra/dist/index"],
+      "@ovds/infra/*": ["../../packages/shared-domains/infra/dist/*"],
+      "@ovds/shared-domains-infra": ["../../packages/shared-domains/infra/dist/index"],
+      "@ovds/shared-domains-accounting": ["../../packages/shared-domains/accounting/dist/index"],
+      "@ovds/shared-domains-accounting/*": ["../../packages/shared-domains/accounting/dist/*"],
+      "@ovds/accounting": ["../../packages/accounting/dist/index"],
+      "@ovds/banking": ["../../packages/banking/dist/index"],
+      "@ovds/ledger": ["../../packages/ledger/dist/index"],
+      "@ovds/domains-accounting": ["../../packages/domains/accounting/dist/index"],
+      "@ovds/domains-double-entry": ["../../packages/domains/double-entry/dist/index"],
+      "@ovds/domains-infrastructure": ["../../packages/domains/infrastructure/dist/index"],
+      "@ovds/domains-invoice": ["../../packages/domains/invoice/dist/index"],
+      "@ovds/domains-vat": ["../../packages/domains/vat/dist/index"],
+      "@ovds/features-accounting": ["../../packages/features/accounting/dist/index"],
+      "@ovds/features-appstore": ["../../packages/features/appstore/dist/index"],
+      "@ovds/features-banking": ["../../packages/features/banking/dist/index"],
+      "@ovds/features-double-entry": ["../../packages/features/double-entry/dist/index"],
+      "@ovds/features-hr": ["../../packages/features/hr/dist/index"],
+      "@ovds/features-invoice": ["../../packages/features/invoice/dist/index"],
+      "@ovds/features-notifications": ["../../packages/features/notifications/dist/index"],
+      "@ovds/features-reporting": ["../../packages/features/reporting/dist/index"],
+      "@ovds/features-sales": ["../../packages/features/sales/dist/index"],
+      "@ovds/features-settings": ["../../packages/features/settings/dist/index"],
+      "@ovds/features-tax": ["../../packages/features/tax/dist/index"],
+      "@ovds/modules-tax": ["../../packages/modules/tax/dist/index.cjs"],
+      "@ovds/tax-engine": ["../../packages/tax-engine/dist/index"],
+      "@orpc/server": ["../../apps/backend/node_modules/@orpc/server/dist/index"],
+      "@orpc/contract": ["../../packages/contracts/node_modules/@orpc/contract/dist/index"],
+      "@orpc/zod": ["../../packages/contracts/node_modules/@orpc/zod/dist/index"]
+    }
   },
-  "exclude": [
-    "node_modules",
-    "dist",
-    "test",
-    "**/*.spec.ts",
-    "**/*.test.ts",
-    "**/*.e2e-spec.ts",
-    "**/*.integration-spec.ts"
-  ]
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.spec.ts", "**/*.test.ts", "**/*.e2e-spec.ts"]
 }
