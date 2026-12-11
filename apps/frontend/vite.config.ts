@@ -4,7 +4,6 @@ import { fileURLToPath } from 'url';
 
 import react from '@vitejs/plugin-react-swc';
 import { defineConfig, loadEnv } from 'vite';
-import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import { VitePWA } from 'vite-plugin-pwa';
 
 
@@ -46,11 +45,12 @@ function buildWorkspaceAliases() {
         '@ovds/dto/hr':          path.resolve(__dirname, '../../packages/shared/dto/dist/hr/index.js'),
         '@ovds/dto/ovds':     path.resolve(__dirname, '../../packages/shared/dto/dist/ovds/index.js'),
         '@ovds/dto/auth':        path.resolve(__dirname, '../../packages/shared/dto/dist/auth/index.js'),
-        '@ovds/contracts':            path.resolve(__dirname, '../../packages/contracts/dist/index.js'),
-        '@ovds/contracts/router':     path.resolve(__dirname, '../../packages/contracts/dist/router/index.js'),
-        '@ovds/contracts/schemas':    path.resolve(__dirname, '../../packages/contracts/dist/schemas/index.js'),
+        // Point @ovds/contracts to the browser-safe entry (excludes NestJS filters/pipes).
+        '@ovds/contracts':            path.resolve(__dirname, '../../packages/contracts/src/browser.ts'),
+        '@ovds/contracts/router':     path.resolve(__dirname, '../../packages/contracts/src/router/index.ts'),
+        '@ovds/contracts/schemas':    path.resolve(__dirname, '../../packages/contracts/src/schemas/index.ts'),
         '@ovds/contracts/prisma-zod': path.resolve(__dirname, '../../packages/contracts/dist/prisma-zod/index.js'),
-        '@ovds/core':            path.resolve(__dirname, '../../packages/core/src/index.ts'),
+        '@ovds/core':            path.resolve(__dirname, '../../packages/core/src/browser.ts'),
         '@ovds/design-system':   path.resolve(__dirname, '../../packages/design-system/src/index.ts'),
         '@ovds/ui/context':      path.resolve(__dirname, '../../packages/ui/src/context/index.ts'),
         '@ovds/ui':              path.resolve(__dirname, '../../packages/ui/src/index.ts'),
@@ -120,7 +120,6 @@ function buildOptimizeDeps() {
       'react-i18next',
       'date-fns',
       'clsx',
-      'tailwind-merge',
       'recharts',
       'socket.io-client',
     ];
@@ -170,16 +169,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
-      react(),
-      nodePolyfills({
-        include: ['util', 'crypto', 'stream', 'buffer', 'process', 'path', 'events', 'assert', 'querystring', 'url', 'zlib', 'http', 'https', 'os', 'path', 'fs', 'crypto', 'stream', 'util'],
-        globals: {
-          Buffer: true,
-          global: true,
-          process: true,
-        },
-        protocolImports: true,
-      }),
+      react({ tsDecorators: true }),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script',
@@ -234,6 +224,22 @@ export default defineConfig(({ mode }) => {
       entries: ['index.html'],
       include: buildOptimizeDeps(),
       noBundle: buildNoBundle(),
+      // Exclude NestJS packages — they contain Node.js-only code (stream, crypto, etc.)
+      // and must never be pre-bundled for the browser. The contracts barrel re-exports
+      // NestJS filters/pipes for the backend; Vite must not follow those imports.
+      exclude: [
+        '@nestjs/common',
+        '@nestjs/core',
+        '@nestjs/platform-express',
+        '@nestjs/jwt',
+        '@nestjs/passport',
+        '@nestjs/microservices',
+        '@orpc/nest',
+        '@orpc/server',
+        '@orpc/standard-server-node',
+        '@orpc/standard-server-fastify',
+        '@orpc/openapi',
+      ],
     },
 
     server: {
@@ -283,7 +289,16 @@ export default defineConfig(({ mode }) => {
       // Sourcemaps off in production by default; enable via env var if needed.
       sourcemap: isProd ? (env['VITE_SOURCEMAP'] === 'true') : true,
       rollupOptions: {
-        external: ['@nestjs/common', '@nestjs/core', '@nestjs/platform-express'],
+        external: (id: string) => {
+          if (id.startsWith('@nestjs/')) return true;
+          // Node built-ins — no longer polyfilled, fully external
+          const NODE_BUILTINS = ['stream', 'crypto', 'net', 'tls', 'os', 'fs', 'path',
+            'perf_hooks', 'async_hooks', 'repl', 'module', 'http', 'https', 'util',
+            'buffer', 'events', 'assert', 'url', 'querystring', 'zlib', 'worker_threads',
+            'child_process', 'cluster', 'dns', 'readline', 'vm', 'v8', 'timers'];
+          if (NODE_BUILTINS.includes(id) || id.startsWith('node:')) return true;
+          return false;
+        },
         output: {
           // Keep chunk filenames stable for long-term browser caching.
           chunkFileNames: 'assets/[name]-[hash].js',
@@ -320,6 +335,22 @@ export default defineConfig(({ mode }) => {
     // Use esbuild for TS/JSX transformation — consistent with the SWC build plugin target.
     esbuild: {
       target: 'es2020',
+      // Needed so esbuild can parse NestJS decorator syntax in workspace
+      // packages (e.g. @ovds/core CQRS files) that use @Injectable / @Module.
+      tsconfigRaw: {
+        compilerOptions: {
+          experimentalDecorators: true,
+          emitDecoratorMetadata: false,
+        },
+      },
+    },
+
+    // Inject process/global/Buffer as compile-time replacements instead of
+    // using vite-plugin-node-polyfills globals (which inject import statements
+    // that break the PWA plugin's isolated Rollup sub-build).
+    define: {
+      'process.env': JSON.stringify({}),
+      global: 'globalThis',
     },
   };
 });

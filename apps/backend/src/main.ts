@@ -4,7 +4,6 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { AppModule } from './app.module';
 import { CorsService } from './common/cors.service';
-import { PrecisionValidationFilter } from './common/filters/precision-validation.filter';
 
 async function bootstrapSovereignVatSystem() {
   const logger = new Logger('OVDS_BOOTSTRAP_CORE');
@@ -26,7 +25,12 @@ async function bootstrapSovereignVatSystem() {
     transform: true,
   }));
 
-  app.useGlobalFilters(new PrecisionValidationFilter());
+  // Global filters are registered via APP_FILTER in AppModule so they
+  // participate in NestJS dependency injection.  Do NOT add useGlobalFilters
+  // here — it creates a second filter chain outside DI that cannot inject
+  // services and can fire in place of the DI-managed HttpExceptionFilter,
+  // potentially leaking raw stack traces on unhandled errors.
+
   app.setGlobalPrefix('api');
 
   const runtimePort = process.env.PORT || 3000;

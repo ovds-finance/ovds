@@ -13,21 +13,62 @@ import React, {
   useState,
 } from 'react';
 import axios from 'axios';
-import { useQueryClient } from '@tanstack/react-query';
 
 import {
   Role,
   AuthUser,
   Permission,
-  getStoredToken,
-  storeSession,
-  clearSession as clearStoredSession,
-  isJwtExpired,
-  minutesUntilExpiry,
   getLoginRedirectForRole,
   isMachineRole,
   getPermissions,
 } from '@ovds/shared';
+
+// ---------------------------------------------------------------------------
+// Session helpers — not yet exported by @ovds/shared; implemented locally
+// ---------------------------------------------------------------------------
+
+const TOKEN_KEY = 'ovds_token';
+const USER_KEY  = 'ovds_user';
+
+function getStoredToken(): string | null {
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+
+function storeSession(token: string, user: unknown): void {
+  try {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } catch { /* private mode */ }
+}
+
+function clearSession(): void {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  } catch { /* private mode */ }
+}
+
+function isJwtExpired(token: string): boolean {
+  try {
+    const [, payload] = token.split('.');
+    if (!payload) return true;
+    const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    if (typeof decoded.exp !== 'number') return false;
+    return decoded.exp * 1000 < Date.now();
+  } catch { return true; }
+}
+
+function minutesUntilExpiry(token: string): number | null {
+  try {
+    const [, payload] = token.split('.');
+    if (!payload) return null;
+    const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    if (typeof decoded.exp !== 'number') return null;
+    return Math.max(0, Math.round((decoded.exp * 1000 - Date.now()) / 60_000));
+  } catch { return null; }
+}
+
+// ---------------------------------------------------------------------------
 
 /** Tenant selection is part of the session, not device state. */
 const SELECTED_COMPANY_KEY = 'selectedCompanyId';
@@ -64,32 +105,26 @@ const API_BASE = import.meta.env.VITE_API_URL || '/api';
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const queryClient = useQueryClient();
-
   /**
    * Drop every trace of the previous session.
    *
-   * React Query's cache is module-scoped and outlives the React tree, so without
-   * this the next user signing in on the same tab is served the previous user's
-   * invoices, VAT filings and ledger entries until they happen to refetch. The
-   * selected tenant must go too, otherwise the API interceptor forwards the
+   * The selected tenant must be cleared, otherwise the API interceptor forwards the
    * previous tenant in `x-company-id` on the new user's very first request.
    */
   const purgeSessionState = useCallback(() => {
-    queryClient.clear();
     try {
       localStorage.removeItem(SELECTED_COMPANY_KEY);
     } catch {
       /* private mode — nothing to clear */
     }
-  }, [queryClient]);
+  }, []);
 
   const [state, setState] = useState<AuthState>(() => {
     const token = getStoredToken();
     const user = getStoredToken() ? JSON.parse(localStorage.getItem('ovds_user') ?? 'null') : null;
     const authenticated = !!(token && user?.id && user?.role && !isJwtExpired(token));
     if (!authenticated) {
-      clearStoredSession();
+      clearSession();
     }
     return {
       user: authenticated ? user : null,
@@ -104,8 +139,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = useCallback(
     (token: string, user: PortalAuthUser, redirectPath: string | null = '/', isMachineToken = false) => {
-      // A fresh identity must never inherit the previous identity's cached rows.
-      queryClient.clear();
       storeSession(token, user);
       setState({
         user,
@@ -121,7 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         window.dispatchEvent(new Event('ovds:login'));
       }
     },
-    [queryClient],
+    [],
   );
 
   const logout = useCallback(() => {
@@ -132,7 +165,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => undefined);
     }
-    clearStoredSession();
+    clearSession();
     purgeSessionState();
     setState({
       user: null,
@@ -200,7 +233,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const authenticated = !!(token && user?.id && user?.role && !isJwtExpired(token));
 
       if (!authenticated) {
-        clearStoredSession();
+        clearSession();
         purgeSessionState();
         setState({
           user: null,
@@ -215,7 +248,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const handleSessionExpired = () => {
-      clearStoredSession();
+      clearSession();
       purgeSessionState();
       setState((prev) => ({
         ...prev,

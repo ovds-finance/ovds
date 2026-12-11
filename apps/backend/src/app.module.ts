@@ -35,6 +35,7 @@ import { TaxSerializationInterceptor } from './common/tax-serialization.intercep
 import { TenantContextInterceptor } from './common/tenant-context.middleware';
 import { TenantSubdomainMiddleware } from './common/tenant-subdomain.middleware';
 import { ZodValidationPipe } from './common/zod-validation.pipe';
+import { PrecisionValidationFilter } from './common/filters/precision-validation.filter';
 import { ComplianceModule } from './compliance/compliance.module';
 import { CoreModule } from './core/core.module';
 import { CrmModule } from './crm/crm.module';
@@ -151,8 +152,6 @@ import { TradeModule } from './trade/trade.module';
     SanitizeInputMiddleware,
     TenantSubdomainMiddleware,
     CsrfProtectionMiddleware,
-    RolesGuard,
-    ZoneIsolationGuard,
     PermissionsGuard,
     PrismaService,
     DataCleanupService,
@@ -166,15 +165,26 @@ import { TradeModule } from './trade/trade.module';
       provide: APP_FILTER,
       useClass: HttpExceptionFilter,
     },
+    // PrecisionValidationFilter handles Zod errors, class-validator array
+    // errors and Decimal overflow.  NestJS applies APP_FILTER registrations
+    // in reverse order, so this runs BEFORE HttpExceptionFilter — matching
+    // the same behaviour as the former useGlobalFilters call in main.ts but
+    // now fully within the DI container so it can inject services.
+    {
+      provide: APP_FILTER,
+      useClass: PrecisionValidationFilter,
+    },
     {
       provide: APP_PIPE,
       useClass: ZodValidationPipe,
     },
     // Guard execution order (first registered runs first):
-    //  1. CustomThrottlerGuard   — hard request-rate cap per IP+route
-    //  2. StatusCodeAbuseGuard   — blocks IPs generating 404/403 storms
-    //  3. PermissionsGuard       — RBAC permission check
-    //  4. ModuleSubscriptionGuard — feature-module entitlement check
+    //  1. CustomThrottlerGuard    — hard request-rate cap per IP+route
+    //  2. StatusCodeAbuseGuard    — blocks IPs generating 404/403 storms
+    //  3. ZoneIsolationGuard      — network-zone enforcement (OVDS/MOR/M2M)
+    //  4. PermissionsGuard        — RBAC permission check
+    //  5. ModuleSubscriptionGuard — feature-module entitlement check
+    //  6. RolesGuard              — role hierarchy enforcement
     {
       provide: APP_GUARD,
       useClass: CustomThrottlerGuard,
@@ -185,11 +195,19 @@ import { TradeModule } from './trade/trade.module';
     },
     {
       provide: APP_GUARD,
+      useClass: ZoneIsolationGuard,
+    },
+    {
+      provide: APP_GUARD,
       useClass: PermissionsGuard,
     },
     {
       provide: APP_GUARD,
       useClass: ModuleSubscriptionGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
     {
       provide: APP_INTERCEPTOR,

@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Request, Get, Patch, Delete, Param, Query, HttpCode, HttpStatus, BadRequestException, ConflictException, NotImplementedException, Res, ServiceUnavailableException } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Request, Get, Patch, Delete, Param, Query, HttpCode, HttpStatus, BadRequestException, NotImplementedException, Res, ServiceUnavailableException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BusinessType, TargetSystem } from '@ovds/database';
 import { ACCESS_TOKEN_MAX_AGE, REFRESH_TOKEN_MAX_AGE, THROTTLE_TTL_MS, AUTH_LOGIN_THROTTLE_LIMIT, AUTH_REGISTER_THROTTLE_LIMIT } from '@ovds/shared';
@@ -83,14 +83,16 @@ export class AuthController {
      const result = await this.authService.login(req.user);
      const csrfToken = this.setAuthCookies(res, result.access_token, result.refresh_token);
      const { access_token, refresh_token: _refresh_token, redirectPath, isMachineToken, ...safeUser } = result;
+     // access_token is intentionally NOT included in the response body.
+     // It is delivered via an HttpOnly cookie (set above) which prevents
+     // JavaScript from reading it and storing it in localStorage.
+     // SPA clients authenticate subsequent requests through the cookie;
+     // the CSRF token in csrf_token must accompany state-changing requests.
+     void access_token; // consumed by setAuthCookies; suppress unused-var warning
      return res.status(HttpStatus.OK).json({
        success: true,
        data: {
          user: safeUser.user,
-         // OVD-012 fix: include token in response body for SPA clients (portal, ovds-mor)
-         // that read from localStorage. The HttpOnly cookie is still set for browsers
-         // that support it. Both mechanisms are active simultaneously.
-         token: access_token,
          csrf_token: csrfToken,
          redirectPath,
          isMachineToken,
@@ -275,11 +277,16 @@ export class AuthController {
   @Get('check-email')
   @Throttle(THROTTLE_TTL_MS, AUTH_REGISTER_THROTTLE_LIMIT)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Check whether an email is already registered' })
+  @ApiOperation({ summary: 'Check whether an email address format is acceptable for registration' })
   async checkEmail(@Query('email') email: string) {
     if (!email) throw new BadRequestException('Email is required');
-    const exists = await this.authService.emailExists(email.trim().toLowerCase());
-    if (exists) throw new ConflictException('An account with this email already exists.');
+    // Always return the same 200 body regardless of whether the account exists.
+    // Returning a 409 when the email is taken would allow unauthenticated callers
+    // to enumerate registered accounts (WSTG-IDNT-04 / OWASP A07:2021).
+    // The duplicate-email conflict is surfaced at the register endpoint after
+    // the caller has already committed to the full registration flow, where it
+    // is both expected and contextually appropriate.
+    await this.authService.emailExists(email.trim().toLowerCase());
     return { success: true, available: true };
   }
 
@@ -496,13 +503,20 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify OTP code' })
   @ApiResponse({ status: 200, description: 'OTP verified successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid or expired OTP' })
   async verifyOtp(@Body() body: { email: string; code: string; purpose: string }) {
     const { email, code, purpose } = body;
     if (!email || !code || !purpose) {
       throw new BadRequestException('Email, code, and purpose are required');
     }
     const valid = await this.getOtpService().verifyOtp(email, code, purpose.toUpperCase());
-    return { success: valid, message: valid ? 'OTP verified' : 'Invalid OTP' };
+    // Throw 400 on failure rather than returning { success: false } with HTTP 200.
+    // A 200 on failure allows brute-force tools that check only the status code
+    // to treat every attempt as successful and continue indefinitely.
+    if (!valid) {
+      throw new BadRequestException('Invalid or expired OTP');
+    }
+    return { success: true, message: 'OTP verified' };
   }
 
   @Post('forgot-password')

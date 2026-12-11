@@ -67,7 +67,9 @@ export function useNotifications(enabled = true) {
 
     const token =
       document.cookie.match(/access_token=([^;]+)/)?.[1] ??
-      localStorage.getItem('access_token') ?? '';
+      localStorage.getItem('ovds_token') ??
+      localStorage.getItem('auth0_token') ??
+      sessionStorage.getItem('auth0_token') ?? '';
 
     const socket = io(`${WS_URL}/notifications`, {
       path: '/socket.io',

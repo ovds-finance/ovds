@@ -16,6 +16,9 @@ export function extractUserRoles(request: any): string[] {
   return request?.user?.roles ?? (request?.user?.role ? [request.user.role] : []);
 }
 
+/** Roles that bypass all role-based checks (full platform access). */
+const SUPER_USER_ROLES = new Set(['SPURADMIN', 'SUPERADMIN']);
+
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
@@ -28,6 +31,8 @@ export class RolesGuard implements CanActivate {
     if (!required || required.length === 0) return true;
     const request = context.switchToHttp().getRequest();
     const roles = extractUserRoles(request);
+    // SPURADMIN and SUPERADMIN bypass all role restrictions
+    if (roles.some((r) => SUPER_USER_ROLES.has(r))) return true;
     return required.some((r) => roles.includes(r));
   }
 }

@@ -4,6 +4,7 @@
     "target": "ES2020",
     "module": "ESNext",
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
     "jsx": "react-jsx",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
@@ -15,10 +16,28 @@
     "forceConsistentCasingInFileNames": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@ovds/database": ["../../packages/database/src"],
+      "@ovds/database/*": ["../../packages/database/src/*"]
     }
   },
-  "include": ["src"],
+  "include": [
+    "src/App.tsx",
+    "src/main.tsx",
+    "src/i18n.ts",
+    "src/AppRoutes.tsx",
+    "src/components/**/*.tsx",
+    "src/components/**/*.ts",
+    "src/contexts/**/*.tsx",
+    "src/contexts/**/*.ts",
+    "src/hooks/**/*.tsx",
+    "src/hooks/**/*.ts",
+    "src/pages/**/*.tsx",
+    "src/pages/**/*.ts",
+    "src/services/**/*.ts",
+    "src/services/**/*.tsx",
+    "vite.config.ts"
+  ],
   "references": [
     { "path": "../../packages/ui" },
     { "path": "../../packages/shared" }

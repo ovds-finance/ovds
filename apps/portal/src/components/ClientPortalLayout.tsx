@@ -84,7 +84,7 @@ const ClientPortalLayout: React.FC<ClientPortalLayoutProps> = ({ children }) => 
                     onClick={() => setMobileOpen(false)}
                     className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
-                    <Icon name="X" size={18} className="text-slate-500 dark:text-slate-400" />
+            <Icon name="CLOSE" size={18} className="text-slate-500 dark:text-slate-400" />
                   </button>
                 </div>
                 <nav className="space-y-1">
