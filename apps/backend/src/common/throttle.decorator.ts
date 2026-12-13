@@ -1,6 +1,4 @@
-import { SetMetadata } from '@nestjs/common';
-
-export const THROTTLE_OPTIONS = 'throttle_options';
+import { Throttle as NativeThrottle } from '@nestjs/throttler';
 
 export interface ThrottleOptions {
   ttl: number;
@@ -8,5 +6,5 @@ export interface ThrottleOptions {
 }
 
 export function Throttle(ttl: number, limit: number) {
-  return SetMetadata(THROTTLE_OPTIONS, { ttl, limit } as ThrottleOptions);
+  return NativeThrottle({ default: { ttl, limit } });
 }

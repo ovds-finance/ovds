@@ -113,4 +113,7 @@ export class ovdsModuleProvider extends ModuleApp {
   }
 }
 
-export const ovdsModule = new ovdsModuleProvider();
+/** Factory — always use this instead of `new ovdsModuleProvider()`. */
+export function createOvdsModule(): ovdsModuleProvider {
+  return new ovdsModuleProvider();
+}

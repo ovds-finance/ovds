@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { ovdsModule, ovdsModuleProvider, FinancialService } from './index';
+import { createOvdsModule, ovdsModuleProvider, FinancialService } from './index';
 import { createMockEventBus, createMockContainer } from '@ovds/core';
+
+const ovdsModule = createOvdsModule();
 
 describe('OvdsModuleProvider', () => {
   it('is created from the singleton instance', () => {

@@ -169,7 +169,7 @@ export class VatController {
   }
 
   @Get('dashboard')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR')
+  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING', 'AUDITOR', 'TAX_INSPECTOR', 'TAXPAYER', 'VERIFIED_TAXPAYER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'VAT dashboard aggregates' })
   async getDashboard(
