@@ -59,7 +59,7 @@ export class TinActivityService {
       where: {
         companyId,
         createdAt: { gte: since },
-        status: { in: ['PENDING', 'PARTIAL', 'PAID', 'OVERDUE'] as any[] },
+        status: { in: ['PENDING', 'PARTIAL', 'PAID', 'OVERDUE'] },
       },
       select: { createdAt: true, totalAmount: true },
     });
@@ -114,7 +114,7 @@ export class TinActivityService {
       where: {
         companyId,
         createdAt: { gte: monthStart },
-        status: { in: ['PENDING', 'PARTIAL', 'PAID', 'OVERDUE'] as any[] },
+        status: { in: ['PENDING', 'PARTIAL', 'PAID', 'OVERDUE'] },
       },
       _count: { id: true },
       _sum:   { totalAmount: true },

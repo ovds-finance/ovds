@@ -2,7 +2,7 @@
 
 ## 1. Module Architecture
 
-The system replaces Laravel's modular monolith (`akaunting/laravel-module`) with Nx feature libraries and NestJS dynamic modules.
+The system replaces Nx's modular monolith (`akaunting/Nx-module`) with Nx feature libraries and NestJS dynamic modules.
 
 ```
 libs/
@@ -199,13 +199,13 @@ export enum ModuleLifecycleEvent {
 }
 ```
 
-## 9. Laravel Module Mapping
+## 9. Nx Module Mapping
 
-| Laravel Concept | Nx/NestJS Equivalent |
+| Nx Concept | Nx/NestJS Equivalent |
 |----------------|---------------------|
 | `modules/<Vendor>/<Module>/` | `libs/feature/` or `libs/integration/` |
 | `module.json` | `project.json` + optional `plugin.json` |
 | `EnableModule` Job | Feature flag + dynamic module loading |
 | `InstallModule` Job | Nx build + npm publish (for plugins) |
-| `laravel-module` discovery | Nx project graph + explicit imports |
+| `Nx-module` discovery | Nx project graph + explicit imports |
 | Module overrides | NestJS module overrides + dependency injection |

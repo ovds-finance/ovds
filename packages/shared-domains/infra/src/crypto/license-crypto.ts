@@ -64,6 +64,7 @@ export async function decryptLicense(
 }
 
 export function verifyLicenseSignature(payload: LicensePayload, publicKey: string): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const crypto = require('crypto');
   const verify = crypto.createVerify('sha256');
   verify.update(JSON.stringify({
@@ -77,6 +78,7 @@ export function verifyLicenseSignature(payload: LicensePayload, publicKey: strin
 }
 
 export function generateLicenseKey(payload: LicensePayload, privateKey: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const crypto = require('crypto');
   const sign = crypto.createSign('sha256');
   sign.update(JSON.stringify({

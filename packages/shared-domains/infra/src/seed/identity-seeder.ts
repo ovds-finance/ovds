@@ -14,7 +14,7 @@ export class IdentitySeeder {
     ];
     await this.prisma.$transaction(async (tx) => {
       for (const m of members) {
-        await (tx as any).tenantUserMembership.upsert({
+        await tx.tenantUserMembership.upsert({
           where: { tenantId_email: { tenantId, email: m.email } },
           update: { role: m.role },
           create: { tenantId, email: m.email, role: m.role, isActive: true }

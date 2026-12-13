@@ -5,7 +5,6 @@ export interface AccountBalance {
   accountCode: string;
   accountName: string;
   accountType: AccountType;
-  currency: string;
   debitTotal: number;
   creditTotal: number;
   balance: number;
@@ -44,7 +43,7 @@ export class BalancesValidator {
     const warnings: ValidationWarning[] = [];
 
     const lines = await this.prisma.journalLine.findMany({
-      where: { journalEntryId, tenantId },
+      where: { journalEntryId, companyId: tenantId },
       select: { debit: true, credit: true, accountId: true },
     });
 
@@ -134,15 +133,15 @@ export class BalancesValidator {
   async getAccountBalances(tenantId: string, asOfDate: Date): Promise<AccountBalance[]> {
     const lines = await this.prisma.journalLine.findMany({
       where: {
-        tenantId,
+        companyId: tenantId,
         journalEntry: {
           status: JournalEntryStatus.POSTED,
-          postedAt: { lte: asOfDate },
+          date: { lte: asOfDate },
         },
       },
       include: {
         account: {
-          select: { id: true, code: true, name: true, type: true, currency: true },
+          select: { id: true, code: true, name: true, type: true },
         },
       },
     });
@@ -156,7 +155,6 @@ export class BalancesValidator {
         accountCode: account.code,
         accountName: account.name,
         accountType: account.type,
-        currency: account.currency,
         debitTotal: 0,
         creditTotal: 0,
         balance: 0,
@@ -178,12 +176,12 @@ export class BalancesValidator {
     const balances = await this.getAccountBalances(tenantId, asOfDate);
 
     const accounts = await this.prisma.account.findMany({
-      where: { tenantId, isActive: true },
+      where: { companyId: tenantId, isActive: true },
       select: { id: true, parentId: true },
     });
 
     const parentMap = new Map<string, string | null>(
-      accounts.map((a: { id: string; parentId: string | null }) => [a.id, a.parentId ?? null])
+      accounts.map((a) => [a.id, a.parentId ?? null])
     );
 
     return balances.map((b): TrialBalanceEntry => ({

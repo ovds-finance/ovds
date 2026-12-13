@@ -2,53 +2,53 @@
 
 ## 1. Blade to React Component Mapping
 
-The Laravel Blade component system maps to a React component library built with Radix UI and Tailwind CSS.
+The Nx Blade component system maps to a React component library built with Radix UI and Tailwind CSS.
 
 ### 1.1 Layout Components
 
 | Blade Component | React Component | Purpose |
 |----------------|-----------------|---------|
-| `layouts/app.blade.php` | `AppShell` | Main layout wrapper |
-| `layouts/sidebar.blade.php` | `Sidebar` | Navigation sidebar |
-| `layouts/header.blade.php` | `Header` | Top navigation bar |
-| `layouts/content.blade.php` | `PageContent` | Main content area |
-| `partials/menu.blade.php` | `NavigationMenu` | Menu rendering |
-| `partials/breadcrumb.blade.php` | `Breadcrumb` | Breadcrumb navigation |
+| `layouts/app.blade.ts` | `AppShell` | Main layout wrapper |
+| `layouts/sidebar.blade.ts` | `Sidebar` | Navigation sidebar |
+| `layouts/header.blade.ts` | `Header` | Top navigation bar |
+| `layouts/content.blade.ts` | `PageContent` | Main content area |
+| `partials/menu.blade.ts` | `NavigationMenu` | Menu rendering |
+| `partials/breadcrumb.blade.ts` | `Breadcrumb` | Breadcrumb navigation |
 
 ### 1.2 Form Components
 
 | Blade Component | React Component | Purpose |
 |----------------|-----------------|---------|
-| `form/input.blade.php` | `FormInput` | Text input wrapper |
-| `form/select.blade.php` | `FormSelect` | Select dropdown |
-| `form/checkbox.blade.php` | `FormCheckbox` | Checkbox input |
-| `form/textarea.blade.php` | `FormTextarea` | Textarea input |
-| `form/date-picker.blade.php` | `DatePicker` | Date selection |
-| `form/currency-input.blade.php` | `CurrencyInput` | Currency formatted input |
-| `form/file-upload.blade.php` | `FileUpload` | File upload with drag-drop |
-| `form/rich-text.blade.php` | `RichTextEditor` | WYSIWYG editor |
+| `form/input.blade.ts` | `FormInput` | Text input wrapper |
+| `form/select.blade.ts` | `FormSelect` | Select dropdown |
+| `form/checkbox.blade.ts` | `FormCheckbox` | Checkbox input |
+| `form/textarea.blade.ts` | `FormTextarea` | Textarea input |
+| `form/date-picker.blade.ts` | `DatePicker` | Date selection |
+| `form/currency-input.blade.ts` | `CurrencyInput` | Currency formatted input |
+| `form/file-upload.blade.ts` | `FileUpload` | File upload with drag-drop |
+| `form/rich-text.blade.ts` | `RichTextEditor` | WYSIWYG editor |
 
 ### 1.3 Document Components
 
 | Blade Component | React Component | Purpose |
 |----------------|-----------------|---------|
-| `documents/table.blade.php` | `DocumentTable` | Document list |
-| `documents/form.blade.php` | `DocumentForm` | Document create/edit |
-| `documents/show.blade.php` | `DocumentShow` | Document detail view |
-| `documents/item-row.blade.php` | `DocumentItemRow` | Line item in document |
-| `documents/totals.blade.php` | `DocumentTotals` | Totals calculation display |
-| `documents/status.blade.php` | `DocumentStatus` | Status badge |
-| `documents/actions.blade.php` | `DocumentActions` | Action buttons |
+| `documents/table.blade.ts` | `DocumentTable` | Document list |
+| `documents/form.blade.ts` | `DocumentForm` | Document create/edit |
+| `documents/show.blade.ts` | `DocumentShow` | Document detail view |
+| `documents/item-row.blade.ts` | `DocumentItemRow` | Line item in document |
+| `documents/totals.blade.ts` | `DocumentTotals` | Totals calculation display |
+| `documents/status.blade.ts` | `DocumentStatus` | Status badge |
+| `documents/actions.blade.ts` | `DocumentActions` | Action buttons |
 
 ### 1.4 Transaction Components
 
 | Blade Component | React Component | Purpose |
 |----------------|-----------------|---------|
-| `transactions/table.blade.php` | `TransactionTable` | Transaction list |
-| `transactions/form.blade.php` | `TransactionForm` | Transaction create/edit |
-| `transactions/show.blade.php` | `TransactionShow` | Transaction detail |
-| `transactions/import.blade.php` | `TransactionImport` | Import wizard |
-| `transactions/reconcile.blade.php` | `ReconciliationWizard` | Reconciliation flow |
+| `transactions/table.blade.ts` | `TransactionTable` | Transaction list |
+| `transactions/form.blade.ts` | `TransactionForm` | Transaction create/edit |
+| `transactions/show.blade.ts` | `TransactionShow` | Transaction detail |
+| `transactions/import.blade.ts` | `TransactionImport` | Import wizard |
+| `transactions/reconcile.blade.ts` | `ReconciliationWizard` | Reconciliation flow |
 
 ## 2. Component Architecture
 
@@ -397,7 +397,7 @@ export function DataTable<TData>({ data, columns, pageSize = 20, onRowClick }: D
 ### 6.1 Livewire Component
 
 ```blade
-{{-- Laravel: resources/views/livewire/notifications.blade.php --}}
+{{-- Nx: resources/views/livewire/notifications.blade.ts --}}
 <div>
   <div class="bell-icon">
     @if ($unreadCount > 0)

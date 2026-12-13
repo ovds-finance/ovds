@@ -26,14 +26,14 @@ import { z } from 'zod';
 
 // ── Re-usable Zod helpers ─────────────────────────────────────────────────────
 
-const emailSchema = z.string().email('Invalid email address').max(100);
-const passwordSchema = z.string()
+const _emailSchema = z.string().email('Invalid email address').max(100);
+const _passwordSchema = z.string()
   .min(8, 'Password must be at least 8 characters')
   .max(128, 'Password must not exceed 128 characters');
-const usernameSchema = z.string()
+const _usernameSchema = z.string()
   .min(1, 'Username is required')
   .max(100, 'Username must not exceed 100 characters');
-const phoneSchema = z.string()
+const _phoneSchema = z.string()
   .regex(/^\+?[0-9\s\-()]{7,20}$/, 'Phone must be 7–20 digits with optional +/spaces/dashes')
   .optional()
   .or(z.literal(''));
@@ -108,13 +108,13 @@ export type ZodParseSuccess<T> = { success: true; data: T };
 export type ZodParseFailure = { success: false; error: z.ZodError };
 export type ZodParseResult<T> = ZodParseSuccess<T> | ZodParseFailure;
 
-export type ZodResolver<R extends z.ZodType<any>> = (
+export type ZodResolver<R extends z.ZodType<unknown>> = (
   values: unknown,
-  context?: any,
-  options?: any,
+  context?: unknown,
+  options?: unknown,
 ) => Promise<ZodParseResult<z.infer<R>>>;
 
-export function createZodResolver<R extends z.ZodType<any>>(schema: R): ZodResolver<R> {
+export function createZodResolver<R extends z.ZodType<unknown>>(schema: R): ZodResolver<R> {
   return async (values: unknown): Promise<ZodParseResult<z.infer<R>>> => {
     const result = await schema.safeParseAsync(values);
     if (result.success) {

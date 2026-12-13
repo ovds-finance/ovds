@@ -5,7 +5,6 @@ import {
   IsInt,
   IsBoolean,
   IsArray,
-  IsUUID,
   IsIn,
   ArrayMaxSize,
   ArrayMinSize,
@@ -551,7 +550,7 @@ export class UpdateLeaseDto {
   purchaseOptionCertain?: boolean;
 
   @IsOptional()
-  renewalOptions?: any;
+  renewalOptions?: unknown;
 
   @IsOptional()
   @IsString()

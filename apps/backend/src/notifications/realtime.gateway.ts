@@ -30,7 +30,7 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
-import { SOCKET_CORS } from '../common/socket-cors';
+import { SOCKET_CORS } from '../common/socket-cors.util';
 
 @WebSocketGateway({
   namespace: '/realtime',

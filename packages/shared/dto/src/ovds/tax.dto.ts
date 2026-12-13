@@ -8,7 +8,7 @@ import {
   IsBoolean,
   Min,
 } from 'class-validator';
-import { TaxFilingType, TaxPeriod, IAS12Treatment } from '@ovds/shared/ovds/tax.types';
+import { TaxFilingType } from '@ovds/shared/ovds/tax.types';
 
 export type { TaxFilingType, TaxPeriod, IAS12Treatment } from '@ovds/shared/ovds/tax.types';
 
@@ -136,6 +136,10 @@ export class TaxReportDto {
 }
 
 export class CreateTaxFilingDto {
+  // NOTE: apps/backend/src/tax/dto/tax.dto.ts has a leaner backend-only
+  // CreateTaxFilingDto with Swagger @ApiProperty decorators.
+  // The two diverged because the backend endpoint only validates a subset.
+  // Consolidation target: extend this class in the backend via inheritance.
   @IsString()
   period!: string;
 

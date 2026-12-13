@@ -1,6 +1,6 @@
 import { PrismaClient } from '@ovds/database';
 
-export const createTenantClient = (prisma: PrismaClient, tenantContext: { tenantId: string; subdomain: string }): any => {
+export const createTenantClient = (prisma: PrismaClient, tenantContext: { tenantId: string; subdomain: string }): PrismaClient => {
   const { tenantId } = tenantContext;
 
   return prisma.$extends({
@@ -28,5 +28,5 @@ export const createTenantClient = (prisma: PrismaClient, tenantContext: { tenant
         },
       },
     },
-  });
+  }) as unknown as PrismaClient;
 };

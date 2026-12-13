@@ -1,6 +1,9 @@
 ﻿import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+// compression must be the first middleware applied — AGENTS.md §1 middleware order.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const compression = require('compression');
 
 import { AppModule } from './app.module';
 import { CorsService } from './common/cors.service';
@@ -10,6 +13,13 @@ async function bootstrapSovereignVatSystem() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   app.disable('x-powered-by');
+
+  // Middleware order per AGENTS.md §1:
+  // compression → CookieParserMiddleware → SecurityHeadersMiddleware →
+  // SanitizeInputMiddleware → TenantSubdomainMiddleware → CsrfProtectionMiddleware
+  // The remaining five are applied via AppModule.configure(); compression must
+  // precede them all and is registered directly on the Express instance.
+  app.use(compression());
 
   const trustProxy = process.env['TRUST_PROXY'];
   if (trustProxy !== undefined && trustProxy !== '') {

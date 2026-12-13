@@ -65,6 +65,11 @@ export class CreateTotFilingDto {
 }
 
 // ─── Tax Filing (generic — VAT / BIT) ─────────────────────────────────────────
+// NOTE: packages/shared/dto/src/ovds/tax.dto.ts contains a richer
+// CreateTaxFilingDto used by the full filing form. The two diverged when
+// EIMS-specific fields were added to the shared version. This backend class
+// is intentionally minimal — only the fields needed by POST /tax/filings.
+// If the endpoint is extended, consider importing from @ovds/dto instead.
 
 export class CreateTaxFilingDto {
   @ApiProperty({ description: 'Filing type: VAT | BIT | TOT | WHT' })

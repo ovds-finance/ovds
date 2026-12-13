@@ -11,7 +11,7 @@ export class ConnectionPoolManager implements OnModuleDestroy {
 
   constructor() { setInterval(() => this.reclaimIdleConnections(), 5 * 60 * 1000); }
 
-  async getClientForTenant(tenantId: string, dsn: string): Promise<PrismaClient> {
+  async getClientForTenant(tenantId: string, _dsn: string): Promise<PrismaClient> {
     const existing = this.activePools.get(tenantId);
     if (existing) { existing.lastAccessed = Date.now(); return existing.client; }
     const client = new PrismaClient();

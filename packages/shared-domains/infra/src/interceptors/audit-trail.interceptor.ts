@@ -4,9 +4,9 @@ import { tap } from 'rxjs/operators';
 
 @Injectable()
 export class AuditTrailInterceptor implements NestInterceptor {
-  intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest();
-    const { method, url, body } = request;
+    const { method, url, body: _body } = request;
     const tenantId = request['tenantId'] || 'GLOBAL';
     const userId = request['user']?.id || 'ANONYMOUS';
     const isMutation = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method);

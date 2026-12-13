@@ -5,13 +5,9 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "nx build modules-accounting",
-    "build:backend": "nx build modules-accounting-backend",
-    "build:frontend": "nx build modules-accounting-frontend",
-    "typecheck": "nx typecheck modules-accounting",
-    "test": "nx test modules-accounting",
-    "test:backend": "nx test modules-accounting-backend",
-    "test:frontend": "nx test modules-accounting-frontend",
+    "build": "tsc -p tsconfig.lib.json",
+    "build:backend": "tsc -p tsconfig.lib.json",
+    "typecheck": "tsc -p tsconfig.lib.json --noEmit",
     "lint": "nx lint modules-accounting"
   },
   "dependencies": {

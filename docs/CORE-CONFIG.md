@@ -359,7 +359,7 @@ Key versions and packages as defined in the monorepo. Update when a major depend
 | `@ovds/core` | `packages/core/src/index.ts` | Module kernel, EventBus, MenuBuilder, ModuleRegistry |
 | `@ovds/ui` | `packages/ui/src/index.ts` | React component library + hooks + design tokens |
 | `@ovds/dto` | `packages/shared/dto/src/index.ts` | class-validator DTOs for NestJS + forms |
-| `@ovds/` | `packages//src/index.ts` | Offline-first sync engine (14 regulated sectors) |
+| `@ovds/` | `packages/src/index.ts` | Offline-first sync engine (14 regulated sectors) |
 
 > **Module boundary rule:** Frontend may import `@ovds/shared`, `@ovds/contracts`, `@ovds/ui`, `@ovds/core`. Backend may import `@ovds/shared`, `@ovds/contracts`, `@ovds/database`, `@ovds/core`. Neither app imports the other's scope. `@ovds/database` is backend-only — never aliased in `vite.config.ts`.
 

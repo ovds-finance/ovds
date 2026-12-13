@@ -200,7 +200,7 @@ Instruct the agent to strictly enforce double-entry bookkeeping principles along
 
 2. Prisma Data Model Blueprint
 
-Give the agent these core entity relationships to build inside packages/backend/prisma:
+Give the agent these core entity relationships to build inside packages/prisma:
 • Chart of Accounts (Account): Categorized by AccountType (ASSET, LIABILITY, EQUITY, INCOME, EXPENSE). Includes code (e.g., 1000, 4000), name, and isSystem (protects core accounts like AR, AP, and Retained Earnings from deletion).
 • Banking (BankAccount): Linked 1-to-1 with an ASSET account in the Chart of Accounts. Tracks openingBalance, currencyCode, and isActive.
 • Contacts (Contact): Unified table for CUSTOMER and VENDOR (or BOTH), storing billing details, tax number, and default currency.
@@ -214,10 +214,10 @@ Give the agent these core entity relationships to build inside packages/backend/
 Define clear boundaries so the agent generates clean, modular code across the workspace:
 • packages/shared/types (or contracts): Shared TypeScript interfaces, Zod validation schemas, and accounting enums (DocumentStatus, AccountType, TaxType).
 • packages/shared/math: Pure TypeScript utility functions using decimal.js for tax calculations, line-item totals, currency conversion, and balance assertions.
-• packages/backend/prisma: Prisma schema, migrations, seeders (default Chart of Accounts), and a tenant-scoped PrismaService.
+• packages/prisma: Prisma schema, migrations, seeders (default Chart of Accounts), and a tenant-scoped PrismaService.
 • packages/accounting: Core NestJS domain services (LedgerService, DocumentPostingService, ReconciliationService, ReportingService).
-• apps/api (NestJS): Thin REST/GraphQL controllers, DTO validation, RBAC guards, and Swagger decorators.
-• apps/web (React): Feature-based folders (features/invoices, features/banking, features/reports) using TanStack Query, React Hook Form + Zod, and shared types.
+• apps/backend (NestJS): Thin REST/GraphQL controllers, DTO validation, RBAC guards, and Swagger decorators.
+• apps/frontend (React): Feature-based folders (features/invoices, features/banking, features/reports) using TanStack Query, React Hook Form + Zod, and shared types.
 
 4. Ready-to-Use Agent Skill File (ACCOUNTING_SKILL.md)
 
@@ -241,7 +241,7 @@ You are building a multi-tenant, double-entry accounting platform inspired by Ak
 5. **Immutability:** Once a `JournalEntry` is posted or a `Document` is `SENT`/`PAID`, prohibit direct edits to financial amounts. Implement void/reversal workflows instead.
 
 ## Implementation Standards
-- **Nx Structure:** Place shared DTOs/Zod schemas in `packages/shared/contracts`, financial calculation helpers in `packages/shared/math`, database access in `packages/backend/prisma`, and domain business logic in `packages/backend/accounting`.
+- **Nx Structure:** Place shared DTOs/Zod schemas in `packages/shared/contracts`, financial calculation helpers in `packages/shared/math`, database access in `packages/prisma`, and domain business logic in `packages/accounting`.
 - **NestJS Transactions:** Wrap all multi-table mutations (e.g., creating a Transaction + updating Invoice balance + posting LedgerLines) inside `prisma.$transaction(async (tx) => { ... })`.
 - **React Forms:** Build dynamic line-item forms (Invoices/Bills) using `useFieldArray` from `react-hook-form`. Calculate live subtotals, discounts, and taxes on the client using `packages/shared/math`, and always recalculate/verify on the NestJS backend before persisting.
 - **Reports:** Derive Profit & Loss, Balance Sheet, and Trial Balance strictly by aggregating `LedgerLine` records grouped by `Account` and `AccountType` over a date range—never by summing `Invoice` or `Transaction` tables directly.
@@ -251,12 +251,12 @@ Use code with caution.
 
 When prompting the agent to start coding, break the execution into these sequential phases:
 1. Phase 1 (Foundation): Generate the Prisma schema, multi-tenant middleware/extension, and a default Chart of Accounts seeder.
-2. Phase 2 (Core Engine): Build packages/shared/math (tax & total calculators) and NestJS LedgerService with unit tests verifying debit/credit balance assertions.
+2. Phase 2 (Core Engine): Build packages/shared/src/tax-engine/ (tax & total calculators) and NestJS LedgerService with unit tests verifying debit/credit balance assertions.
 3. Phase 3 (Documents & Banking): Implement Contacts, Items, TaxRates, BankAccounts, Invoices, Bills, and Transaction payment allocation.
 4. Phase 4 (Reporting & Dashboards): Build SQL/Prisma aggregations on LedgerLine for Cash Flow, Trial Balance, Profit & Loss, and Balance Sheet.
 Here is the complete technical implementation package for your AI coding agent, covering the Prisma Schema, Shared Decimal Math Library, NestJS Core Accounting Services, and React Invoice Builder patterns.
 
-1. Complete Prisma Schema (packages/backend/prisma/schema.prisma)
+1. Complete Prisma Schema (packages/database/prisma/schema.prisma)
 
 This schema implements multi-tenant isolation, Decimal(19, 4) monetary precision, unified Documents (Invoices/Bills), Banking Transactions, and an immutable Double-Entry General Ledger.
 prisma
@@ -558,7 +558,7 @@ model LedgerLine {
 }
 Use code with caution.
 
-2. Shared Math & Tax Engine (packages/shared/math/src/accounting-math.ts)
+2. Shared Math & Tax Engine (packages/shared/src/tax-engine/)
 
 Both React and NestJS import this module so client previews and server validations produce identical figures to the fourth decimal place.
 typescript
@@ -735,9 +735,9 @@ B. DocumentPostingService (Handles Invoice Approval & Payment Allocation)
 
 typescript
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@my-org/backend/prisma';
+import { PrismaService } from 'packages/database/prisma';
 import { LedgerService, JournalLineInput } from './ledger.service';
-import { toBaseCurrency } from '@my-org/shared/math';
+import { toBaseCurrency } from 'packages/shared/math';
 import Decimal from 'decimal.js';
 
 @Injectable()
@@ -906,7 +906,7 @@ Use code with caution.
 Guide your agent to follow these UI rules so the frontend stays fast, type-safe, and free of floating-point drift:
 • Dynamic Line-Item Form (InvoiceForm.tsx):
 	• Use react-hook-form with useFieldArray({ control, name: 'items' }) to add, remove, and reorder invoice rows.
-	• Watch form values (useWatch) and pass each line item through calculateLineItem() from @my-org/shared/math inside a useMemo hook to render live row subtotals, tax breakdowns, and grand totals.
+	• Watch form values (useWatch) and pass each line item through calculateLineItem() from packages/shared/math inside a useMemo hook to render live row subtotals, tax breakdowns, and grand totals.
 • Server State & Optimistic Updates:
 	• Use TanStack Query (useMutation) for POST /invoices, PATCH /invoices/:id/send, and POST /invoices/:id/payments.
 	• On mutation success, invalidate ['invoices'], ['bank-accounts'], and ['reports'] query keys simultaneously so dashboard balances stay synchronized.
@@ -914,7 +914,7 @@ Guide your agent to follow these UI rules so the frontend stays fast, type-safe,
 	• If status === 'DRAFT': Show Edit, Delete, and Mark as Sent buttons.
 	• If status === 'SENT' || status === 'PARTIAL' || status === 'OVERDUE': Lock line-item editing; show Record Payment modal trigger and Void / Create Credit Note action.
 
-5. Default Chart of Accounts Seeder (packages/backend/prisma/seed.ts)
+5. Default Chart of Accounts Seeder (packages/prisma/seed.ts)
 
 Provide this initial seed list so every newly created Company immediately has the required system accounts:
 
@@ -929,7 +929,7 @@ Code	Account Name	Type	systemCode	isSystem
 4000	Sales Revenue	INCOME	DEFAULT_SALES	false
 5000	General Expenses	EXPENSE	DEFAULT_EXPENSE	false
 
-Here are the remaining two pillars of the architecture: the NestJS Financial Reporting Engine (deriving Trial Balance, Profit & Loss, and Balance Sheet directly from LedgerLine aggregations) and the React InvoiceForm Component powered by @my-org/shared/math.
+Here are the remaining two pillars of the architecture: the NestJS Financial Reporting Engine (deriving Trial Balance, Profit & Loss, and Balance Sheet directly from LedgerLine aggregations) and the React InvoiceForm Component powered by packages/shared/math.
 
 1. NestJS Financial Reporting Service (packages/accounting/src/reporting.service.ts)
 
@@ -939,7 +939,7 @@ Financial statements must never be calculated by summing Invoice or Transaction 
 	• LIABILITY, EQUITY, and INCOME accounts carry a Credit balance (Net = Credits - Debits).
 typescript
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@my-org/backend/prisma';
+import { PrismaService } from 'packages/database/prisma';
 import { AccountType } from '@prisma/client';
 import Decimal from 'decimal.js';
 
@@ -1116,14 +1116,14 @@ Use code with caution.
 
 2. React Invoice Builder Component (apps/frontend/src/features/invoices/InvoiceForm.tsx)
 
-This component uses react-hook-form, zod, and @my-org/shared/math to provide real-time line item tax calculations with zero floating-point drift.
+This component uses react-hook-form, zod, and packages/shared/math to provide real-time line item tax calculations with zero floating-point drift.
 tsx
 import React, { useMemo } from 'react';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import Decimal from 'decimal.js';
-import { calculateLineItem, TaxInput } from '@my-org/shared/math';
+import { calculateLineItem, TaxInput } from 'packages/shared/math';
 
 const invoiceSchema = z.object({
   contactId: z.string().min(1, 'Customer is required'),
@@ -1401,7 +1401,7 @@ To preserve the Immutable Ledger invariant when a user cancels a SENT invoice or
 
 Here are the final security and ledger-integrity components for your AI coding agent: the Multi-Tenant Prisma Extension (preventing accidental cross-company data leaks) and the Immutable Void & Reversal Engine (handling invoice cancellations and payment reversals cleanly).
 
-1. Multi-Tenant Prisma Extension (packages/backend/prisma/src/tenant-prisma.service.ts)
+1. Multi-Tenant Prisma Extension (packages/prisma/src/tenant-prisma.service.ts)
 
 Instead of relying on developers or the AI agent to remember where: { companyId } on every single query, use a Prisma Client Extension ($extends) combined with NestJS AsyncLocalStorage to inject tenant isolation automatically.
 typescript
@@ -1465,13 +1465,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
 }
 Use code with caution.
 
-NestJS Tenant Interceptor (apps/api/src/common/interceptors/tenant.interceptor.ts)
+NestJS Tenant Interceptor (apps/backend/src/common/interceptors/tenant.interceptor.ts)
 
 Attach this globally in AppModule so every authenticated HTTP request binds req.user.companyId into tenantStorage.
 typescript
 import { Injectable, NestInterceptor, ExecutionContext, CallHandler, UnauthorizedException } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { tenantStorage } from '@my-org/backend/prisma';
+import { tenantStorage } from 'packages/database/prisma';
 
 @Injectable()
 export class TenantInterceptor implements NestInterceptor {
@@ -1498,7 +1498,7 @@ When a user voids an approved SENT invoice or reverses a posted transaction, the
 typescript
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '@my-org/backend/prisma';
+import { PrismaService } from 'packages/database/prisma';
 import { LedgerService } from './ledger.service';
 import Decimal from 'decimal.js';
 
@@ -1617,11 +1617,11 @@ Add this verification checklist to the end of your ACCOUNTING_SKILL.md so the ag
 • Schema Check: Every monetary field uses @db.Decimal(19, 4) and every exchange rate uses @db.Decimal(19, 6).
 • Service Check: Every multi-step accounting mutation (markInvoiceSent, recordInvoicePayment, cancelInvoice) runs inside prisma.$transaction.
 • Reporting Check: Trial Balance isBalanced equals true, and Balance Sheet totalAssets equals totalLiabilities + totalEquity.
-• Nx Boundary Check: apps/web never imports directly from packages/backend/*; shared schemas and math utilities live strictly inside packages/shared/*.
+• Nx Boundary Check: apps/frontend never imports directly from packages/*; shared schemas and math utilities live strictly inside packages/shared/*.
 
 Here is the Jest Unit Test Suite for your accounting engine (packages/accounting) along with the Nx Module Boundary ESLint Configuration (eslint.config.mjs) so your AI coding agent automatically enforces architectural rules and verifies every double-entry invariant.
 
-1. Jest Unit Tests (packages/accounting/src/accounting-engine.spec.ts)
+1. Jest Unit Tests (packages/accounting/src/accounting.spec.ts)
 
 Give your agent this test suite to validate LedgerService, DocumentPostingService, and ReversalService against balance assertions, currency conversion, partial payments, and double-reversal protection.
 typescript
@@ -1629,7 +1629,7 @@ import { BadRequestException } from '@nestjs/common';
 import { LedgerService } from './ledger.service';
 import { DocumentPostingService } from './document-posting.service';
 import { ReversalService } from './reversal.service';
-import { calculateLineItem } from '@my-org/shared/math';
+import { calculateLineItem } from 'packages/shared/math';
 
 describe('Accounting Engine Core Invariants', () => {
   let ledgerService: LedgerService;
@@ -1854,9 +1854,9 @@ Configure @nx/enforce-module-boundaries in your root ESLint config and tag each 
 
 Project Tags (project.json per library/app)
 
-• apps/web: "tags": ["scope:frontend", "type:app"]
-• apps/api: "tags": ["scope:backend", "type:app"]
-• packages/backend/prisma: "tags": ["scope:backend", "type:data-access"]
+• apps/frontend: "tags": ["scope:frontend", "type:app"]
+• apps/backend: "tags": ["scope:backend", "type:app"]
+• packages/prisma: "tags": ["scope:backend", "type:data-access"]
 • packages/accounting: "tags": ["scope:backend", "type:domain"]
 • packages/shared/math: "tags": ["scope:shared", "type:util"]
 • packages/shared/contracts: "tags": ["scope:shared", "type:contracts"]
@@ -1902,18 +1902,18 @@ Use code with caution.
 3. Recommended Master Prompt to Kick Off the Agent
 
 When you start your coding session, pass the ACCOUNTING_SKILL.md file alongside this prompt:
-"Read ACCOUNTING_SKILL.md carefully. Using Nx generators, scaffold packages/shared/contracts, packages/shared/math, packages/backend/prisma, and packages/accounting. Implement the Prisma schema, default Chart of Accounts seeder, tenant-scoped Prisma extension, LedgerService, DocumentPostingService, ReversalService, and ReportingService. Run nx test accounting-engine and nx lint to verify all double-entry assertions and Nx module boundaries pass."
+"Read ACCOUNTING_SKILL.md carefully. Using Nx generators, scaffold packages/shared/contracts, packages/shared/math, packages/prisma, and packages/accounting. Implement the Prisma schema, default Chart of Accounts seeder, tenant-scoped Prisma extension, LedgerService, DocumentPostingService, ReversalService, and ReportingService. Run nx test accounting and nx lint to verify all double-entry assertions and Nx module boundaries pass."
 
-Here are the remaining two pieces to make the accounting system complete on both sides of the ledger: Vendor Bills & Expense Posting (packages/accounting) and the NestJS REST Controllers with Swagger/Zod DTOs (apps/api).
+Here are the remaining two pieces to make the accounting system complete on both sides of the ledger: Vendor Bills & Expense Posting (packages/accounting) and the NestJS REST Controllers with Swagger/Zod DTOs (apps/backend).
 
 1. Vendor Bills & Expense Posting (packages/accounting/src/bill-posting.service.ts)
 
 While Invoices debit Accounts Receivable and credit Income, Vendor Bills mirror the flow on the payable side by debiting Expense/Asset accounts and PURCHASE_TAX (Tax Recoverable), while crediting Accounts Payable (AP).
 typescript
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@my-org/backend/prisma';
+import { PrismaService } from 'packages/database/prisma';
 import { LedgerService, JournalLineInput } from './ledger.service';
-import { toBaseCurrency } from '@my-org/shared/math';
+import { toBaseCurrency } from 'packages/shared/math';
 import Decimal from 'decimal.js';
 
 @Injectable()
@@ -2113,7 +2113,7 @@ export type CreateDocumentDto = z.infer<typeof CreateDocumentDtoSchema>;
 export type RecordPaymentDto = z.infer<typeof RecordPaymentDtoSchema>;
 Use code with caution.
 
-3. NestJS REST Controllers (apps/api/src/modules/accounting)
+3. NestJS REST Controllers (apps/backend/src/modules/accounting)
 
 Keep controllers thin: validate incoming DTOs, extract companyId from the authenticated user context, and delegate immediately to the domain services.
 
@@ -2126,8 +2126,8 @@ import {
   DocumentPostingService,
   BillPostingService,
   ReversalService,
-} from '@my-org/backend/accounting-engine';
-import { RecordPaymentDto } from '@my-org/shared/contracts';
+} from 'apps/backend/src/accounting';
+import { RecordPaymentDto } from 'packages/shared/contracts';
 import { TenantInterceptor } from '../../common/interceptors/tenant.interceptor';
 
 @ApiTags('Documents')
@@ -2184,7 +2184,7 @@ B. ReportsController (reports.controller.ts)
 typescript
 import { Controller, Get, Query, Req, UseInterceptors } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { ReportingService } from '@my-org/backend/accounting-engine';
+import { ReportingService } from 'apps/backend/src/accounting';
 import { TenantInterceptor } from '../../common/interceptors/tenant.interceptor';
 
 @ApiTags('Financial Reports')
@@ -2235,9 +2235,9 @@ In Akaunting-style workflows, users regularly move money between internal bank a
 	• If currencies differ, convert both sides to the company's baseCurrency and post any exchange difference to a FX_GAIN_LOSS account so debits equal credits.
 typescript
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@my-org/backend/prisma';
+import { PrismaService } from 'packages/database/prisma';
 import { LedgerService } from './ledger.service';
-import { toBaseCurrency } from '@my-org/shared/math';
+import { toBaseCurrency } from 'packages/shared/math';
 import Decimal from 'decimal.js';
 
 export interface CreateTransferInput {
@@ -2379,7 +2379,7 @@ Use code with caution.
 
 2. Master ACCOUNTING_SKILL.md File (Copy-Paste Ready)
 
-Save this file at the root of your Nx workspace (or in .cursor/rules/accounting.mdc / .claude/skills/accounting/SKILL.md). It consolidates every architectural rule, database rule, and workflow boundary we designed.
+Save this file at the root of your Nx workspace (or .claude/skills/accounting/SKILL.md). It consolidates every architectural rule, database rule, and workflow boundary we designed.
 markdown
 ---
 name: akaunting-double-entry-engine
@@ -2392,10 +2392,10 @@ description: Architecture, Prisma schema, double-entry ledger invariants, and Nx
 Strictly adhere to these library boundaries (`@nx/enforce-module-boundaries`):
 - `packages/shared/contracts` (`scope:shared`, `type:contracts`): Zod schemas, TypeScript DTOs, and accounting enums.
 - `packages/shared/math` (`scope:shared`, `type:util`): Pure `decimal.js` functions for tax calculations (`NORMAL`, `INCLUSIVE`, `COMPOUND`), line totals, and currency conversion.
-- `packages/backend/prisma` (`scope:backend`, `type:data-access`): Prisma schema, default Chart of Accounts seeder, and `AsyncLocalStorage` multi-tenant extension (`PrismaService`).
+- `packages/prisma` (`scope:backend`, `type:data-access`): Prisma schema, default Chart of Accounts seeder, and `AsyncLocalStorage` multi-tenant extension (`PrismaService`).
 - `packages/accounting` (`scope:backend`, `type:domain`): Core NestJS domain services (`LedgerService`, `DocumentPostingService`, `BillPostingService`, `BankingService`, `ReversalService`, `ReportingService`).
-- `apps/api` (`scope:backend`, `type:app`): Thin NestJS controllers, Swagger decorators, and `TenantInterceptor`.
-- `apps/web` (`scope:frontend`, `type:app`): React feature modules using TanStack Query, `react-hook-form` + `useFieldArray`, and `@my-org/shared/*`. Never import `packages/backend/*` in `apps/web`.
+- `apps/backend` (`scope:backend`, `type:app`): Thin NestJS controllers, Swagger decorators, and `TenantInterceptor`.
+- `apps/frontend` (`scope:frontend`, `type:app`): React feature modules using TanStack Query, `react-hook-form` + `useFieldArray`, and `packages/shared/*`. Never import `packages/*` in `apps/frontend`.
 
 ## 2. Non-Negotiable Accounting Invariants
 1. **Zero Floating-Point Math:** Store all monetary columns as `@db.Decimal(19, 4)` and exchange rates as `@db.Decimal(19, 6)` in PostgreSQL. Perform all arithmetic in TypeScript with `decimal.js` (`ROUND_HALF_UP`). Never use native JS `+`, `-`, `*`, `/` on money.
@@ -2685,7 +2685,7 @@ NestJS Cron Service (recurring.service.ts)
 typescript
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { PrismaService } from '@my-org/backend/prisma';
+import { PrismaService } from 'packages/database/prisma';
 import { DocumentPostingService } from './document-posting.service';
 
 @Injectable()
@@ -2808,13 +2808,13 @@ export class RecurringService {
 }
 Use code with caution.
 
-Here are the final two enterprise layers for your Akaunting-style Nx monorepo: Role-Based Access Control (RBAC) for multi-user companies (Owner, Accountant, Bookkeeper, Viewer) and PDF Invoice Generation & Email Dispatch (apps/api/src/modules/documents).
+Here are the final two enterprise layers for your Akaunting-style Nx monorepo: Role-Based Access Control (RBAC) for multi-user companies (Owner, Accountant, Bookkeeper, Viewer) and PDF Invoice Generation & Email Dispatch (apps/backend/src/modules/documents).
 
 1. Role-Based Access Control (RBAC)
 
 In multi-user accounting software, bookkeepers can draft invoices and record daily receipts, while only Accountants or Owners can approve journal entries, void posted documents, or modify the Chart of Accounts.
 
-A. Prisma Schema Addition (packages/backend/prisma/schema.prisma)
+A. Prisma Schema Addition (packages/database/prisma/schema.prisma)
 
 prisma
 enum CompanyRole {
@@ -2845,7 +2845,7 @@ model CompanyUser {
 }
 Use code with caution.
 
-B. NestJS Roles Decorator & Guard (apps/api/src/common/guards/roles.guard.ts)
+B. NestJS Roles Decorator & Guard (apps/backend/src/common/guards/roles.guard.ts)
 
 typescript
 import { SetMetadata, Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
@@ -2897,15 +2897,15 @@ Edit Chart of Accounts or Tax Rates	Yes	Yes	No	No
 Manage Company Settings & Users	Yes	No	No	No
 
 
-2. PDF Generation & Email Dispatch (packages/backend/documents-export)
+2. PDF Generation & Email Dispatch (packages/documents-export)
 
 Keep PDF generation deterministic on the backend using pdfkit (zero browser/Chromium overhead in Docker containers) so invoices, receipts, and financial reports render identically across environments.
 
-A. InvoicePdfService (packages/backend/documents-export/src/invoice-pdf.service.ts)
+A. InvoicePdfService (packages/documents-export/src/invoice-pdf.service.ts)
 
 typescript
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@my-org/backend/prisma';
+import { PrismaService } from 'packages/database/prisma';
 import PDFDocument from 'pdfkit';
 
 @Injectable()
@@ -2999,7 +2999,7 @@ export class InvoicePdfService {
 }
 Use code with caution.
 
-B. Controller Download Endpoint (apps/api/src/modules/accounting/documents.controller.ts)
+B. Controller Download Endpoint (apps/backend/src/modules/accounting/documents.controller.ts)
 
 typescript
 @Get(':id/pdf')
@@ -3018,7 +3018,8 @@ Use code with caution.
 3. Complete End-to-End Architecture Summary
 
 Your agent now has a complete, end-to-end blueprint across the entire Nx workspace:
-1. Database & Multi-Tenancy (packages/backend/prisma): Decimal(19, 4) financial columns, Chart of Accounts seeder, RBAC CompanyUser roles, and automatic AsyncLocalStorage tenant filtering.
+1. Database & Multi-Tenancy (packages/prisma): Decimal(19, 4) financial columns, Chart of Accounts seeder, RBAC CompanyUser roles, and automatic AsyncLocalStorage tenant filtering.
 2. Shared Math & Contracts (packages/shared/*): Zero-float decimal.js tax/total calculator and Zod validation schemas shared between client and server.
 3. Double-Entry Core (packages/accounting): Balanced LedgerService, Invoice & Bill posting triggers, Bank Transfers, Immutable Reversals, Cron Recurring Billing, and Ledger-derived Financial Reports.
-4. API & Frontend (apps/api & apps/web): Guarded NestJS controllers, PDF generation, dynamic React line-item forms, and Financial Statement views.
+4. API & Frontend (apps/backend & apps/frontend): Guarded NestJS controllers, PDF generation, dynamic React line-item forms, and Financial Statement views.
+

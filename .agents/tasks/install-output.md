@@ -87,7 +87,7 @@ vite v8.3.1 building client environment for production...
 ```
 
 **Known failures before timeout:**
-- `modules-accounting-backend:build` — FATAL ERROR: heap out of memory (tsc OOM on large project)
+- `modules-accounting:build` — FATAL ERROR: heap out of memory (tsc OOM on large project)
 - `modules-accounting-frontend:build` — same OOM failure
 
 These OOM failures are environment constraints (Node v25 default heap ~2GB, large monorepo). Not code bugs.

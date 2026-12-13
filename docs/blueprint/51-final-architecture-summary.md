@@ -249,8 +249,8 @@ Event: VatReturnSubmitted
 | 37-ddd-bounded-contexts | 9 contexts, aggregates |
 | 38-database-migration-strategy | Versioned migrations |
 | 39-module-system | Core vs plugin modules |
-| 40-queue-job-patterns | Laravel to NestJS jobs |
-| 41-laravel-to-nestjs-patterns | Pattern translation |
+| 40-queue-job-patterns | Nx to NestJS jobs |
+| 41-Nx-to-nestjs-patterns | Pattern translation |
 | 42-frontend-component-library | Blade to React |
 | 43-data-layer-repositories | Repository pattern |
 | 44-api-client-sdk | Type generation, client |

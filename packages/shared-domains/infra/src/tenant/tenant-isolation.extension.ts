@@ -6,6 +6,7 @@ export interface TenantContext {
 }
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Prisma {
     interface Client {
       $tenant: TenantContext | null;
@@ -13,67 +14,37 @@ declare global {
   }
 }
 
-const tenantBypassModels = {
-  Tenant: {
-    findUnique: ({ args, query }: any) => query(args),
-    findMany: ({ args, query }: any) => query(args),
-  },
-  GlobalSetting: {
-    findUnique: ({ args, query }: any) => query(args),
-    findMany: ({ args, query }: any) => query(args),
-  },
-  TenantRegistry: {
-    findUnique: ({ args, query }: any) => query(args),
-    findMany: ({ args, query }: any) => query(args),
-  },
-  PayCommission: {
-    findUnique: ({ args, query }: any) => query(args),
-    findMany: ({ args, query }: any) => query(args),
-  },
-  PayBand: {
-    findUnique: ({ args, query }: any) => query(args),
-    findMany: ({ args, query }: any) => query(args),
-  },
-  PayrollEntryGroup: {
-    findUnique: ({ args, query }: any) => query(args),
-    findMany: ({ args, query }: any) => query(args),
-  },
-  PfSubscription: {
-    findUnique: ({ args, query }: any) => query(args),
-    findMany: ({ args, query }: any) => query(args),
-  },
-} as const;
+// Models that should bypass tenant isolation (global / cross-tenant data).
+const BYPASS_MODELS = new Set([
+  'Tenant', 'GlobalSetting', 'TenantRegistry',
+  'PayCommission', 'PayBand', 'PayrollEntryGroup', 'PfSubscription',
+]);
 
 export function createTenantClient(
   prisma: PrismaClient,
-  context: TenantContext
+  context: TenantContext,
 ): PrismaClient {
-  return prisma.$extends({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (prisma as any).$extends({
     name: 'tenantIsolation',
     query: {
       $allModels: {
-        async $allOperations({ args, query }: any) {
-          if (args?.where && typeof args.where === 'object') {
-            args.where = {
-              ...args.where,
-              tenantId: context.tenantId,
-            };
-          } else if (!args?.where) {
-            args = {
-              ...args,
-              where: { tenantId: context.tenantId },
-            };
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        async $allOperations({ model, args, query }: { model: string; args: any; query: (a: any) => Promise<unknown> }) {
+          if (BYPASS_MODELS.has(model)) return query(args);
+
+          if (args.where && typeof args.where === 'object') {
+            args.where = { ...args.where, tenantId: context.tenantId };
+          } else {
+            args = { ...args, where: { tenantId: context.tenantId } };
           }
           return query(args);
         },
       },
     },
-  }).$extends({
-    name: 'tenantBypass',
-    query: tenantBypassModels as any,
-  }) as any;
+  }) as unknown as PrismaClient;
 }
 
 export function getTenantContext(prisma: PrismaClient): TenantContext | null {
-  return (prisma as any).$tenant ?? null;
+  return (prisma as unknown as { $tenant: TenantContext | null }).$tenant ?? null;
 }

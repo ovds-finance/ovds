@@ -72,7 +72,7 @@ export class HoneypotController {
 
   // ── Trap: /wp-admin ───────────────────────────────────────────────────────
   @All('wp-admin')
-  @All('wp-login.php')
+  @All('wp-login.ts')
   wpAdmin(@Req() _req: Request, @Res() res: Response) {
     res.setHeader('Content-Type', 'text/html');
     return res.status(HttpStatus.OK).send(

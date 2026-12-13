@@ -1,6 +1,7 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@ovds/database';
 import { Big } from 'big.js';
+import { createHash } from 'crypto';
 
 export interface TaxCalculationRequest {
   tenantId: string;
@@ -38,9 +39,7 @@ export class AccountingService {
       const prevHash = previousAudit ? previousAudit.hash : 'GENESIS';
       const actionPayload = JSON.stringify({ vatEntryId: vatEntry.id, amount: vatAmountCents });
 
-      const crypto = require('crypto');
-      const currentHash = crypto
-        .createHash('sha256')
+      const currentHash = createHash('sha256')
         .update(prevHash + actionPayload)
         .digest('hex');
 

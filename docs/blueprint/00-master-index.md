@@ -1,6 +1,6 @@
 # VAT Declaration System SaaS — Architectural  Index
 
-A comprehensive architectural  and system design documentation set for building a multi-tenant Online VAT Declaration System SaaS using Nx, React, NestJS, and Prisma. Derived from deep review of Laravel-based accounting/VAT systems and adapted for the specified stack.
+A comprehensive architectural  and system design documentation set for building a multi-tenant Online VAT Declaration System SaaS using Nx, React, NestJS, and Prisma. Derived from deep review of Nx-based accounting/VAT systems and adapted for the specified stack.
 
 ## Document Map
 
@@ -110,22 +110,22 @@ A comprehensive architectural  and system design documentation set for building 
     — Third-party accounting system integrations: adapter pattern, provider registry, Xero and QuickBooks adapters, CSV import adapter, normalization layer, synchronization pipeline, conflict resolution, webhook integration, and supported systems roadmap.
 
 36. **[36-implementation-roadmap.md](36-implementation-roadmap.md)**
-    — Implementation roadmap and migration strategy: 7-phase implementation plan, parallel work streams, risk mitigation, success metrics, and Laravel-to-NestJS migration guidance.
+    — Implementation roadmap and migration strategy: 7-phase implementation plan, parallel work streams, risk mitigation, success metrics, and Nx-to-NestJS migration guidance.
 
 37. **[37-ddd-bounded-contexts.md](37-ddd-bounded-contexts.md)**
-    — Domain-driven design and bounded contexts: 9 bounded contexts with aggregate boundaries, entity specifications, value objects, domain events, context map, shared kernel, anti-corruption layers, and Laravel context mapping.
+    — Domain-driven design and bounded contexts: 9 bounded contexts with aggregate boundaries, entity specifications, value objects, domain events, context map, shared kernel, anti-corruption layers, and Nx context mapping.
 
 38. **[38-database-migration-strategy.md](38-database-migration-strategy.md)**
     — Database migration strategy: versioned migrations, naming conventions, shared and tenant schema migrations, seed data strategy, rollback procedures, zero-downtime patterns, and migration best practices.
 
 39. **[39-module-system.md](39-module-system.md)**
-    — Module system and extensibility: core vs plugin modules, feature module structure, dynamic module loading, feature flags, plugin system, module lifecycle, and Laravel module mapping.
+    — Module system and extensibility: core vs plugin modules, feature module structure, dynamic module loading, feature flags, plugin system, module lifecycle, and Nx module mapping.
 
 40. **[40-queue-job-patterns.md](40-queue-job-patterns.md)**
-    — Queue and job patterns translation: Laravel Job/Event/Listener to NestJS translation, async job patterns, queue configuration, scheduled jobs (cron), job priorities, dependencies, retry and failure handling.
+    — Queue and job patterns translation: Nx Job/Event/Listener to NestJS translation, async job patterns, queue configuration, scheduled jobs (cron), job priorities, dependencies, retry and failure handling.
 
-41. **[41-laravel-to-nestjs-patterns.md](41-laravel-to-nestjs-patterns.md)**
-    — Laravel to NestJS pattern translation: comprehensive mapping of Laravel concepts to NestJS equivalents, request lifecycle, controller, model, validation, middleware, global scope, job, event listener, and frontend pattern translations.
+41. **[41-Nx-to-nestjs-patterns.md](41-Nx-to-nestjs-patterns.md)**
+    — Nx to NestJS pattern translation: comprehensive mapping of Nx concepts to NestJS equivalents, request lifecycle, controller, model, validation, middleware, global scope, job, event listener, and frontend pattern translations.
 
 42. **[42-frontend-component-library.md](42-frontend-component-library.md)**
     — Frontend component library translation: Blade to React component mapping, component hierarchy, VAT-specific components, form components, table components, Livewire to React translation, Tailwind CSS organization, component testing, and Storybook documentation.
@@ -299,7 +299,7 @@ A comprehensive architectural  and system design documentation set for building 
    — Future standards and emerging protocols: data standards (open formats, linked data), communication standards (HTTP/3, QUIC, WebSocket), and industry standards (ISO 20022, XBRL, IFRS, FATCA/CRS) for forward-compatible design.
 
 99. **[99-implementation-playbook.md](99-implementation-playbook.md)**
-   — Implementation playbook and step-by-step guide: 5-phase implementation plan (Foundation, MVP, Scale, Advanced, Future), sprint-by-sprint tasks, deployment milestones, and Laravel-to-NestJS migration path.
+   — Implementation playbook and step-by-step guide: 5-phase implementation plan (Foundation, MVP, Scale, Advanced, Future), sprint-by-sprint tasks, deployment milestones, and Nx-to-NestJS migration path.
 
 100. **[100-final-conclusion.md](100-final-conclusion.md)**
    — Final conclusion and strategic roadmap: executive summary of the 100-document , architecture evolution from MVP to enterprise, key technology decisions, next steps, and strategic roadmap for the VAT SaaS platform.
@@ -313,10 +313,10 @@ A comprehensive architectural  and system design documentation set for building 
 ## Source Inspiration
 
 This  is informed by a deep review of:
-- Akaunting accounting system architecture (Laravel-based)
-- Laravel Nova / Filament admin panel patterns
-- Laravel Excel / Maatwebsite import-export pipelines
-- Laravel Horizon queue management
+- Akaunting accounting system architecture (Nx-based)
+- Nx Nova / Filament admin panel patterns
+- Nx Excel / Maatwebsite import-export pipelines
+- Nx Horizon queue management
 - EU VAT compliance requirements (VIES, VAT return standards)
 - HMRC Making Tax Digital (MTD) VAT API patterns
 - NestJS enterprise patterns (monorepo, CQRS, event sourcing)
@@ -359,7 +359,7 @@ Each document is self-contained but cross-referenced. Implement in dependency or
 17. Follow implementation roadmap for phased delivery.
 18. Apply DDD principles for bounded context boundaries.
 19. Use migration strategy for schema evolution.
-20. Translate Laravel patterns to NestJS equivalents.
+20. Translate Nx patterns to NestJS equivalents.
 21. Build frontend component library from Blade components.
 22. Implement repository patterns for data access.
 23. Generate API client SDK from OpenAPI.

@@ -12,7 +12,7 @@ export class HistoricalTransactionSeederService {
     this.logger.log(`🏋️ Seeding historical double-entry transaction matrix for Tenant: [${tenantId}]`);
     const prisma = createTenantClient(tenantId);
 
-    const accounts = await (prisma as any).accountType.findMany({ where: { tenantId } });
+    const accounts = await prisma.accountType.findMany({ where: { tenantId } });
     if (accounts.length < 4) {
       throw new Error('Historical seeder requires a minimum of 4 account codes registered inside the target COA.');
     }
@@ -31,7 +31,7 @@ export class HistoricalTransactionSeederService {
       const isRevenueCycle = i % 2 === 0;
       const transactionAmount = parseFloat((Math.random() * 2500 + 50).toFixed(2));
 
-      await (prisma as any).$transaction(async (tx: any) => {
+      await prisma.$transaction(async (tx) => {
         const entry = await tx.journalEntry.create({
           data: {
             tenantId,

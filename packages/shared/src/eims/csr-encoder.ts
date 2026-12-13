@@ -41,7 +41,7 @@ function encodeInteger(value: number | bigint): Buffer {
   return Buffer.concat([encodeTag(0x02), encodeLength(bytes.length), bytes]);
 }
 
-function encodeOctetString(data: Buffer): Buffer {
+function _encodeOctetString(data: Buffer): Buffer {
   return Buffer.concat([encodeTag(0x04), encodeLength(data.length), data]);
 }
 
@@ -50,7 +50,7 @@ function encodeBitString(data: Buffer, unusedBits = 0): Buffer {
   return Buffer.concat([encodeTag(0x03), encodeLength(content.length), content]);
 }
 
-function encodeBoolean(value: boolean): Buffer {
+function _encodeBoolean(value: boolean): Buffer {
   return Buffer.concat([encodeTag(0x01), encodeLength(1), Buffer.from([value ? 0xff : 0x00])]);
 }
 
@@ -101,7 +101,7 @@ function encodeAttribute(typeOid: string, value: Buffer): Buffer {
 }
 
 const OID_COMMON_NAME = '2.5.4.3';
-const OID_SURNAME = '2.5.4.4';
+const _OID_SURNAME = '2.5.4.4';
 const OID_SERIAL_NUMBER = '2.5.4.5';
 const OID_COUNTRY = '2.5.4.6';
 const OID_LOCALITY = '2.5.4.7';

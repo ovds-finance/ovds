@@ -4,6 +4,8 @@ import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from '../common/prisma.module';
 
 import { CertificateEncryptionService } from './certificate-encryption.service';
+import { EimsCyberAuditService } from './eims-cyber-audit.service';
+import { EimsComplianceService } from './eims-compliance.service';
 import { EimsCertificateService } from './eims-certificate.service';
 import { EimsDataRegistryService } from './eims-data-registry.service';
 import { EimsController } from './eims.controller';
@@ -42,10 +44,12 @@ import {
     EimsCertificateService,
     CertificateEncryptionService,
     EimsDataRegistryService,
+    EimsCyberAuditService,
+    EimsComplianceService,
     NotificationService,
     AfroMessageClient,
     DocumentTokenService,
   ],
-  exports: [EimsService, EimsDataRegistryService, NotificationService],
+  exports: [EimsService, EimsDataRegistryService, EimsCyberAuditService, EimsComplianceService, NotificationService],
 })
 export class EimsModule {}

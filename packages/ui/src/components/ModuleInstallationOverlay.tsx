@@ -117,7 +117,8 @@ export const ModuleInstallationOverlay: React.FC<ModuleInstallationOverlayProps>
   dismissable = false,
   className = '',
 }) => {
-  const sm = stateMachine ?? useModuleInstallation();
+  const internalSm = useModuleInstallation();
+  const sm = stateMachine ?? internalSm;
   const { state, progress, error } = sm;
   const meta = INSTALLATION_STATE_META[state];
 

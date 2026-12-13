@@ -36,7 +36,7 @@ Ovds/
 
 This Prisma schema utilizes an explicit isolation design where every transaction, journal entry, account, and module installation maps back to a structural `Company` (Tenant) boundary. To maximize portability across **Cloud** deployments (PostgreSQL) and **On-Premise** settings (MySQL / SQLite), dynamic schema switching is achieved through specialized Prisma Client Extensions.
 
-### `packages/backend/database/src/prisma/schema.prisma`
+### `packages/database/src/prisma/schema.prisma`
 ```prisma
 datasource db {
   provider = "postgresql" // Mapped dynamically via connection URLs in on-premise builds
@@ -156,7 +156,7 @@ model LicenseActivation {
 
 To guarantee full safety against cross-tenant data leakage while natively supporting seamless single-tenant mode downscaling, we utilize Prisma Client Extensions (`$extends`) alongside a NestJS execution context tracking the active tenant tenancy context.
 
-### `packages/backend/database/src/tenant-context.service.ts`
+### `packages/database/src/tenant-context.service.ts`
 ```typescript
 import { Injectable, Scope } from '@nestjs/common';
 
@@ -189,7 +189,7 @@ export class TenantContextService {
 }
 ```
 
-### `packages/backend/database/src/tenant-prisma.client.ts`
+### `packages/database/src/tenant-prisma.client.ts`
 ```typescript
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
@@ -252,7 +252,7 @@ export class TenantPrismaClient extends PrismaClient implements OnModuleInit {
 
 Leverages an event-driven system decoupler (`@nestjs/event-emitter`) alongside database transaction pools to verify transactional balancing inside financial operations.
 
-### `packages/backend/modules/double-entry/src/double-entry.service.ts`
+### `packages/modules/double-entry/src/double-entry.service.ts`
 ```typescript
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { TenantPrismaClient } from '@my-workspace/backend/database';

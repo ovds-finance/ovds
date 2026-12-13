@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient, AccountType, AccountCategory } from '@ovds/database';
+import { PrismaClient, AccountType } from '@ovds/database';
 
 export interface CashFlowReport {
   operatingActivities: { items: any[]; subtotal: number };
@@ -13,7 +13,7 @@ export class CashFlowService {
   async computeStatement(tenantId: string, startDate: Date, endDate: Date): Promise<CashFlowReport> {
     const prisma = new PrismaClient();
     const lines = await prisma.journalLine.findMany({
-      where: { journalEntry: { postedAt: { gte: startDate, lte: endDate } } },
+      where: { companyId: tenantId, journalEntry: { date: { gte: startDate, lte: endDate } } },
       include: { account: true }
     });
     const categories = { OPERATING: { items: [] as any[], total: 0 }, INVESTING: { items: [] as any[], total: 0 }, FINANCING: { items: [] as any[], total: 0 } };

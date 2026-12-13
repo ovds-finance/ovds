@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 
 /** Renders children only for unauthenticated users; sends signed-in users home. */
 export function GuestRoute({ children }: { children: React.ReactNode }) {

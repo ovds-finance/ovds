@@ -20,7 +20,8 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, label, error, hint, id, disabled, required, ...props }, ref) => {
-    const textareaId = id ?? useId();
+    const generatedId = useId();
+    const textareaId = id ?? generatedId;
     const errorId    = `${textareaId}-error`;
     const hintId     = `${textareaId}-hint`;
 

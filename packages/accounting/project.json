@@ -1,0 +1,37 @@
+{
+  "name": "@ovds/accounting",
+  "root": "packages/accounting",
+  "sourceRoot": "packages/accounting/src",
+  "projectType": "library",
+  "tags": [
+    "type:lib",
+    "scope:backend"
+  ],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/accounting"
+      },
+      "inputs": ["production", "^production"],
+      "outputs": ["{projectRoot}/dist"],
+      "cache": true
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run typecheck",
+        "cwd": "packages/accounting"
+      },
+      "inputs": ["default"],
+      "cache": true
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "options": {
+        "lintFilePatterns": ["packages/accounting/**/*.ts"]
+      }
+    }
+  }
+}

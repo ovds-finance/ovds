@@ -13,6 +13,7 @@
 // via the `sha256TaxInvoiceHash` async shim below. Guard the require so the
 // shared bundle still loads in a browser/Vite context.
 const cryptoMod: typeof import('crypto') | undefined =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   typeof require !== 'undefined' ? require('crypto') : undefined;
 
 export interface TaxInvoiceQrPayload {

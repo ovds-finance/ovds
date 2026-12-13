@@ -10,9 +10,9 @@ export class TenantSubscriptionGuard implements CanActivate {
     const request = context.switchToHttp().getRequest();
     const tenantId = request['tenantId'];
     if (!tenantId) return true;
-    const sub = await this.prisma.$queryRaw<any[]>`SELECT "status","currentTier","expiresAt" FROM "TenantSubscriptionProfile" WHERE "tenantId" = ${tenantId} LIMIT 1`;
+    const sub = await this.prisma.$queryRaw<unknown[]>`SELECT "status","currentTier","expiresAt" FROM "TenantSubscriptionProfile" WHERE "tenantId" = ${tenantId} LIMIT 1`;
     if (!sub || sub.length === 0) throw new ForbiddenException('No subscription profile.');
-    const profile = sub[0];
+    const profile = sub[0] as { status: string; currentTier: string; expiresAt: string };
     if (profile.status === 'CANCELED' || new Date() > new Date(profile.expiresAt)) {
       throw new ForbiddenException('Subscription expired.');
     }

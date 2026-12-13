@@ -21,7 +21,8 @@ export interface SwitchProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
 
 export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
   ({ className, label, description, id, checked, onChange, disabled, ...props }, ref) => {
-    const switchId = id ?? useId();
+    const generatedId = useId();
+    const switchId = id ?? generatedId;
 
     const handleClick = useCallback(() => {
       if (disabled) return;
@@ -70,7 +71,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
           type="checkbox"
           id={`${switchId}-native`}
           checked={!!checked}
-          onChange={onChange ?? (() => {})}
+          onChange={onChange}
           disabled={disabled}
           className="sr-only"
           tabIndex={-1}

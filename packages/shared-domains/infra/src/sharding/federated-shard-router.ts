@@ -10,11 +10,11 @@ export class FederatedShardRouter {
 
   async getClusterClientForTenant(tenantId: string): Promise<PrismaClient> {
     const cacheKey = `infra:shard:routing:tenant:${tenantId}`;
-    let shardNodeMetaRaw = await this.redis.get(cacheKey);
+    const shardNodeMetaRaw = await this.redis.get(cacheKey);
     let shardNodeMeta: ShardRegistryNode;
     if (!shardNodeMetaRaw) {
       const controlPlane = new PrismaClient();
-      const record = await controlPlane.$queryRaw<any[]>`SELECT "shardHostId", "connectionString" FROM "TenantShardMapping" WHERE "tenantId" = ${tenantId} LIMIT 1`;
+      const record = await controlPlane.$queryRaw<ShardRegistryNode[]>`SELECT "shardHostId", "connectionString" FROM "TenantShardMapping" WHERE "tenantId" = ${tenantId} LIMIT 1`;
       if (!record || record.length === 0) throw new Error(`No shard mapped for tenant: ${tenantId}`);
       shardNodeMeta = { shardHostId: record[0].shardHostId, connectionString: record[0].connectionString };
       await this.redis.set(cacheKey, JSON.stringify(shardNodeMeta), 'EX', 86400);

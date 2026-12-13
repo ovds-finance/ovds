@@ -4,6 +4,7 @@ import { PrismaClient } from '@ovds/database';
 import { createTenantClient, TenantContext } from './tenant-isolation.extension';
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       tenant?: TenantContext;

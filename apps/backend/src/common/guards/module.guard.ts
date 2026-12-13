@@ -9,7 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { TENANT_CONTEXT } from '@ovds/database';
 import { isSuperUser } from '@ovds/shared';
 
-import { resolveGuardCompanyId } from '../company-membership';
+import { resolveGuardCompanyId } from '../company-membership.util';
 import { REQUIRED_MODULE_KEY } from '../decorators/require-module.decorator';
 import { PrismaService } from '../prisma.service';
 

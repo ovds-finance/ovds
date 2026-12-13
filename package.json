@@ -9,13 +9,17 @@
     "dev:all": "nx run-many --targets=serve,dev --all --parallel=8",
     "serve": "nx run-many --target=serve --all --parallel=4",
     "build": "nx run-many --target=build --all --prod --parallel=2",
+    "build:all": "nx run-many --target=build --all --prod --parallel=4",
     "test": "nx run-many --target=test --all --parallel=3",
     "lint": "nx run-many --target=lint --all",
     "e2e": "nx run-many --target=e2e --all",
     "db:push": "prisma db push --schema=packages/shared/database/prisma/schema.prisma",
     "db:seed": "ts-node packages/shared/database/src/lib/seed/tax-matrix.seed.ts",
     "ovds:cli": "node scripts/ovds-cli.mjs",
-    "bundle:audit": "ts-node tools/scripts/check-bundle-budgets.ts"
+    "bundle:audit": "ts-node tools/scripts/check-bundle-budgets.ts",
+    "release:build": "node scripts/release-build.mjs",
+    "release:deploy": "node scripts/release-deploy.mjs",
+    "release:full": "node scripts/release-build.mjs && node scripts/release-deploy.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-kms": "3.1188.0",

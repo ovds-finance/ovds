@@ -434,7 +434,7 @@ async function main() {
   if (GENERATED_PATH.test(filePath)) return allow({ ...audit, skipped: 'generated', durationMs: Date.now() - started });
 
   // Config is read before the extension gate so `detector.extensions` entries
-  // (e.g. `.blade.php` template files, issue #316) can widen it.
+  // (e.g. `.blade.ts` template files, issue #316) can widen it.
   const config = readConfig(cwd);
   const ext = path.extname(filePath).toLowerCase();
   const configuredExt = matchConfiguredExtension(filePath, config.extensions);

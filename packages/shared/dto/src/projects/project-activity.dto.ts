@@ -3,10 +3,8 @@ import {
   IsOptional,
   IsEnum,
   MaxLength,
-  Min,
-  IsInt,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+
 
 export enum ProjectActivityType {
   TASK_CREATED = 'TASK_CREATED',

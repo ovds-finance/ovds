@@ -12,7 +12,8 @@
   "dependencies": {
     "@ovds/ui": "workspace:*",
     "@ovds/shared": "workspace:*",
-    "@ovds/design-system": "workspace:*"
+    "@ovds/design-system": "workspace:*",
+    "@ovds/contracts": "workspace:*"
   },
   "devDependencies": {}
 }

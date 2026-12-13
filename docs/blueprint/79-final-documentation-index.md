@@ -45,7 +45,7 @@ docs//
 ├── 38-database-migration-strategy.md        # Migrations
 ├── 39-module-system.md                      # Module system
 ├── 40-queue-job-patterns.md                 # Queue patterns
-├── 41-laravel-to-nestjs-patterns.md         # Migration guide
+├── 41-Nx-to-nestjs-patterns.md         # Migration guide
 ├── 42-frontend-component-library.md         # Components
 ├── 43-data-layer-repositories.md            # Repositories
 ├── 44-api-client-sdk.md                     # API client

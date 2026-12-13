@@ -24,7 +24,8 @@ export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputE
 
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
   ({ className, label, description, id, checked, indeterminate, disabled, ...props }, ref) => {
-    const checkId = id ?? useId();
+    const generatedId = useId();
+    const checkId = id ?? generatedId;
     const isOn    = !!checked;
 
     return (

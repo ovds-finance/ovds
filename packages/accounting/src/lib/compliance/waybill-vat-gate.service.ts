@@ -47,7 +47,7 @@ export class WaybillVatGateService {
     }
 
     // Find a waybill linked to this ledger entry.
-    const waybill = await (this.prisma as any).waybill?.findFirst?.({
+    const waybill = await this.prisma.waybill.findFirst({
       where: { companyId: input.companyId, vatInputLedgerId: input.vatInputLedgerId },
     });
 

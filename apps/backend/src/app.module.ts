@@ -40,8 +40,7 @@ import { ComplianceModule } from './compliance/compliance.module';
 import { CoreModule } from './core/core.module';
 import { CrmModule } from './crm/crm.module';
 import { CyberAuditModule } from './cyber-audit/cyber-audit.module';
-import { DashboardAggregatesService } from './dashboard/dashboard-aggregates.service';
-import { DashboardController } from './dashboard/dashboard.controller';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { EimsModule } from './eims/eims.module';
 import { HrModule } from './hr/hr.module';
 import { ItemsModule } from './items/items.module';
@@ -135,14 +134,16 @@ import { TradeModule } from './trade/trade.module';
     AuditLogModule,
     // Auditor Platform — Internal/External Auditor, AABE Supervisor, Fraud Detection
     AuditorPlatformModule,
+    // Dashboard controllers + widgets (DashboardController, DashboardWidgetsController)
+    DashboardModule,
   ],
   // Only controllers that have NO owning feature module belong here.
+  // DashboardController and DashboardWidgetsController are owned by DashboardModule.
   // Feature-module controllers (Settings, Tax, Security, SecurityAssessment,
-  // CyberAudit, Agm, Governance) must NOT be listed here — doing so causes
-  // NestJS to register them twice, creating duplicate route handlers.
+  // CyberAudit, Agm, Governance, Dashboard) must NOT be listed here — doing so
+  // causes NestJS to register them twice, creating duplicate route handlers.
   controllers: [
     AppController,
-    DashboardController,
   ],
   providers: [
     AppService,
@@ -155,7 +156,6 @@ import { TradeModule } from './trade/trade.module';
     PermissionsGuard,
     PrismaService,
     DataCleanupService,
-    DashboardAggregatesService,
     LedgerEngineService,
     {
       provide: PRISMA_CLIENT,

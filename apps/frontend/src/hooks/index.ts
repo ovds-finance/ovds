@@ -134,7 +134,7 @@ export {
 // -- Network & health ----------------------------------------------------------
 
 // -- Auth & RBAC ---------------------------------------------------------------
-export { useRbac, useRBAC } from './useRbac';
+export { useRbac } from './useRbac';
 export { usePermissionGuard } from './usePermissionGuard';
 export { useRouteGuard } from './useRouteGuard';
 export { useModuleGuard } from './useModuleGuard';
@@ -249,3 +249,135 @@ export type {
 
 // -- Offline queue -------------------------------------------------------------
 export { useOfflineQueue, type UseOfflineQueueReturn } from './useOfflineQueue';
+
+// -- Context-accessor hooks (live alongside their providers in components/) ----
+// Re-exported here so consumers follow the hooks/ import convention.
+export { useStepUp } from '../components/stepUpAuthModal';
+export { useModals } from '../components/invoiceModals';
+
+// -- VAT hooks -----------------------------------------------------------------
+export {
+  useVatDashboard,
+  useInputLedger,
+  useOutputLedger,
+  useWithholding,
+  useReverseCharges,
+  useRefundClaims,
+  useVatNotes,
+  useExportEvidence,
+  useVatPage,
+  useEtaxSubmissions,
+  useVatApportionment,
+} from './useVatHooks';
+// Note: useVatFilings is not re-exported here — a different useVatFilings exists in
+// this barrel (VAT country module hook). Import directly from hooks/useVatHooks
+// or services/vatApi if you need the Ethiopian VAT filing hook.
+
+// -- Tax hooks -----------------------------------------------------------------
+export {
+  useTaxDashboard,
+  useVatReconciliation,
+  useIncomeTax,
+  useTaxReports,
+  useTaxpayerStatus,
+  useWhtSummary,
+  useNBECompliance,
+  usePaymentIntegrationStats,
+  useTaxAutomationStatus,
+  useTotFilings,
+  useTaxComplianceStatus,
+  useDrrfLevies,
+  useWhtReport,
+  useOverdueSummary,
+  useUniversalTaxRules,
+  useUniversalTaxRulesBySector,
+  useCompanyTaxProfile,
+  useComplianceHealth,
+  useFilingDeadlines,
+} from './useTaxHooks';
+
+// -- Extended tax module hooks -------------------------------------------------
+export {
+  usePropertyTaxDashboard,
+  usePropertyRecords,
+  usePropertyAssessments,
+  useExciseDashboard,
+  useExciseRecords,
+  useExciseFilings,
+  useStampDutyRecords,
+  useGratuityRecords,
+  useBudgetVarianceSummary,
+  useBudgetVarianceDetail,
+  useBudgetVarianceTrend,
+  useArSummary,
+  useArCustomers,
+  useApVendors,
+  useApSummary,
+  useCostCenters,
+  useCostCenterAllocations,
+  useCostCenterPerformance,
+  useOverdueTaxSummary,
+  useOpeningBalanceStatus,
+  useDeclarationReadiness,
+  useVatPeriodSummary,
+  useInvoiceIrn,
+  useFilingApportionment,
+} from './useNewTaxHooks';
+
+// -- Financial reporting hooks -------------------------------------------------
+export {
+  useDeferredTax,
+  useEquityMovements,
+  useIfrs9Ecl,
+  useIfrs15Schedule,
+  useIfrs15ComplianceCheck,
+  useArAgingFull,
+  useApAgingFull,
+  useApprovalRules,
+  usePendingApprovals,
+  useConsolidation,
+  useGrns,
+  useGrnStats,
+} from './useReportHooks';
+
+// -- Unified Control Node ------------------------------------------------------
+export { useUnifiedControlNode } from './useUnifiedControlNode';
+export type { UnifiedControlNodeDashboard } from './useUnifiedControlNode';
+
+// -- Treasury ------------------------------------------------------------------
+export { useForecasts, usePaymentBatches } from './useTreasury';
+
+// -- AABE entity classification & practitioner licensing -----------------------
+export {
+  useAabeClassification,
+  useAabeTier,
+  useAabeReadiness,
+  useClassifyAabeTier,
+  useAabeLicenses,
+  useUpsertAabeLicense,
+  useDeleteAabeLicense,
+  useAabeLicenseRenewalCheck,
+} from './useAabe';
+
+// -- Financial health KPI diagnostics ------------------------------------------
+export {
+  useFinancialHealth,
+  useFinancialGrade,
+} from './useFinancialHealth';
+export type { FinancialHealthScore, FinancialKpi, FinancialHealthStatus } from './useFinancialHealth';
+
+// -- IFRS module hooks (IFRS 9 ECL, gap analysis, SME simplifications) ---------
+export {
+  useIfrs9EclMatrix,
+  useIfrsGapAnalysis,
+  useUpdateGapItemStatus,
+  useApplicableIfrsStandards,
+  useSmeSimplifications,
+} from './useIfrsModules';
+export type {
+  EclProvisionMatrix,
+  IfrsGapAnalysis,
+  IfrsStandardApplicability,
+  SmePolicySimplification,
+  GapStatus,
+} from './useIfrsModules';

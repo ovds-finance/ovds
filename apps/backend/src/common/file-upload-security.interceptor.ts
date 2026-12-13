@@ -56,7 +56,7 @@ export function sanitizeFilename(original: string): string {
   // 4. Replace any non-alphanumeric, non-dot, non-hyphen, non-underscore chars
   name = name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
 
-  // 5. Collapse sequences of dots (prevent disguised extensions like foo..php)
+  // 5. Collapse sequences of dots (prevent disguised extensions like foo..ts)
   name = name.replace(/\.{2,}/g, '.');
 
   // 6. Enforce max length

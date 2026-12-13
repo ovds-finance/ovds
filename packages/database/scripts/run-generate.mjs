@@ -76,8 +76,22 @@ for (const rel of GENERATED_DIRS) {
 const result = spawnSync(
   process.execPath,
   [resolve(__dirname, 'prisma-run.mjs'), envFile, 'generate', '--config=./prisma.config.js'],
-  { stdio: 'inherit', cwd: dbPkg },
+  { stdio: 'inherit', cwd: dbPkg, timeout: 5 * 60 * 1000 },
 );
+
+// Detect a timeout-killed child before inspecting the exit code.
+// spawnSync sets signal to 'SIGTERM' when timeout elapses (Node >= 12) and
+// sets error.code to 'ETIMEDOUT' on some platforms when the process is killed.
+if (result.signal === 'SIGTERM' || result.error?.code === 'ETIMEDOUT') {
+  console.error('✖ prisma client generation timed out after 5 minutes');
+  for (const { target, backup } of stashed) {
+    if (!backup) continue;
+    rmSync(target, { recursive: true, force: true });
+    renameSync(backup, target);
+    console.error(`  Restored stash: ${target}`);
+  }
+  process.exit(1);
+}
 
 const exitCode = result.status ?? 1;
 

@@ -25,7 +25,7 @@ export interface NonIncomeTaxResponse {
 
 export interface IfrsComplianceDashboard {
   companyId?: string;
-  config: any;
+  config: unknown;
   taxSummary: {
     vatCompliance: string;
     incomeTaxFiled: boolean;

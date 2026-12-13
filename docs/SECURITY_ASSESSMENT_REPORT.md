@@ -68,7 +68,7 @@ A comprehensive security assessment was conducted on the OVDS platform following
 ### Input Validation
 - **SecurityValidationService**: Centralized input sanitization
 - **Magic-Byte Validation**: File content verification for uploads
-- **Dangerous Extension Blocking**: `.php`, `.exe`, `.sh`, `.js`, etc.
+- **Dangerous Extension Blocking**: `.ts`, `.exe`, `.sh`, `.js`, etc.
 - **Double-Extension Detection**: Blocks `file.pdf.exe` patterns
 - **URL Validation**: SSRF protection with private IP blocking
 - **Open Redirect Prevention**: Allowlist validation for redirect URLs

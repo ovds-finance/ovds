@@ -10,7 +10,7 @@
 // The runtime guard `typeof window !== 'undefined'` is always present so this
 // is safe; the declare only satisfies the type checker.
 /* eslint-disable no-var */
-declare var window: any;
+declare var window: unknown;
 /* eslint-enable no-var */
 
 export interface ApiClientOptions {
@@ -39,8 +39,8 @@ export interface ApiClientConfig {
 const DEFAULT_BASE = '/api';
 
 function getBase(config?: ApiClientConfig): string {
-  if (typeof window !== 'undefined' && (window as any)._VITE_API_URL) {
-    return (window as any)._VITE_API_URL;
+  if (typeof window !== 'undefined' && (window as Record<string, unknown>)._VITE_API_URL) {
+    return (window as Record<string, unknown>)._VITE_API_URL as string;
   }
   return config?.baseURL ?? DEFAULT_BASE;
 }
@@ -111,13 +111,13 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const errorText = await response.text();
-    let errorData: any = {};
+    let errorData: Record<string, unknown> = {};
     try {
       errorData = JSON.parse(errorText);
     } catch {
       errorData = { message: errorText };
     }
-    const error = new Error(errorData.message || `HTTP ${response.status}`) as any;
+    const error = new Error(errorData.message as string || `HTTP ${response.status}`) as { status?: number; data?: unknown };
     error.status = response.status;
     error.data = errorData;
     throw error;

@@ -2,7 +2,7 @@ export const DEFAULT_TAX_RATE = 0.15;
 // Allow `typeof window` checks to compile in Node/ESNext-targeted builds.
 // The runtime guard `typeof window !== 'undefined'` is always present.
 /* eslint-disable no-var */
-declare var window: any;
+declare var window: unknown;
 /* eslint-enable no-var */
 export const DEFAULT_CURRENCY = 'ETB';
 export const DEFAULT_COUNTRY = 'ET';

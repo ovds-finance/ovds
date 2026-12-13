@@ -3,7 +3,7 @@ import { TENANT_CONTEXT, type RequestContext } from '@ovds/database';
 import { isSuperUser } from '@ovds/shared';
 import { Observable } from 'rxjs';
 
-import { isCompanyMember } from './company-membership';
+import { isCompanyMember } from './company-membership.util';
 import { PrismaService } from './prisma.service';
 
 /**

@@ -12,8 +12,9 @@ export interface RolesRequestUser {
   tenantId?: string;
 }
 
-export function extractUserRoles(request: any): string[] {
-  return request?.user?.roles ?? (request?.user?.role ? [request.user.role] : []);
+export function extractUserRoles(request: unknown): string[] {
+  const req = request as { user?: { roles?: string[]; role?: string } };
+  return req?.user?.roles ?? (req?.user?.role ? [req.user.role] : []);
 }
 
 /** Roles that bypass all role-based checks (full platform access). */

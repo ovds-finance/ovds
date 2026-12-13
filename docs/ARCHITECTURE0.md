@@ -180,7 +180,7 @@ file reads.
     file-path conventions.
 13. **[13-type-system-and-lifecycle.md](13-type-system-and-lifecycle.md)**
     — The type system
-    (`config/type.php`):
+    (`config/type.ts`):
     the four groups, the
     document / transaction
     / contact / category
@@ -189,7 +189,7 @@ file reads.
     recurring model, and
     the helpers from
     `app/Utilities/
-    helpers.php`.
+    helpers.ts`.
 14. **[14-document-and-transaction-internals.md](14-document-and-transaction-internals.md)**
     — The internals of
     the `Document` and
@@ -676,9 +676,9 @@ file reads.
     `CreateZipForDownload`
     Jobs,
     the
-    `config/import.php`
+    `config/import.ts`
     /
-    `config/excel.php`
+    `config/excel.ts`
     config,
     and the
     per-sheet
@@ -844,7 +844,7 @@ file reads.
     files under
     `overrides/`
     (4
-    `akaunting/laravel-module`
+    `akaunting/Nx-module`
     commands, 2
     `Illuminate`
     classes
@@ -886,7 +886,7 @@ file reads.
     helper
     functions
     in
-    `app/Utilities/helpers.php`
+    `app/Utilities/helpers.ts`
     (auth /
     company /
     module /
@@ -1017,15 +1017,15 @@ This set was generated on
 2. Reading the actual
    `composer.json`,
    `app/Abstracts/Model
-   .php`,
+   .ts`,
    `app/Abstracts/Job
-   .php`,
+   .ts`,
    `app/Providers/App
-   .php`,
+   .ts`,
    `app/Jobs/Document/
-   CreateDocument.php`,
+   CreateDocument.ts`,
    `app/Utilities/
-   helpers.php`.
+   helpers.ts`.
 3. Counting the files
    per directory to
    produce the

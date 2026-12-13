@@ -61,49 +61,49 @@ export function validateRow(entityType: IngestionEntityType, row: Record<string,
   return errors;
 }
 
-export async function commitCustomers(prisma: any, rows: Record<string, unknown>[], companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
+export async function commitCustomers(_prisma: unknown, _rows: Record<string, unknown>[], _companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
   const ids: string[] = [];
   const errors: string[] = [];
   return { ids, errors };
 }
 
-export async function commitVendors(prisma: any, rows: Record<string, unknown>[], companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
+export async function commitVendors(_prisma: unknown, _rows: Record<string, unknown>[], _companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
   const ids: string[] = [];
   const errors: string[] = [];
   return { ids, errors };
 }
 
-export async function commitItems(prisma: any, rows: Record<string, unknown>[], companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
+export async function commitItems(_prisma: unknown, _rows: Record<string, unknown>[], _companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
   const ids: string[] = [];
   const errors: string[] = [];
   return { ids, errors };
 }
 
-export async function commitEmployees(prisma: any, rows: Record<string, unknown>[], companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
+export async function commitEmployees(_prisma: unknown, _rows: Record<string, unknown>[], _companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
   const ids: string[] = [];
   const errors: string[] = [];
   return { ids, errors };
 }
 
-export async function commitBankTransactions(prisma: any, rows: Record<string, unknown>[], companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
+export async function commitBankTransactions(_prisma: unknown, _rows: Record<string, unknown>[], _companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
   const ids: string[] = [];
   const errors: string[] = [];
   return { ids, errors };
 }
 
-export async function commitChartOfAccounts(prisma: any, rows: Record<string, unknown>[], companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
+export async function commitChartOfAccounts(_prisma: unknown, _rows: Record<string, unknown>[], _companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
   const ids: string[] = [];
   const errors: string[] = [];
   return { ids, errors };
 }
 
-export async function commitJournalEntries(prisma: any, rows: Record<string, unknown>[], companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
+export async function commitJournalEntries(_prisma: unknown, _rows: Record<string, unknown>[], _companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
   const ids: string[] = [];
   const errors: string[] = [];
   return { ids, errors };
 }
 
-export async function commitProductVariants(prisma: any, rows: Record<string, unknown>[], companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
+export async function commitProductVariants(_prisma: unknown, _rows: Record<string, unknown>[], _companyId: string | null): Promise<{ ids: string[]; errors: string[] }> {
   const ids: string[] = [];
   const errors: string[] = [];
   return { ids, errors };

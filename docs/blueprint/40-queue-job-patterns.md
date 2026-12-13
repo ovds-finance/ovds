@@ -1,11 +1,11 @@
 # 40 — Queue and Job Patterns Translation
 
-## 1. Laravel to NestJS Job Translation
+## 1. Nx to NestJS Job Translation
 
-The Laravel Job/Event/Listener pipeline maps directly to NestJS patterns:
+The Nx Job/Event/Listener pipeline maps directly to NestJS patterns:
 
 ```
-Laravel                              NestJS
+Nx                              NestJS
 ─────────────────────────────────────────────────────────
 Job (sync)                           Service method
 Job (queued)                         BullMQ processor + job class
@@ -18,10 +18,10 @@ Queue connection                     BullMQ queue name
 
 ## 2. Job Base Class Translation
 
-### 2.1 Laravel Job Pattern
+### 2.1 Nx Job Pattern
 
 ```php
-// Laravel: App\Jobs\Document\CreateDocument
+// Nx: App\Jobs\Document\CreateDocument
 class CreateDocument implements ShouldCreate, HasOwner, HasSource {
   public function handle() {
     // 1. Authorize
@@ -84,10 +84,10 @@ export class VatReturnsService {
 
 ## 3. Async Job Translation
 
-### 3.1 Laravel Queued Job
+### 3.1 Nx Queued Job
 
 ```php
-// Laravel: App\Jobs\Document\SendDocument
+// Nx: App\Jobs\Document\SendDocument
 class SendDocument implements ShouldQueue {
   use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -140,10 +140,10 @@ await this.queueService.addToDefault('send_document', {
 
 ## 4. Event Translation
 
-### 4.1 Laravel Event
+### 4.1 Nx Event
 
 ```php
-// Laravel: App\Events\Document\DocumentCreated
+// Nx: App\Events\Document\DocumentCreated
 class DocumentCreated {
   public $document;
   public function __construct(Document $document) {
@@ -170,10 +170,10 @@ export class VatReturnCreatedEvent implements Event {
 
 ## 5. Listener Translation
 
-### 4.1 Laravel Listener
+### 4.1 Nx Listener
 
 ```php
-// Laravel: App\Listeners\Document\CreateDocumentCreatedHistory
+// Nx: App\Listeners\Document\CreateDocumentCreatedHistory
 class CreateDocumentCreatedHistory {
   public function handle(DocumentCreated $event) {
     DocumentHistory::create([
@@ -248,10 +248,10 @@ export const queueConfig = {
 
 ## 7. Scheduled Jobs (Cron)
 
-### 7.1 Laravel Schedule
+### 7.1 Nx Schedule
 
 ```php
-// Laravel: routes/console.php
+// Nx: routes/console.ts
 Schedule::job(new RecurringCheck)->everyFifteenMinutes();
 Schedule::job(new InvoiceReminder)->daily();
 ```

@@ -70,16 +70,26 @@ export const VVComparisonModal: React.FC<VVComparisonModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-
-  const diffs = diffVV(fields, original, validated);
-  const changed = diffs.filter((d) => d.status !== 'unchanged').length;
   const [onlyChanges, setOnlyChanges] = useState(false);
+
+  const diffs = useMemo(
+    () => (open ? diffVV(fields, original, validated) : []),
+    [open, fields, original, validated],
+  );
+  const changed = diffs.filter((d) => d.status !== 'unchanged').length;
   const visible = useMemo(
     () => (onlyChanges ? diffs.filter((d) => d.status !== 'unchanged') : diffs),
     [diffs, onlyChanges],
   );
-  const totals = doubleEntryTotals(fields, validated);
+  const totals = useMemo(
+    () => (open ? doubleEntryTotals(fields, validated) : null),
+    [open, fields, validated],
+  );
+
+  if (!open) return null;
+
+  // totals is always non-null past the guard above (open is true here)
+  const t = totals!;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -113,15 +123,15 @@ export const VVComparisonModal: React.FC<VVComparisonModalProps> = ({
           <span
             className={cn(
               'inline-flex items-center gap-1.5 text-[11px] font-semibold',
-              totals.balanced
+              t.balanced
                 ? 'text-[var(--pro-azure)] dark:text-[var(--pro-azure-light)]'
                 : 'text-rose-600 dark:text-rose-400',
             )}
           >
             <Scale size={13} />
-            {totals.balanced
+            {t.balanced
               ? 'Balanced — net ETB 0.00'
-              : `Out of balance by ${fmtVV(totals.balance)}`}
+              : `Out of balance by ${fmtVV(t.balance)}`}
           </span>
           <button
             type="button"

@@ -145,6 +145,5 @@ export function useRbac(): UseRbacReturn {
   };
 }
 
-// Uppercase alias for backward compatibility
-export const useRBAC = useRbac;
+
 

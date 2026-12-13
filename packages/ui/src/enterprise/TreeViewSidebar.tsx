@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @ovds/ui — TreeViewSidebar
  *
  * Ovds SaaS enterprise tree-view sidebar.
@@ -21,7 +21,6 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronRight,
-  ChevronDown,
   Search,
   Plus,
   Bell,
@@ -32,14 +31,11 @@ import {
   Star,
   Pin,
   PanelLeftClose,
-  PanelLeft,
   Command,
-  Check,
   CircleDot,
   Layers,
   ShieldCheck,
   Gavel,
-  X,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import type { NavSection, NavItem } from './types';
@@ -404,7 +400,7 @@ function SidebarBody({
             </RailIcon>
             {quickOpen && quickActions.length > 0 && (
               <QuickCreatePopover
-                ref={useDismiss(quickOpen, () => setQuickOpen(false))}
+                ref={quickRef}
                 actions={quickActions}
                 onSelect={(a) => {
                   a.onClick?.();
@@ -432,7 +428,7 @@ function SidebarBody({
             </RailIcon>
             {notifOpen && (
               <NotificationsPopover
-                ref={useDismiss(notifOpen, () => setNotifOpen(false))}
+                ref={notifRef}
                 items={notifications}
                 onSelect={(n) => onAction?.({ type: 'notification', payload: n })}
               />
@@ -453,7 +449,7 @@ function SidebarBody({
             </RailIcon>
             {supportOpen && (
               <SupportPopover
-                ref={useDismiss(supportOpen, () => setSupportOpen(false))}
+                ref={supportRef}
                 onAction={(a) => onAction?.(a)}
               />
             )}
@@ -489,7 +485,7 @@ function SidebarBody({
             </button>
             {profileOpen && (
               <ProfilePopover
-                ref={useDismiss(profileOpen, () => setProfileOpen(false))}
+                ref={profileRef}
                 profile={profile}
                 onAction={(a) => onAction?.(a)}
               />

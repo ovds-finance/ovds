@@ -1,4 +1,4 @@
-import { SubmitVatDeclarationDto, TaxDeclarationStatus, TransactionItemDto } from '../dto';
+import { SubmitVatDeclarationDto, TaxDeclarationStatus, TransactionItemDto } from '../dto.js';
 
 export interface VatDeclarationEntity {
   id: string;

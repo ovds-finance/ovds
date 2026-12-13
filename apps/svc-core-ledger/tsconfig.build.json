@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "outDir": "../../dist/apps/svc-core-ledger",
+    "rootDir": "./src",
+    "declaration": false,
+    "sourceMap": false,
+    "incremental": false,
+    "inlineSourceMap": false,
+    "inlineSources": false
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.spec.ts", "**/*.test.ts", "**/*.e2e-spec.ts"]
+}

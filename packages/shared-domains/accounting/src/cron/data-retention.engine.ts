@@ -17,12 +17,12 @@ export class DataRetentionEngine {
 
     try {
       const targetEntries = await this.prisma.journalEntry.findMany({
-        where: { postedAt: { lt: retentionCutoff } }, include: { journalLines: true },
+        where: { date: { lt: retentionCutoff } }, include: { journalLine: true },
       });
       if (targetEntries.length === 0) { console.log('✅ Zero historical records exceeded the 7-year retention limit.'); return; }
 
-      const groupedByTenant = targetEntries.reduce((acc: Record<string, typeof targetEntries>, entry: typeof targetEntries[0]) => {
-        const tenantKey = entry.tenantId ?? 'unknown';
+      const groupedByTenant = targetEntries.reduce((acc, entry) => {
+        const tenantKey = entry.companyId ?? 'unknown';
         if (!acc[tenantKey]) acc[tenantKey] = [];
         acc[tenantKey].push(entry);
         return acc;
@@ -33,12 +33,12 @@ export class DataRetentionEngine {
         await fs.mkdir(targetDir, { recursive: true });
         const fileName = `retention_purge_${retentionCutoff.toISOString().split('T')[0]}_${Date.now()}.json`;
         await fs.writeFile(path.join(targetDir, fileName), JSON.stringify(entries, null, 2), 'utf-8');
-        const entryIds = (entries as Array<{ id: string }>).map(e => e.id);
+        const entryIds = entries.map(e => e.id);
         await this.prisma.$transaction([
-          this.prisma.journalLine.deleteMany({ where: { journalEntryId: { in: entryIds } } }),
-          this.prisma.journalEntry.deleteMany({ where: { id: { in: entryIds } } }),
+          this.prisma.journalLine.deleteMany({ where: { journalEntryId: { in: entryIds }, companyId: tenantId } }),
+          this.prisma.journalEntry.deleteMany({ where: { id: { in: entryIds }, companyId: tenantId } }),
         ]);
-        console.log(`💾 Archived and purged ${(entries as Array<{ id: string }>).length} obsolete ledger lines for Tenant [${tenantId}]`);
+        console.log(`💾 Archived and purged ${entries.length} obsolete ledger lines for Tenant [${tenantId}]`);
       }
     } catch (fault: unknown) { console.error('❌ Data retention cleanup script encountered a structural error:', (fault as Error).message); }
   }

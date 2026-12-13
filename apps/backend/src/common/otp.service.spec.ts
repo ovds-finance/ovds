@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { OtpService } from './otp.service';
-import { hashToken } from './security-utils';
+import { hashToken } from './security.util';
 
 function makeService() {
   const record: any = {

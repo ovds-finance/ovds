@@ -49,13 +49,13 @@ export const SENSITIVE_FIELDS = new Set([
   'credentials',
 ]);
 
-export function stripSensitive<T extends Record<string, any>>(entity: T): Omit<T, typeof SENSITIVE_FIELDS extends Set<string> ? string : never> {
-  const out: Record<string, any> = {};
+export function stripSensitive<T extends Record<string, unknown>>(entity: T): Omit<T, typeof SENSITIVE_FIELDS extends Set<string> ? string : never> {
+  const out: Record<string, unknown> = {};
   for (const key of Object.keys(entity)) {
     if (SENSITIVE_FIELDS.has(key)) continue;
     out[key] = entity[key];
   }
-  return out as any;
+  return out as unknown as Omit<T, typeof SENSITIVE_FIELDS extends Set<string> ? string : never>;
 }
 
 // ── Date / Decimal normalization ──────────────────────────────────────────────
@@ -66,10 +66,10 @@ export function serializeDate(value: Date | string | null | undefined): string |
   return value;
 }
 
-export function serializeDecimal(value: any): string | null {
+export function serializeDecimal(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value === 'string') return value;
-  if (typeof value?.toFixed === 'function') return value.toFixed();
+  if (typeof (value as { toFixed?: unknown }).toFixed === 'function') return (value as { toFixed: () => string }).toFixed();
   return String(value);
 }
 
@@ -89,15 +89,15 @@ const DEFAULT_OPTIONS: Required<SerializeOptions> = {
   decimalsToString: true,
 };
 
-export function serializeEntity<T extends Record<string, any>>(
+export function serializeEntity<T extends Record<string, unknown>>(
   entity: T,
   options: SerializeOptions = {},
-): Record<string, any> {
+): Record<string, unknown> {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const omitSet = new Set([...SENSITIVE_FIELDS, ...opts.omit]);
   const includeSet = opts.include.length > 0 ? new Set(opts.include) : null;
 
-  const out: Record<string, any> = {};
+  const out: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(entity)) {
     if (omitSet.has(key)) continue;
@@ -113,8 +113,8 @@ export function serializeEntity<T extends Record<string, any>>(
       continue;
     }
 
-    if (opts.decimalsToString && typeof value === 'object' && typeof value.toFixed === 'function') {
-      out[key] = value.toFixed();
+    if (opts.decimalsToString && value !== null && typeof (value as { toFixed?: unknown }).toFixed === 'function') {
+      out[key] = (value as { toFixed: () => string }).toFixed();
       continue;
     }
 
@@ -134,13 +134,13 @@ export interface PaginatedDto<T> {
   totalPages: number;
 }
 
-export function serializePaginated<T extends Record<string, any>>(
+export function serializePaginated<T extends Record<string, unknown>>(
   items: T[],
   total: number,
   page: number,
   limit: number,
-  serializer?: (item: T) => Record<string, any>,
-): PaginatedDto<Record<string, any>> {
+  serializer?: (item: T) => Record<string, unknown>,
+): PaginatedDto<Record<string, unknown>> {
   const totalPages = Math.max(1, Math.ceil(total / limit));
   return {
     data: items.map(item => serializer ? serializer(item) : serializeEntity(item)),

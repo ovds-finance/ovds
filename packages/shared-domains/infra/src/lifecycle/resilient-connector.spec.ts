@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ResilientConnector } from '@ovds/infra/lifecycle/resilient-connector';
 
 describe('ResilientConnector', () => {
@@ -34,7 +34,7 @@ describe('ResilientConnector', () => {
   });
 
   it('should evict oldest connection when at capacity', async () => {
-    const originalMax = (connector as any).maxConnections;
+    const _originalMax = (connector as any).maxConnections;
     (connector as any).maxConnections = 2;
 
     await connector.connect('tenant-1');

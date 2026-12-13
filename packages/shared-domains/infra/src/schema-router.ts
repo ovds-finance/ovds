@@ -6,13 +6,15 @@ export const createSchemaIsolatedClient = (tenantSchemaName: string): PrismaClie
   return base.$extends({
     query: {
       $allModels: {
-        async $allOperations({ model, operation, args, query }: { model: string; operation: string; args: Record<string, unknown>; query: (args: Record<string, unknown>) => Promise<unknown> }) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        async $allOperations({ model, operation, args, query: _query }: { model: string; operation: string; args: Record<string, unknown>; query: (args: Record<string, unknown>) => Promise<unknown> }) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           return base.$transaction(async (tx: any) => {
             await tx.$executeRawUnsafe(`SET LOCAL search_path TO "${tenantSchemaName}", public;`);
-            return (tx as any)[model][operation](args);
+            return tx[model][operation](args);
           });
         }
       }
     }
-  }) as any;
+  }) as PrismaClient;
 };

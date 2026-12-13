@@ -33,7 +33,7 @@ type SharedEnv = 'browser' | 'node' | 'test' | 'unknown';
 function detectEnv(): SharedEnv {
   if (typeof process !== 'undefined' && process.env?.['JEST_WORKER_ID']) return 'test';
   if (typeof process !== 'undefined' && process.env?.['VITEST']) return 'test';
-  if (typeof (globalThis as any).window !== 'undefined') return 'browser';
+  if (typeof (globalThis as Record<string, unknown>).window !== 'undefined') return 'browser';
   if (typeof process !== 'undefined' && process.versions?.node) return 'node';
   return 'unknown';
 }
@@ -53,7 +53,7 @@ interface SharedRegistry {
 function getGlobal(): Record<string, unknown> {
   if (typeof globalThis !== 'undefined') return globalThis as Record<string, unknown>;
   if (typeof global !== 'undefined') return global as unknown as Record<string, unknown>;
-  if (typeof (globalThis as any).window !== 'undefined') return (globalThis as any).window as Record<string, unknown>;
+  if (typeof (globalThis as Record<string, unknown>).window !== 'undefined')     return (globalThis as Record<string, unknown>).window as Record<string, unknown>;
   return {} as Record<string, unknown>;
 }
 

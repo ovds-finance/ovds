@@ -12,7 +12,7 @@ export class StressTestSeeder {
     const tenant = await new PrismaClient().tenant.findUnique({ where: { id: tenantId }, select: { subdomain: true } });
     if (!tenant) throw new Error('Tenant not found');
     const prisma = createTenantClient(new PrismaClient(), { tenantId, subdomain: tenant.subdomain });
-    const accounts = await (prisma as any).account.findMany({ where: { tenantId } });
+    const accounts = await prisma.account.findMany({ where: { tenantId } });
     if (accounts.length < 2) { throw new Error('Stress testing requires minimum 2 account codes.'); }
 
     const cashAccount = accounts.find(a => a.type === 'ASSET') || accounts[0];
@@ -22,7 +22,7 @@ export class StressTestSeeder {
     while (recordsCreated < recordCount) {
       const activeChunkLimit = Math.min(chunkSize, recordCount - recordsCreated);
       await DeadlockResilienceRunner.executeWithLockRetry(async () => {
-        await (prisma as any).$transaction(async (tx: any) => {
+        await prisma.$transaction(async (tx) => {
           for (let i = 0; i < activeChunkLimit; i++) {
             const uniqueIndex = recordsCreated + i;
             const targetValue = Math.floor(Math.random() * 10000) / 100 + 1;

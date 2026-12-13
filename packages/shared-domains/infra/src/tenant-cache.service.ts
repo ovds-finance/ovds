@@ -14,7 +14,7 @@ export class TenantCacheService {
   }
 
   async set<T>(tenantId: string, key: string, value: T, ttlInSeconds = 300): Promise<void> {
-    await this.cacheManager.set(this.buildKey(tenantId, key), value, ttlInSeconds as any);
+    await this.cacheManager.set(this.buildKey(tenantId, key), value, ttlInSeconds);
   }
 
   async invalidate(tenantId: string, key: string): Promise<void> {

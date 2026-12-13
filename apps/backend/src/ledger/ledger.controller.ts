@@ -242,8 +242,9 @@ export class LedgerController {
     const existing = await this.prisma.journalEntry.findFirst({
       where: { id, ...(companyId ? { companyId } : {}) },
     });
-    if (!existing) throw new NotFoundException(`Journal entry ${id} not found`);
-
+    if (existing.status !== 'DRAFT') {
+      throw new BadRequestException('Posted journal entries are immutable; use reversal to correct.');
+    }
     const updated = await this.prisma.journalEntry.update({
       where: { id },
       data: {

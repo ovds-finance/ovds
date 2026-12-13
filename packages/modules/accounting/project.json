@@ -1,0 +1,29 @@
+{
+  "name": "modules-accounting",
+  "root": "packages/modules/accounting",
+  "sourceRoot": "packages/modules/accounting/src",
+  "projectType": "library",
+  "tags": [
+    "type:lib",
+    "scope:backend"
+  ],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/modules/accounting"
+      },
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"],
+      "outputs": ["{workspaceRoot}/dist/packages/modules/accounting"],
+      "cache": true
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "options": {
+        "lintFilePatterns": ["packages/modules/accounting/**/*.ts"]
+      }
+    }
+  }
+}

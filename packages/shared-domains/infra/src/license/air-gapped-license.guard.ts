@@ -4,6 +4,7 @@ import { decryptLicense, verifyLicenseSignature, LicensePayload, EncryptedLicens
 import { PrismaClient } from '@ovds/database';
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       license?: LicensePayload;
@@ -54,7 +55,7 @@ export class AirGappedLicenseGuard implements CanActivate {
         throw new ForbiddenException('License expired');
       }
 
-      const tenant = await (this.prisma as any).tenant.findUnique({
+      const tenant = await (this.prisma as unknown as Record<string, any>)['tenant'].findUnique({
         where: { id: payload.tenantId },
         select: { id: true, status: true, licenseExpiresAt: true },
       });

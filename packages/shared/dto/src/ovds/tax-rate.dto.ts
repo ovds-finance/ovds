@@ -7,7 +7,6 @@ import {
   IsBoolean,
   IsUUID,
   Min,
-  Max,
   ArrayNotEmpty,
 } from 'class-validator';
 import { TaxCalculationType } from '@ovds/shared';

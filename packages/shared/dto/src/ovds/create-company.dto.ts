@@ -65,7 +65,7 @@ export class CreateCompanyDto {
 
   @IsOptional()
   @IsObject()
-  settings?: any;
+  settings?: unknown;
 }
 
 export class UpdateCompanyDto {
@@ -126,5 +126,5 @@ export class UpdateCompanyDto {
 
   @IsOptional()
   @IsObject()
-  settings?: any;
+  settings?: unknown;
 }

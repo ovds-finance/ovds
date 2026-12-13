@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaClient } from '@ovds/database';
-import type { VatRepository, VatDeclarationEntity } from './vat.service';
-import type { SubmitVatDeclarationDto, TaxDeclarationStatus, TransactionItemDto } from '../dto';
+import type { VatRepository, VatDeclarationEntity } from './vat.service.js';
+import type { SubmitVatDeclarationDto, TaxDeclarationStatus, TransactionItemDto } from '../dto.js';
 
 /**
  * Prisma-backed VatRepository. The NestJS module provides the

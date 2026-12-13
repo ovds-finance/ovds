@@ -1,5 +1,4 @@
 import { DistributedLockManager } from '../distributed-lock.manager';
-import Redis from 'ioredis';
 
 describe('Distributed Lock Manager', () => {
   let lockManager: DistributedLockManager;

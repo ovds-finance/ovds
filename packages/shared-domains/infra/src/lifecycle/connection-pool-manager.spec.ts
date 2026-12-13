@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ConnectionPoolManager } from '@ovds/infra/lifecycle/connection-pool-manager';
 
 describe('ConnectionPoolManager', () => {

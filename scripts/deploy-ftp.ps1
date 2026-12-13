@@ -11,7 +11,7 @@
 #   .\scripts\deploy-ftp.ps1
 #
 # Prerequisites:
-#   - WinSCP installed (https://winscp.net/eng/download.php)
+#   - WinSCP installed (https://winscp.net/eng/download.ts)
 #   - .env.production exists with correct DB credentials
 #   - Node.js installed locally
 # ============================================================
@@ -42,7 +42,7 @@ Write-Host ""
 # ── Verify prerequisites ──────────────────────────────────────────────────────
 if (-not (Test-Path $WINSCP)) {
     Write-Host "ERROR: WinSCP not found at $WINSCP" -ForegroundColor Red
-    Write-Host "Download from: https://winscp.net/eng/download.php" -ForegroundColor Yellow
+    Write-Host "Download from: https://winscp.net/eng/download.ts" -ForegroundColor Yellow
     exit 1
 }
 if (-not (Test-Path "$LOCAL_ROOT\.env.production")) {

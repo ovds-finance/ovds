@@ -14,6 +14,7 @@ export interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue>({
   isDark: false,
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
   toggle: () => {},
 });
 

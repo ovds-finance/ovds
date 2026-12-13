@@ -20,7 +20,9 @@ import { useAuth } from '../rbac/AuthContext';
 import api, { bgConfig } from '../services/api';
 export type { AlertSeverity };
 
-import { BIT_MAX_RATE, MAT_RATE } from '@ovds/tax-engine';
+// Ethiopian tax constants (inlined to avoid importing backend-only @ovds/tax-engine)
+const BIT_MAX_RATE = 0.30; // 30% flat corporate income tax (Proc. 979/2016)
+const MAT_RATE = 0.025;    // 2.5% Minimum Alternative Tax on turnover
 
 interface AlertInputs {
   payrollCurrent?: {

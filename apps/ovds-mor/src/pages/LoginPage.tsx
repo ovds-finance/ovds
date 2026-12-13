@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 
 /** MoR staff sign-in. Posts credentials to the backend auth endpoint. */
 export function LoginPage(): React.ReactElement {

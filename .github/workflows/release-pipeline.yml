@@ -1,0 +1,110 @@
+name: Release Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deploy target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+  push:
+    tags:
+      - 'v*'
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9.4.0'
+
+jobs:
+  build-and-package:
+    name: Build & Package (azu/)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      package-name: ${{ steps.package.outputs.name }}
+      version: ${{ steps.package.outputs.version }}
+      commit: ${{ steps.package.outputs.commit }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm run db:generate
+
+      - name: Build + package into azu/
+        id: package
+        run: |
+          node scripts/release-build.mjs
+          PKG=$(cat azu/latest.txt)
+          VER=$(node -e "console.log(require('./azu/manifest-${PKG.replace('ovds-release-','').replace('.tar.gz','')}.json).version)")
+          SHA=$(node -e "console.log(require('./azu/manifest-${PKG.replace('ovds-release-','').replace('.tar.gz','')}.json).commit)")
+          echo "name=$PKG" >> $GITHUB_OUTPUT
+          echo "version=$VER" >> $GITHUB_OUTPUT
+          echo "commit=$SHA" >> $GITHUB_OUTPUT
+
+      - name: Upload azu/ release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ovds-release-${{ steps.package.outputs.package-name }}
+          path: |
+            azu/*.tar.gz
+            azu/manifest-*.json
+            azu/latest.txt
+          retention-days: 30
+
+  deploy-to-server:
+    name: Deploy to Server
+    needs: build-and-package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ github.event.inputs.environment || 'staging' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install sshpass + scp
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y sshpass openssh-client
+
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ovds-release-${{ needs.build-and-package.outputs.package-name }}
+          path: azu/
+
+      - name: Deploy azu/ artifact to server
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PASS: ${{ secrets.DEPLOY_PASS }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_ROOT: ${{ secrets.DEPLOY_ROOT || '/var/www/vhosts/ovds.com.et/httpdocs' }}
+        run: |
+          node scripts/release-deploy.mjs

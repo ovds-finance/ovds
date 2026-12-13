@@ -18,7 +18,6 @@ import {
   assertCents,
   applyRateToCents,
   sumCents,
-  toCents,
 } from './money';
 import {
   ScheduleCComputation,
@@ -26,8 +25,6 @@ import {
   ScheduleCSector,
   ScheduleCFormType,
   getScheduleCLinesForSector,
-  SCHEDULE_C_LINE_DEFS,
-  emptyScheduleCLineValue,
   initScheduleCLines,
 } from './schedule-c.types';
 

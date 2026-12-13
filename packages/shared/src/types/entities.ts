@@ -28,11 +28,6 @@ export enum AppEnvironment {
   DEVELOPMENT = 'DEVELOPMENT',
 }
 
-/** @deprecated Use AppEnvironment — this duplicate will be removed in a future release. */
-export const AppEnv = AppEnvironment;
-/** @deprecated Use AppEnvironment */
-export type AppEnv = AppEnvironment;
-
 export enum CompanyReleaseStatus {
   AVAILABLE = 'AVAILABLE',
   APPLIED = 'APPLIED',

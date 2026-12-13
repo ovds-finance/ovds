@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { PrismaClient, Decimal } from '@ovds/database';
+import { PrismaClient } from '@ovds/database';
 
 export interface JournalEntryPostedEvent {
   entryId: string;
@@ -18,13 +18,13 @@ export class BalancesValidatorListener {
       const lines = await this.prisma.journalLine.findMany({
         where: {
           journalEntryId: entryId,
-          journalEntry: { tenantId },
+          journalEntry: { companyId: tenantId },
         },
         select: { debit: true, credit: true },
       });
 
-      const totalDebits = lines.reduce((acc: number, line: { debit: Decimal; credit: Decimal }) => acc + Number(line.debit), 0);
-      const totalCredits = lines.reduce((acc: number, line: { debit: Decimal; credit: Decimal }) => acc + Number(line.credit), 0);
+      const totalDebits = lines.reduce((acc, line) => acc + Number(line.debit), 0);
+      const totalCredits = lines.reduce((acc, line) => acc + Number(line.credit), 0);
       const imbalanceDifference = Math.abs(totalDebits - totalCredits);
       const EPSILON = 0.0001;
 

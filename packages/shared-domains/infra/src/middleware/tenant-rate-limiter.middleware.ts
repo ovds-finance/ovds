@@ -12,9 +12,7 @@ export class TenantRateLimiterMiddleware implements NestMiddleware {
   async use(req: Request, res: Response, next: NextFunction) {
     const tenantId = req['tenantId'];
     if (!tenantId) return next();
-    const clientIp = (req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || '').split(',')[0].trim();
     const bucketKey = `ratelimit:tenant:${tenantId}:tokens`;
-    const now = Math.floor(Date.now() / 1000);
     const [rawTokens] = await this.redis.get(bucketKey) || [null];
     let currentTokens = rawTokens === null ? this.BUCKET_CAPACITY : Number(rawTokens);
     currentTokens = Math.max(0, currentTokens - 1);

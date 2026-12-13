@@ -9,7 +9,7 @@
  * findings on `.heex` files but `Session markers not found` on Accept (#374).
  *
  * Extensions are matched against the END OF THE FILENAME, not `path.extname`,
- * so double extensions like `.blade.php`, `.html.erb`, and `.html.heex` work.
+ * so double extensions like `.blade.ts`, `.html.erb`, and `.html.heex` work.
  */
 
 import fs from 'node:fs';
@@ -61,7 +61,7 @@ export function matchConfiguredExtension(filePath, extensions) {
   if (!Array.isArray(extensions) || extensions.length === 0) return null;
   const name = path.basename(String(filePath || '')).toLowerCase();
   if (!name) return null;
-  // The longest matching suffix wins, so `.blade.php` beats a broader `.php`
+  // The longest matching suffix wins, so `.blade.ts` beats a broader `.ts`
   // entry regardless of config order.
   let best = null;
   for (const entry of normalizeExtensionEntries(extensions)) {
@@ -94,7 +94,7 @@ export function matchesTemplateExtension(filePath, extensions) {
  * Built-in Live extensions plus any the project configured for the detector.
  *
  * Reading `detector.extensions` here is the point: a user who taught the design
- * hook about `.blade.php` should not have to teach Live separately. Config
+ * hook about `.blade.ts` should not have to teach Live separately. Config
  * parsing is intentionally minimal (own the shape, not the whole hook config)
  * so this module stays importable from the Live CLI without pulling in
  * hook-lib.mjs.

@@ -8,7 +8,9 @@ import { FiscalInvoiceService } from '../fiscal-invoice/fiscal-invoice.service';
 
 import { EstimatesService } from './estimates.service';
 import { InvoiceDomainEventService } from './invoice-domain-event.service';
+import { InvoicePaymentService } from './invoice-payment.service';
 import { InvoiceSchedulerService } from './invoice-scheduler.service';
+import { InvoiceUtilityService } from './invoice-utility.service';
 import { ReceiptService } from './receipt.service';
 import { SalesOrderFiscalService } from './sales-order.service';
 import { SalesController } from './sales.controller';
@@ -18,6 +20,8 @@ import { SalesService } from './sales.service';
   imports: [PrismaModule, ConfigModule, EimsModule],
   controllers: [SalesController, FiscalInvoiceController],
   providers: [
+    InvoicePaymentService,
+    InvoiceUtilityService,
     SalesService,
     EstimatesService,
     InvoiceDomainEventService,
@@ -26,6 +30,6 @@ import { SalesService } from './sales.service';
     SalesOrderFiscalService,
     ReceiptService,
   ],
-  exports: [SalesService, EstimatesService, SalesOrderFiscalService, ReceiptService],
+  exports: [SalesService, EstimatesService, SalesOrderFiscalService, ReceiptService, InvoicePaymentService, InvoiceUtilityService],
 })
 export class SalesModule {}

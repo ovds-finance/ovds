@@ -20,7 +20,7 @@ export class TaxCategoryMatcherService {
     exemptBaseCents: bigint;
   } {
     let deductibleAccumulator = new Big(0);
-    let nonDeductibleAccumulator = new Big(0);
+    const nonDeductibleAccumulator = new Big(0);
     let exemptBaseAccumulator = new Big(0);
 
     for (const item of items) {

@@ -18,6 +18,7 @@ import { RefreshTokenGuard } from './guards/refresh-token.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
+import { UserAdminService } from './user-admin.service';
 
 
 @Global()
@@ -38,8 +39,33 @@ import { LocalStrategy } from './strategies/local.strategy';
       },
     }),
   ],
-  providers: [{ provide: AuthModuleOptions, useValue: { defaultStrategy: 'jwt' } }, AuthService, AccountLockoutService, OtpService, TokenBlacklistService, JwtStrategy, LocalStrategy, RolesGuard, PermissionsGuard, AccessPolicyService, AccessPolicyGuard, ModuleSubscriptionGuard, RefreshTokenGuard],
+  providers: [
+    { provide: AuthModuleOptions, useValue: { defaultStrategy: 'jwt' } },
+    AuthService,
+    UserAdminService,
+    AccountLockoutService,
+    OtpService,
+    TokenBlacklistService,
+    JwtStrategy,
+    LocalStrategy,
+    RolesGuard,
+    PermissionsGuard,
+    AccessPolicyService,
+    AccessPolicyGuard,
+    ModuleSubscriptionGuard,
+    RefreshTokenGuard,
+  ],
   controllers: [AuthController],
-  exports: [AuthModuleOptions, AuthService, AccessPolicyService, AccessPolicyGuard, PermissionsGuard, RolesGuard, ModuleSubscriptionGuard, RefreshTokenGuard],
+  exports: [
+    AuthModuleOptions,
+    AuthService,
+    UserAdminService,
+    AccessPolicyService,
+    AccessPolicyGuard,
+    PermissionsGuard,
+    RolesGuard,
+    ModuleSubscriptionGuard,
+    RefreshTokenGuard,
+  ],
 })
 export class AuthModule {}

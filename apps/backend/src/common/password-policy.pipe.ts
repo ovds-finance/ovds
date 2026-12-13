@@ -1,6 +1,6 @@
 import { PipeTransform, Injectable, BadRequestException } from '@nestjs/common';
 
-import { validatePassword, DEFAULT_PASSWORD_POLICY } from './password-policy';
+import { validatePassword, DEFAULT_PASSWORD_POLICY } from './password-policy.util';
 
 @Injectable()
 export class PasswordPolicyPipe implements PipeTransform {

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { VatService } from './vat.service';
+import { VatService } from './vat.service.js';
 
 /** DI token for the VatRepository binding. */
 export const VAT_REPOSITORY = 'VAT_REPOSITORY';

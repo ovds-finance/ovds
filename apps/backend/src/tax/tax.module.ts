@@ -9,13 +9,15 @@ import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../common/prisma.module';
 import { PrismaService } from '../common/prisma.service';
 
+import { DrrfController } from './drrf.controller';
 import { TaxController } from './tax.controller';
+import { TaxPenaltyController } from './tax-penalty.controller';
 import { TaxService } from './tax.service';
 import { VatController } from './vat.controller';
 
 @Module({
   imports: [PrismaModule, AuditLogModule, AuthModule, CqrsModule.forRoot()],
-  controllers: [TaxController, VatController],
+  controllers: [TaxController, TaxPenaltyController, DrrfController, VatController],
   providers: [
     TaxService,
     PrismaService,

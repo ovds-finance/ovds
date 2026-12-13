@@ -1,0 +1,42 @@
+{
+  "name": "svc-core-ledger",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/svc-core-ledger/src",
+  "projectType": "application",
+  "tags": ["scope:backend", "type:app", "svc:core-ledger"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/svc-core-ledger"],
+      "options": {
+        "command": "pnpm exec prisma generate --config=apps/svc-core-ledger/prisma.config.cjs && node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -p apps/svc-core-ledger/tsconfig.build.json && node apps/svc-core-ledger/scripts/copy-generated-client.mjs"
+      }
+    },
+    "serve": {
+      "executor": "@nx/js:node",
+      "options": {
+        "buildTarget": "svc-core-ledger:build",
+        "runBuildTargetDependencies": true
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "options": {
+        "lintFilePatterns": ["apps/svc-core-ledger/src/**/*.ts"],
+        "eslintConfig": "apps/svc-core-ledger/eslint.config.mjs"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec prisma generate --config=apps/svc-core-ledger/prisma.config.cjs && node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc --noEmit -p apps/svc-core-ledger/tsconfig.app.json"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec vitest run --config apps/svc-core-ledger/vitest.config.ts --passWithNoTests"
+      }
+    }
+  }
+}

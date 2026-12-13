@@ -41,6 +41,9 @@ export * from './ovds/tax-categories';
 export * from './ovds/ovds.types';
 export * from './ovds/vat.types';
 export * from './ovds/ifrs.types';
+export * from './ovds/aabe.types';
+export * from './ovds/ifrs9-ecl';
+export * from './ovds/ifrs-sme';
 // Re-export the unified tax engine without VatResult (conflicts with @ovds/core)
 export type {
   TaxCalculationInput,

@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { OTP_MAX_REQUESTS } from '@ovds/shared';
 
 import { PrismaService } from './prisma.service';
-import { generateSecureToken, hashToken, secureCompare } from './security-utils';
+import { generateSecureToken, hashToken, secureCompare } from './security.util';
 
 
 @Injectable()

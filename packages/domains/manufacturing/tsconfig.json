@@ -22,8 +22,8 @@
     "incremental": true,
     "tsBuildInfoFile": "./dist/.tsbuildinfo",
     "paths": {
-      "@ovds/domains-projects": [
-        "packages/domains/projects/dist/index.d.ts"
+      "@ovds/features-projects": [
+        "packages/features/projects/src/index.ts"
       ]
     }
   },
@@ -36,10 +36,5 @@
     "tests",
     "**/*.spec.ts",
     "**/*.test.ts"
-  ],
-  "references": [
-    {
-      "path": "../projects"
-    }
   ]
 }

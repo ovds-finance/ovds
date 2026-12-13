@@ -1,4 +1,5 @@
 import { HistoricalTransactionSeederService } from '../historical-transaction-seeder.service';
+import * as createTenantClientModule from '../../createTenantClient';
 
 describe('Historical Transaction Seeder Structural Parity Verification', () => {
   let seederService: HistoricalTransactionSeederService;
@@ -25,7 +26,7 @@ describe('Historical Transaction Seeder Structural Parity Verification', () => {
       $transaction: jest.fn((callback) => callback(mockExtendedPrisma))
     };
 
-    jest.spyOn(require('@ovds/infra/createTenantClient'), 'createTenantClient')
+    jest.spyOn(createTenantClientModule, 'createTenantClient')
       .mockReturnValue(mockExtendedPrisma);
   });
 

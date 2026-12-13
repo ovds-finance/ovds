@@ -2,7 +2,7 @@
 
 ## 1. Data Access Architecture Translation
 
-| Laravel Concept | NestJS/Prisma Equivalent |
+| Nx Concept | NestJS/Prisma Equivalent |
 |----------------|--------------------------|
 | `Eloquent Model` | Prisma Client |
 | `Eloquent Query` | Prisma Client query |

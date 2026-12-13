@@ -11,7 +11,7 @@ metadata:
 # OVDS 3.0 UI/UX Reference
 
 Design principles and interaction patterns from Ovds 3.0 applied to the OVDS frontend.
-Ovds 3.0 is built with **Tailwind CSS + PHP/Laravel 9** on the backend; OVDS applies the
+Ovds 3.0 is built with **Tailwind CSS + PHP/Nx 9** on the backend; OVDS applies the
 same UX patterns using **React + Vite + Tailwind CSS**.
 
 ## When to Apply

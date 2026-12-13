@@ -9,7 +9,8 @@ export class DistributedLockManager {
   async acquireLock(tenantId: string, resourceKey: string, ttlMs = 15000): Promise<string | null> {
     const lockKey = `lock:tenant:${tenantId}:${resourceKey}`;
     const lockValue = crypto.randomUUID();
-    const result = await this.redis.set(lockKey, lockValue, 'NX' as any, 'PX' as any, ttlMs as any);
+    // EX ttl in seconds, NX = only set if not exists
+    const result = await this.redis.set(lockKey, lockValue, 'EX', Math.ceil(ttlMs / 1000), 'NX');
     return result === 'OK' ? lockValue : null;
   }
 

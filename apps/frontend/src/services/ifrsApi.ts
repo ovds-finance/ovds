@@ -116,22 +116,43 @@ export async function validateIfrs15(invoiceId: string): Promise<Ifrs15Validatio
   };
 }
 
-// -- IFRS Readiness Score ------------------------------------------------------
+// -- IFRS Readiness Score (backed by real AABE tier classification) -----------
 
 export async function getIfrsReadinessScore(companyId?: string): Promise<{
   score: number;
   grade: string;
-  tier: '1' | '2' | '3';
+  tier: '1' | '2' | '3' | string;
+  tierLabel?: string;
+  applicableStandard?: string;
+  requiredStandardCodes?: string[];
+  activeStandards?: number;
+  totalRequired?: number;
   checks: Array<{ id: string; label: string; status: 'ok' | 'warn' | 'pending'; detail: string }>;
+  classifiedAt?: string;
 }> {
   const q = companyId ? `?companyId=${companyId}` : '';
-  // Backend: GET /settings/ifrs/dashboard → IFRS readiness dashboard
-  const res = await api.get(`/settings/ifrs/dashboard${q}`).catch(() => ({ data: null }));
-  return res.data?.data ?? res.data ?? {
-    score: 0,
-    grade: 'N/A',
-    tier: '2' as const,
-    checks: [],
+  // Primary: AABE readiness endpoint (real tier + required standards per Directive 804/2013)
+  const res = await api.get(`/settings/aabe/readiness${q}`).catch(() => null);
+  if (res?.data?.data ?? res?.data) {
+    const d = res.data?.data ?? res.data;
+    return {
+      score: d.score ?? 0,
+      grade: d.grade ?? 'D',
+      // Normalise to '1'/'2'/'3' for backward compatibility
+      tier: (d.tier ?? 'TIER_2').replace('TIER_', '') as '1' | '2' | '3',
+      tierLabel:            d.tierLabel,
+      applicableStandard:   d.applicableStandard,
+      requiredStandardCodes: d.requiredStandardCodes,
+      activeStandards:      d.activeStandards,
+      totalRequired:        d.totalRequired,
+      checks:               d.checks ?? [],
+      classifiedAt:         d.classifiedAt,
+    };
+  }
+  // Fallback: legacy /settings/ifrs/dashboard
+  const fallback = await api.get(`/settings/ifrs/dashboard${q}`).catch(() => ({ data: null }));
+  return fallback.data?.data ?? fallback.data ?? {
+    score: 0, grade: 'N/A', tier: '2' as const, checks: [],
   };
 }
 

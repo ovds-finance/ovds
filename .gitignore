@@ -9,6 +9,7 @@ pnpm-debug.log*
 dist/
 build/
 *.tsbuildinfo
+azu/
 
 # Package build artifacts in source directories (should not be committed)
 packages/*/src/**/*.js
@@ -51,6 +52,12 @@ coverage/
 # Logs
 logs
 *.log
+
+# Debug artifacts — captured CLI output dumped into app directories
+apps/backend/listfiles.txt
+apps/backend/vitest-backend.txt
+apps/frontend/tsc-fe.txt
+apps/frontend/tsc-fe-8g.txt
 
 # Runtime data
 pids

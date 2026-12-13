@@ -19,7 +19,7 @@ export async function computeRequestSignature(
   const payloadString = JSON.stringify(payload);
   const message = `${timestamp}.${payloadString}`;
 
-  if (typeof globalThis !== 'undefined' && (globalThis as any).crypto?.subtle) {
+  if (typeof globalThis !== 'undefined' && (globalThis as { crypto?: { subtle?: unknown } }).crypto?.subtle) {
     const enc = new TextEncoder();
     const key = await crypto.subtle.importKey(
       'raw',

@@ -1,3 +1,4 @@
+import * as crypto from 'crypto';
 import { PrismaClient, Prisma, Decimal } from '@ovds/database';
 
 export interface CurrencyRate {
@@ -79,7 +80,7 @@ export class CurrencyConverter {
       return this.rateCache.get(cacheKey)!;
     }
 
-    const directRate = await this.prisma.currencyRate.findFirst({
+    const directRate = await this.prisma.currencyrate.findFirst({
       where: {
         fromCurrency,
         toCurrency,
@@ -94,13 +95,13 @@ export class CurrencyConverter {
         toCurrency: directRate.toCurrency,
         rate: Number(directRate.rate),
         date: directRate.date,
-        source: directRate.source,
+        source: directRate.source ?? '',
       };
       this.rateCache.set(cacheKey, rate);
       return rate;
     }
 
-    const reverseRate = await this.prisma.currencyRate.findFirst({
+    const reverseRate = await this.prisma.currencyrate.findFirst({
       where: {
         fromCurrency: toCurrency,
         toCurrency: fromCurrency,
@@ -162,7 +163,7 @@ export class CurrencyConverter {
     date: Date = new Date(),
     source: string = 'MANUAL'
   ): Promise<void> {
-    await this.prisma.currencyRate.upsert({
+    await this.prisma.currencyrate.upsert({
       where: {
         fromCurrency_toCurrency_date: {
           fromCurrency,
@@ -171,7 +172,7 @@ export class CurrencyConverter {
         },
       },
       update: { rate, source },
-      create: { fromCurrency, toCurrency, rate, date, source },
+      create: { id: crypto.randomUUID(), fromCurrency, toCurrency, rate, date, source },
     });
 
     this.clearCache();
@@ -183,7 +184,7 @@ export class CurrencyConverter {
     startDate: Date,
     endDate: Date
   ): Promise<CurrencyRate[]> {
-    const rates = await this.prisma.currencyRate.findMany({
+    const rates = await this.prisma.currencyrate.findMany({
       where: {
         fromCurrency,
         toCurrency,
@@ -192,12 +193,12 @@ export class CurrencyConverter {
       orderBy: { date: 'asc' },
     });
 
-    return rates.map((r: { fromCurrency: string; toCurrency: string; rate: Decimal; date: Date; source: string }) => ({
+    return rates.map((r) => ({
       fromCurrency: r.fromCurrency,
       toCurrency: r.toCurrency,
       rate: Number(r.rate),
       date: r.date,
-      source: r.source,
+      source: r.source ?? '',
     }));
   }
 

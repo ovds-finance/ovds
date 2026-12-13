@@ -223,7 +223,7 @@ export function buildTaxpayerDeclaration(params: {
   const payloadJson = JSON.stringify(payload);
   let signature: string;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { createHash } = require('crypto') as typeof import('crypto');
     signature = `sha256-${createHash('sha256').update(payloadJson).digest('hex')}`;
   } catch {

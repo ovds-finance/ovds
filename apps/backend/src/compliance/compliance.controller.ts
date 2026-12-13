@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -92,79 +92,6 @@ export class ComplianceController {
   removeCertificate(@Param('id') id: string) {
     return this.complianceService.removeCertificate(id);
   }
-
-  @Get('eims/registrations')
-  @Roles('ADMIN', 'COMPLIANCE', 'FINANCE')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'List EIMS registrations' })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false })
-  @ApiQuery({ name: 'invoiceId', required: false })
-  listRegistrations(@Query() query: Record<string, unknown>) {
-    return this.complianceService.findRegistrations(query);
-  }
-
-  @Get('eims/registrations/:id')
-  @Roles('ADMIN', 'COMPLIANCE', 'FINANCE')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get registration by ID' })
-  getRegistration(@Param('id') id: string) {
-    return this.complianceService.findRegistration(id);
-  }
-
-  @Post('eims/registrations')
-  @Roles('ADMIN', 'COMPLIANCE')
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create registration' })
-  createRegistration(@Body() data: Record<string, unknown>) {
-    return this.complianceService.createRegistration(data);
-  }
-
-  @Post('eims/registrations/:id/cancel')
-  @Roles('ADMIN', 'COMPLIANCE')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cancel registration' })
-  cancelRegistration(@Param('id') id: string, @Body() body: { reason: string }) {
-    return this.complianceService.cancelRegistration(id, body.reason);
-  }
-
-  @Post('eims/registrations/:id/verify')
-  @Roles('ADMIN', 'COMPLIANCE')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Verify registration' })
-  verifyRegistration(@Param('id') id: string) {
-    return this.complianceService.verifyRegistration(id);
-  }
-
-  @Get('eims/receipts')
-  @Roles('ADMIN', 'COMPLIANCE', 'FINANCE')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'List EIMS receipts' })
-  listReceipts(@Query() query: Record<string, unknown>) {
-    return this.complianceService.findReceipts(query);
-  }
-
-  @Post('eims/receipts')
-  @Roles('ADMIN', 'COMPLIANCE')
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create receipt' })
-  createReceipt(@Body() data: Record<string, unknown>) {
-    return this.complianceService.createReceipt(data);
-  }
-
-  @Get('eims/bulk-jobs')
-  @Roles('ADMIN', 'COMPLIANCE')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'List bulk jobs' })
-  listBulkJobs(@Query() query: Record<string, unknown>) {
-    return this.complianceService.findBulkJobs(query);
-  }
-
-  @Post('eims/bulk-jobs')
-  @Roles('ADMIN', 'COMPLIANCE')
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create bulk job' })
-  createBulkJob(@Body() data: Record<string, unknown>) {
-    return this.complianceService.createBulkJob(data);
-  }
 }
+// EIMS sub-routes (registrations, receipts, bulk-jobs) are handled by ComplianceEimsController.
+// See: compliance/compliance-eims.controller.ts

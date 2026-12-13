@@ -6,7 +6,7 @@ import * as Sentry from '@sentry/node';
 
 @Injectable()
 export class SentryTenantInterceptor implements NestInterceptor {
-  intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest();
     const tenantId = request['tenantId'] || 'UNKNOWN_TENANT';
     const userId = request['user']?.id || 'ANONYMOUS_USER';

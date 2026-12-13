@@ -20,7 +20,7 @@ export class AirGappedLicenseGuard implements CanActivate {
         throw new UnauthorizedException('Invalid or expired enterprise license.');
       }
       return true;
-    } catch (error) {
+    } catch (_error) {
       throw new UnauthorizedException('License validation failed.');
     }
   }

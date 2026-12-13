@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { PrismaClient } from '@ovds/database';
+import { PrismaClient, CompanyType } from '@ovds/database';
 import { createTenantClient } from '@ovds/shared-domains-infra';
 
 interface RestoredDataPayload { metadata: { id: string; subdomain: string; name: string }; chartOfAccounts: any[]; generalLedger: any[]; }
@@ -15,7 +15,7 @@ export class TenantRestorationService {
     const { id: tenantId, subdomain, name } = payload.metadata;
 
     await this.basePrisma.$transaction(async (tx) => {
-      await tx.tenant.upsert({ where: { id: tenantId }, update: { subdomain, name }, create: { id: tenantId, subdomain, name } });
+      await tx.company.upsert({ where: { id: tenantId }, update: { subdomain, name }, create: { id: tenantId, subdomain, name, type: CompanyType.SMALL_BUSINESS } });
     });
 
     const tenantPrisma = createTenantClient(new PrismaClient(), { tenantId, subdomain });
@@ -24,10 +24,10 @@ export class TenantRestorationService {
         await tx.journalLine.deleteMany();
         await tx.journalEntry.deleteMany();
         await tx.account.deleteMany();
-        await tx.account.createMany({ data: payload.chartOfAccounts.map((coa: any) => ({ ...coa, tenantId })) });
+        await tx.account.createMany({ data: payload.chartOfAccounts.map((coa: any) => ({ ...coa, companyId: tenantId })) });
         for (const entry of payload.generalLedger) {
-          await tx.journalEntry.create({ data: { id: entry.id, tenantId, reference: entry.reference, description: entry.description, postedAt: new Date(entry.postedAt) } });
-          await tx.journalLine.createMany({ data: entry.journalLine.map((line: any) => ({ ...line, journalEntryId: entry.id, tenantId })) });
+          await tx.journalEntry.create({ data: { id: entry.id, companyId: tenantId, reference: entry.reference, description: entry.description, date: new Date(entry.date) } });
+          await tx.journalLine.createMany({ data: entry.journalLine.map((line: any) => ({ ...line, journalEntryId: entry.id, companyId: tenantId })) });
         }
       });
       return tenantId;

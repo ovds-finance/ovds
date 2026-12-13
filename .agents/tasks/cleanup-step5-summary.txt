@@ -274,7 +274,7 @@ SECTION 3 — UNUSED / UNLISTED DEPENDENCIES (277 files with import issues)
     @tanstack/react-query, axios, socket.io-client, i18next, date-fns, @ovds/shared
     [DEV] @types/big.js
 
-  apps/authority/package.json:
+  apps/external auditor/package.json:
     big.js, @ovds/shared
     [DEV] @types/big.js
 
@@ -332,7 +332,7 @@ SECTION 3 — UNUSED / UNLISTED DEPENDENCIES (277 files with import issues)
   apps/frontend/src/context/AppModuleRegistry.tsx → @ovds/features
   packages/banking/src/prisma/prisma.service.ts → @prisma/adapter-mariadb
   packages/modules/sales/backend/...            → @ovds/shared
-  apps/authority/src/test/setup.ts              → @testing-library/jest-dom
+  apps/external auditor/src/test/setup.ts              → @testing-library/jest-dom
   packages/shared/vitest.config.ts              → @vitest/coverage-v8
   (multiple project.json files)                 → @nx/eslint (executor plugin)
 

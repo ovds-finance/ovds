@@ -2722,7 +2722,7 @@
                 "script": "build:backend"
               },
               "metadata": {
-                "scriptContent": "nx build modules-accounting-backend",
+                "scriptContent": "nx build modules-accounting",
                 "runCommand": "pnpm run build:backend"
               },
               "configurations": {},
@@ -2773,7 +2773,7 @@
                 "script": "test:backend"
               },
               "metadata": {
-                "scriptContent": "nx test modules-accounting-backend",
+                "scriptContent": "nx test modules-accounting",
                 "runCommand": "pnpm run test:backend"
               },
               "configurations": {},

@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  ovds:
+    image: ovds/ovds:latest
+    container_name: ovds
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - LOCALE=en-US
+      - DB_HOST=usc-db
+      - DB_PORT=3306
+      - DB_DATABASE=usc
+      - DB_USERNAME=usc
+      - DB_PASSWORD=usc_secure_password
+      - DB_PREFIX=ak_
+      - COMPANY_NAME=My Company
+      - COMPANY_EMAIL=admin@example.com
+      - ADMIN_EMAIL=admin@example.com
+      - ADMIN_PASSWORD=changeme123
+    volumes:
+      - ovds-data:/var/www/html/storage
+    depends_on:
+      - usc-db
+
+  ovds-db:
+    image: mariadb:10.6
+    container_name: ovds-db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_secure_password
+      - MYSQL_DATABASE=ovds
+      - MYSQL_USER=ovds
+      - MYSQL_PASSWORD=ovds_secure_password
+    volumes:
+      - ovds-db-data:/var/lib/mysql
+
+volumes:
+  ovds-data:
+  ovds-db-data:

@@ -1,0 +1,607 @@
+// svc-core-ledger — Prisma multi-tenant schema
+// Source: .claude/skills/enterprise-architect/skill.md (§1-§4, §7.1) merged with the
+// Akaunting double-entry blueprint in the task prompt.
+//
+// Isolation contract (SKILL.md §2): every tenant-owned table carries tenantId +
+// organizationUnitId, createdAt/updatedAt/deletedAt (soft delete), and a composite
+// [tenantId, createdAt] index. The Prisma $extends tenant client (src/prisma)
+// injects tenantId/organizationUnitId on writes and scopes reads to the
+// AsyncLocalStorage context; PostgreSQL RLS is the second defense-in-depth layer
+// (applied by migration SQL, not expressible in Prisma schema).
+//
+// Money (SKILL.md §4): DECIMAL(20,6) everywhere via @db.Decimal(20, 6). Never Float,
+// never JavaScript number arithmetic in services (decimal.js, ROUND_HALF_UP).
+//
+// This schema is deliberately standalone (database-per-service, SKILL.md §3) and is
+// NOT merged into packages/database/prisma/schema.prisma: the OVDS main schema is
+// MySQL + companyId tenancy (AGENTS.md), while this service mandates PostgreSQL +
+// tenantId. Model names therefore intentionally avoid pointing at main-schema models.
+
+generator client {
+  provider = "prisma-client-js"
+  // Service-owned client so this schema never collides with @ovds/database output.
+  output   = "../src/generated/prisma-ledger"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Prisma 7: connection URL lives in ../prisma.config.cjs, not the schema (repo pattern).
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum TenantIsolationTier {
+  ROW // shared tables, tenantId scoping (SME / NGO / construction tiers)
+  SCHEMA // dedicated PostgreSQL schema per tenant (enterprise tier)
+  DATABASE // dedicated PostgreSQL instance per tenant (bank / government tier)
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum ContactType {
+  CUSTOMER
+  VENDOR
+  BOTH
+}
+
+enum DocumentType {
+  INVOICE
+  BILL
+}
+
+enum DocumentStatus {
+  DRAFT
+  SENT
+  RECEIVED
+  PARTIAL
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum TaxType {
+  NORMAL // added on top of the line subtotal
+  INCLUSIVE // extracted from the line price
+  COMPOUND // calculated after normal taxes
+}
+
+enum JournalStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+enum RecurringFrequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum CompanyRole {
+  OWNER // full access incl. user management and company settings
+  ACCOUNTANT // approve/void documents, chart of accounts, reports
+  BOOKKEEPER // drafts + payments only
+  VIEWER // read-only
+}
+
+// ==========================================
+// TENANCY ROOT (svc-iam-tenant owns provisioning; mirrored here for FK integrity)
+// ==========================================
+
+model Tenant {
+  id            String              @id @default(uuid()) @db.Uuid
+  code          String              @unique // stable slug, e.g. "et-mobcom"
+  name          String
+  baseCurrency  String              @default("ETB") @db.VarChar(3)
+  isolationTier TenantIsolationTier @default(ROW)
+  isActive      Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  deletedAt     DateTime?
+
+  organizationUnits  OrganizationUnit[]
+  accounts           Account[]
+  bankAccounts       BankAccount[]
+  contacts           Contact[]
+  taxRates           TaxRate[]
+  items              Item[]
+  documents          Document[]
+  transactions       Transaction[]
+  journalEntries     JournalEntry[]
+  fiscalPeriods      FiscalPeriod[]
+  recurringSchedules RecurringSchedule[]
+  outboxEvents       OutboxEvent[]
+  processedEvents    ProcessedEvent[]
+  auditLogs          AuditLog[]
+
+  @@map("tenants")
+}
+
+model OrganizationUnit {
+  id        String             @id @default(uuid()) @db.Uuid
+  tenantId  String             @db.Uuid
+  tenant    Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code      String
+  name      String
+  parentId  String?            @db.Uuid
+  parent    OrganizationUnit?  @relation("OrgUnitTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  OrganizationUnit[] @relation("OrgUnitTree")
+  isActive  Boolean            @default(true)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  deletedAt DateTime?
+
+  accounts           Account[]
+  bankAccounts       BankAccount[]
+  contacts           Contact[]
+  taxRates           TaxRate[]
+  items              Item[]
+  documents          Document[]
+  transactions       Transaction[]
+  journalEntries     JournalEntry[]
+  fiscalPeriods      FiscalPeriod[]
+  recurringSchedules RecurringSchedule[]
+  outboxEvents       OutboxEvent[]
+  processedEvents    ProcessedEvent[]
+  auditLogs          AuditLog[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, createdAt])
+  @@map("organization_units")
+}
+
+// ==========================================
+// CHART OF ACCOUNTS & BANKING
+// ==========================================
+
+model Account {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  code               String // e.g. "1000", "1100"
+  name               String
+  type               AccountType
+  parentId           String?          @db.Uuid
+  parent             Account?         @relation("AccountTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children           Account[]        @relation("AccountTree")
+  currencyCode       String           @db.VarChar(3)
+  isSystem           Boolean          @default(false) // protects AR/AP/Retained Earnings/tax accounts from deletion
+  systemCode         String? // "CASH" | "AR" | "AP" | "SALES_TAX" | "PURCHASE_TAX" | "RETAINED_EARNINGS" | ...
+  isActive           Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  bankAccount   BankAccount?
+  journalLines  JournalLine[]
+  documentItems DocumentItem[]
+  itemsSale     Item[]         @relation("ItemSaleAccount")
+  itemsPurchase Item[]         @relation("ItemPurchaseAccount")
+
+  @@unique([tenantId, organizationUnitId, code])
+  @@index([tenantId, organizationUnitId, systemCode])
+  @@index([tenantId, createdAt])
+  @@map("accounts")
+}
+
+model BankAccount {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  accountId          String           @unique @db.Uuid // 1-to-1 link to an ASSET account in the chart
+  account            Account          @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  name               String
+  accountNumber      String? // encrypted at the application layer before persistence (SKILL.md §5.3)
+  bankName           String?
+  currencyCode       String           @default("ETB") @db.VarChar(3)
+  openingBalance     Decimal          @default(0) @db.Decimal(20, 6)
+  isActive           Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  transactions Transaction[]
+
+  @@index([tenantId, organizationUnitId, createdAt])
+  @@map("bank_accounts")
+}
+
+// ==========================================
+// PERIOD CONTROL (posted entries into a closed period are rejected by services)
+// ==========================================
+
+model FiscalPeriod {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  code               String // e.g. "2026-01"
+  startsAt           DateTime
+  endsAt             DateTime
+  isClosed           Boolean          @default(false)
+  closedAt           DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  journalEntries JournalEntry[]
+
+  @@unique([tenantId, organizationUnitId, code])
+  @@index([tenantId, organizationUnitId, startsAt, endsAt])
+  @@index([tenantId, createdAt])
+  @@map("fiscal_periods")
+}
+
+// ==========================================
+// CONTACTS, ITEMS & TAXES
+// ==========================================
+
+model Contact {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  type               ContactType
+  name               String
+  email              String?
+  phone              String?
+  taxNumber          String? // TIN — field-level encrypted at rest (SKILL.md §5.3)
+  currencyCode       String           @default("ETB") @db.VarChar(3)
+  address            String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  documents    Document[]
+  transactions Transaction[]
+
+  @@index([tenantId, organizationUnitId, type])
+  @@index([tenantId, createdAt])
+  @@map("contacts")
+}
+
+model TaxRate {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  name               String // e.g. "VAT 15%"
+  rate               Decimal          @db.Decimal(20, 6) // percent, e.g. 15.000000
+  type               TaxType          @default(NORMAL)
+  isActive           Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  documentItemTaxes DocumentItemTax[]
+
+  @@index([tenantId, organizationUnitId, createdAt])
+  @@map("tax_rates")
+}
+
+model Item {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  name               String
+  sku                String?
+  description        String?
+  salePrice          Decimal          @default(0) @db.Decimal(20, 6)
+  purchasePrice      Decimal          @default(0) @db.Decimal(20, 6)
+  saleAccountId      String?          @db.Uuid
+  saleAccount        Account?         @relation("ItemSaleAccount", fields: [saleAccountId], references: [id], onDelete: SetNull)
+  purchaseAccountId  String?          @db.Uuid
+  purchaseAccount    Account?         @relation("ItemPurchaseAccount", fields: [purchaseAccountId], references: [id], onDelete: SetNull)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  documentItems DocumentItem[]
+
+  @@index([tenantId, organizationUnitId, createdAt])
+  @@map("items")
+}
+
+// ==========================================
+// DOCUMENTS (INVOICES & BILLS) — commercial intent, not cash movement
+// ==========================================
+
+model Document {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  type               DocumentType
+  documentNumber     String // e.g. "INV-0001" / "BILL-0001"
+  status             DocumentStatus   @default(DRAFT)
+  contactId          String           @db.Uuid
+  contact            Contact          @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  issueDate          DateTime
+  dueDate            DateTime
+  currencyCode       String           @default("ETB") @db.VarChar(3)
+  currencyRate       Decimal          @default(1) @db.Decimal(20, 6) // rate to tenant base currency
+  subtotal           Decimal          @db.Decimal(20, 6)
+  discountTotal      Decimal          @default(0) @db.Decimal(20, 6)
+  taxTotal           Decimal          @default(0) @db.Decimal(20, 6)
+  totalAmount        Decimal          @db.Decimal(20, 6)
+  amountPaid         Decimal          @default(0) @db.Decimal(20, 6)
+  notes              String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  items          DocumentItem[]
+  transactions   Transaction[]
+  journalEntries JournalEntry[]
+
+  @@unique([tenantId, organizationUnitId, type, documentNumber])
+  @@index([tenantId, organizationUnitId, type, status])
+  @@index([tenantId, createdAt])
+  @@map("documents")
+}
+
+model DocumentItem {
+  id                 String    @id @default(uuid()) @db.Uuid
+  tenantId           String    @db.Uuid
+  organizationUnitId String    @db.Uuid
+  documentId         String    @db.Uuid
+  document           Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  itemId             String?   @db.Uuid
+  item               Item?     @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  accountId          String    @db.Uuid // INCOME account for invoices, EXPENSE/ASSET account for bills
+  account            Account   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  name               String
+  description        String?
+  quantity           Decimal   @db.Decimal(20, 6)
+  unitPrice          Decimal   @db.Decimal(20, 6)
+  discount           Decimal   @default(0) @db.Decimal(20, 6)
+  taxAmount          Decimal   @default(0) @db.Decimal(20, 6)
+  lineTotal          Decimal   @db.Decimal(20, 6)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deletedAt          DateTime?
+
+  taxes DocumentItemTax[]
+
+  @@index([tenantId, organizationUnitId, documentId])
+  @@index([tenantId, createdAt])
+  @@map("document_items")
+}
+
+model DocumentItemTax {
+  id                 String       @id @default(uuid()) @db.Uuid
+  tenantId           String       @db.Uuid
+  organizationUnitId String       @db.Uuid
+  documentItemId     String       @db.Uuid
+  documentItem       DocumentItem @relation(fields: [documentItemId], references: [id], onDelete: Cascade)
+  taxRateId          String       @db.Uuid
+  taxRate            TaxRate      @relation(fields: [taxRateId], references: [id], onDelete: Restrict)
+  name               String
+  amount             Decimal      @db.Decimal(20, 6)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  deletedAt          DateTime?
+
+  @@index([tenantId, organizationUnitId, documentItemId])
+  @@index([tenantId, createdAt])
+  @@map("document_item_taxes")
+}
+
+// ==========================================
+// CASH / BANK TRANSACTIONS — actual money movement against a BankAccount
+// ==========================================
+
+model Transaction {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  type               TransactionType
+  bankAccountId      String           @db.Uuid
+  bankAccount        BankAccount      @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  documentId         String?          @db.Uuid
+  document           Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  contactId          String?          @db.Uuid
+  contact            Contact?         @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  paidAt             DateTime
+  amount             Decimal          @db.Decimal(20, 6)
+  currencyCode       String           @default("ETB") @db.VarChar(3)
+  currencyRate       Decimal          @default(1) @db.Decimal(20, 6)
+  reference          String?
+  description        String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  journalEntries JournalEntry[]
+
+  @@index([tenantId, organizationUnitId, paidAt])
+  @@index([tenantId, createdAt])
+  @@map("transactions")
+}
+
+// ==========================================
+// DOUBLE-ENTRY GENERAL LEDGER (IMMUTABLE) — SUM(debits) === SUM(credits)
+// Posted rows are never updated/deleted; corrections are reversal entries (§4).
+// ==========================================
+
+model JournalEntry {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  fiscalPeriodId     String?          @db.Uuid
+  fiscalPeriod       FiscalPeriod?    @relation(fields: [fiscalPeriodId], references: [id], onDelete: SetNull)
+  date               DateTime
+  description        String
+  reference          String?
+  status             JournalStatus    @default(POSTED)
+  documentId         String?          @db.Uuid
+  document           Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  transactionId      String?          @db.Uuid
+  transaction        Transaction?     @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  isReversal         Boolean          @default(false)
+  reversedId         String?          @db.Uuid // points at the original entry when isReversal = true
+  reversedBy         JournalEntry?    @relation("JournalReversal", fields: [reversedId], references: [id], onDelete: SetNull)
+  reverses           JournalEntry[]   @relation("JournalReversal")
+  idempotencyKey     String? // client/relay supplied; unique per tenant (§3 exactly-once)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  lines JournalLine[]
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, organizationUnitId, date])
+  @@index([tenantId, createdAt])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id                 String       @id @default(uuid()) @db.Uuid
+  tenantId           String       @db.Uuid // denormalized for tenant-scoped aggregation without joins
+  organizationUnitId String       @db.Uuid
+  journalEntryId     String       @db.Uuid
+  journalEntry       JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  accountId          String       @db.Uuid
+  account            Account      @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  debit              Decimal      @default(0) @db.Decimal(20, 6)
+  credit             Decimal      @default(0) @db.Decimal(20, 6)
+  description        String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  deletedAt          DateTime?
+
+  @@index([tenantId, organizationUnitId, accountId])
+  @@index([tenantId, journalEntryId])
+  @@index([tenantId, createdAt])
+  @@map("journal_lines")
+}
+
+// ==========================================
+// RECURRING DOCUMENTS (scheduled billing templates)
+// ==========================================
+
+model RecurringSchedule {
+  id                 String             @id @default(uuid()) @db.Uuid
+  tenantId           String             @db.Uuid
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String             @db.Uuid
+  organizationUnit   OrganizationUnit   @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  templateDocId      String             @db.Uuid // template Document cloned on each run
+  frequency          RecurringFrequency
+  nextRunDate        DateTime
+  endDate            DateTime?
+  autoSend           Boolean            @default(false)
+  isActive           Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  deletedAt          DateTime?
+
+  @@index([tenantId, organizationUnitId, isActive, nextRunDate])
+  @@index([tenantId, createdAt])
+  @@map("recurring_schedules")
+}
+
+// ==========================================
+// EVENTING: TRANSACTIONAL OUTBOX + IDEMPOTENT CONSUMERS (SKILL.md §3)
+// ==========================================
+
+model OutboxEvent {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  eventId            String           @unique @db.Uuid // Kafka message key / consumer dedupe key
+  eventType          String // e.g. "ledger.journal.posted.v1"
+  aggregateType      String // e.g. "JournalEntry" | "Document" | "Transaction"
+  aggregateId        String           @db.Uuid
+  payload            Json // base-currency decimal strings only — never JS numbers for money
+  status             OutboxStatus     @default(PENDING)
+  attempts           Int              @default(0)
+  availableAt        DateTime         @default(now())
+  publishedAt        DateTime?
+  lastError          String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  @@index([tenantId, organizationUnitId, status, availableAt])
+  @@index([tenantId, createdAt])
+  @@map("outbox_events")
+}
+
+model ProcessedEvent {
+  eventId            String           @id @db.Uuid // PK = dedupe key (§3.3 exactly-once consumers)
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  consumer           String // consuming service name, e.g. "svc-workflow-audit"
+  processedAt        DateTime         @default(now())
+  createdAt          DateTime         @default(now())
+
+  @@unique([consumer, eventId])
+  @@index([tenantId, createdAt])
+  @@map("processed_events")
+}
+
+// ==========================================
+// IMMUTABLE AUDIT TRAIL (SKILL.md §5.2) — append-only; partition by month in PG.
+// ==========================================
+
+model AuditLog {
+  id                 String           @id @default(uuid()) @db.Uuid
+  tenantId           String           @db.Uuid
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationUnitId String           @db.Uuid
+  organizationUnit   OrganizationUnit @relation(fields: [organizationUnitId], references: [id], onDelete: Cascade)
+  actorId            String?          @db.Uuid
+  correlationId      String?
+  entity             String
+  entityId           String           @db.Uuid
+  action             String // CREATE | UPDATE | POST | REVERSE | VOID | ...
+  before             Json?
+  after              Json?
+  ipAddress          String?
+  userAgent          String?
+  createdAt          DateTime         @default(now())
+
+  @@index([tenantId, organizationUnitId, entity, entityId])
+  @@index([tenantId, createdAt])
+  @@map("audit_logs")
+}

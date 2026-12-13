@@ -96,7 +96,7 @@ export class VatMirrorMatchService {
     const periodEnd   = new Date(periodStart);
     periodEnd.setMonth(periodEnd.getMonth() + 1);
 
-    const registrations = await (this.prisma as any).eimsRegistration.findMany({
+    const registrations = await this.prisma.eimsRegistration.findMany({
       where: {
         status: 'REGISTERED',
         ackDate: { gte: periodStart, lt: periodEnd },

@@ -47,7 +47,7 @@ export class BulkChartSeederService {
 
     let itemsSeeded = 0;
 
-    await (prisma as any).$transaction(async (tx: any) => {
+    await prisma.$transaction(async (tx) => {
       for (const account of accountsMatrix) {
         // Upsert enforces dynamic idempotency across parallel execution scopes [Sec. 42]
         await tx.accountType.upsert({

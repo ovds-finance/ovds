@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 
 /** Renders children only for authenticated users; otherwise redirects to /login. */
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {

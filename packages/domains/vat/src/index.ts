@@ -8,17 +8,17 @@
  *
  * Scope: backend (scope:backend, type:domain, domain:vat)
  */
-export * from './dto';
-export { VatService } from './lib/vat.service';
-export type { VatRepository, VatDeclarationEntity } from './lib/vat.service';
-export { PrismaVatRepository } from './lib/prisma-vat.repository';
+export * from './dto.js';
+export { VatService } from './lib/vat.service.js';
+export type { VatRepository, VatDeclarationEntity } from './lib/vat.service.js';
+export { PrismaVatRepository } from './lib/prisma-vat.repository.js';
 export {
   VAT_REPOSITORY,
   SubmitVatDeclarationHandler,
   GetVatSummaryHandler,
-} from './lib/handlers';
+} from './lib/handlers.js';
 export type {
   SubmitVatDeclarationCommand,
   GetVatSummaryQuery,
   VatSummaryResult,
-} from './lib/handlers';
+} from './lib/handlers.js';

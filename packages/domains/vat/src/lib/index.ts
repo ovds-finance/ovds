@@ -1,1 +1,1 @@
-export { VatService } from './vat.service';
+export { VatService } from './vat.service.js';

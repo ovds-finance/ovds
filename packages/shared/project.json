@@ -65,6 +65,12 @@
         "cwd": "packages/shared"
       },
       "cache": false
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "options": {
+        "lintFilePatterns": ["packages/shared/**/*.ts", "packages/shared/**/*.tsx"]
+      }
     }
   }
 }

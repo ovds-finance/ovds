@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useAnimatedValue } from '../../hooks';
+import { useFinancialHealth } from '../../hooks/useFinancialHealth';
 import api from '../../services/api';
 import { fmtCurrency } from '../../utils/fmt';
 import IASBUpdateBanner from '../iasbUpdateBanner';
@@ -74,17 +75,17 @@ const AnimBar: React.FC<{ pct: number; color: string; delay?: number }> = ({ pct
 
 const FinancialHealthWidget: React.FC<FinancialHealthWidgetProps> = ({ currency }) => {
   const [summary, setSummary] = useState<any>(null);
-  const [healthScore, setHealthScore] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  // Real KPI-based health score from the new endpoint
+  const { healthScore: kpiScore } = useFinancialHealth();
 
   useEffect(() => {
     Promise.all([
       api.get('/ovds/reports/financial-summary', { headers: { 'x-background': '1' } } as any),
-      api.get('/ovds/reports/health-score', { headers: { 'x-background': '1' } } as any).catch(() => ({ data: null })),
     ])
-      .then(([sRes, hRes]) => {
+      .then(([sRes]) => {
         setSummary(sRes.data.data || sRes.data);
-        if (hRes.data) setHealthScore(hRes.data.data || hRes.data);
       })
       .catch(() => {
         // silently handled — widget shows stale/empty state
@@ -93,7 +94,7 @@ const FinancialHealthWidget: React.FC<FinancialHealthWidgetProps> = ({ currency 
   }, []);
 
   const fmt = (n: number) => fmtCurrency(n, currency);
-  const overallScore = useAnimatedValue(healthScore?.overall ?? 0, { duration: 900 });
+  const overallScore = useAnimatedValue(kpiScore?.overall ?? 0, { duration: 900 });
 
   const kpis = [
     {
@@ -298,35 +299,58 @@ const FinancialHealthWidget: React.FC<FinancialHealthWidgetProps> = ({ currency 
         </div>
       )}
 
-      {/* Health score ring */}
-      {healthScore && healthScore.components && Array.isArray(healthScore.components) && (
+      {/* Health score ring — real KPI breakdown */}
+      {kpiScore && (
         <div
           className="flex items-center gap-4 p-4 rounded-xl mb-4"
           style={{ background: 'var(--surface-alt)', border: '1px solid var(--border)' }}
         >
-          <ScoreRing score={healthScore.overall ?? 0} />
+          <ScoreRing score={kpiScore.overall ?? 0} />
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-bold" style={{ color: 'var(--text)' }}>Health Score</p>
+              <div>
+                <p className="text-xs font-bold" style={{ color: 'var(--text)' }}>Financial Health</p>
+                <p className="text-[9px]" style={{ color: 'var(--text-4)' }}>
+                  {kpiScore.status === 'HEALTHY' ? '✓ All KPIs on track' : kpiScore.status === 'WATCHLIST' ? '⚠ Some KPIs need attention' : '⛔ Critical KPIs detected'}
+                </p>
+              </div>
               <span className="text-[10px] font-semibold tabular-nums" style={{ color: 'var(--text-4)' }}>
                 {overallScore}/100
               </span>
             </div>
-            <div className="space-y-2">
-              {healthScore.components.map((c: any, i: number) => (
-                <div key={c.label || i} className="space-y-0.5">
+            <div className="space-y-1.5">
+              {(kpiScore.kpis ?? []).map((kpi, i) => (
+                <div key={kpi.label} className="space-y-0.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px]" style={{ color: 'var(--text-3)' }}>{c.label || 'Component'}</span>
-                    <span className="text-[10px] font-bold tabular-nums" style={{ color: 'var(--text-2)' }}>{c.score ?? 0}%</span>
+                    <span className="text-[10px]" style={{ color: 'var(--text-3)' }}>
+                      {kpi.label}
+                    </span>
+                    <span
+                      className="text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded-full"
+                      style={{
+                        background: kpi.status === 'HEALTHY' ? 'var(--sys-state-success)' : kpi.status === 'WATCHLIST' ? 'var(--sys-state-alert)' : 'var(--sys-state-critical)',
+                        color:      kpi.status === 'HEALTHY' ? 'var(--sys-state-success-text)' : kpi.status === 'WATCHLIST' ? 'var(--sys-state-alert-text)' : 'var(--sys-state-critical-text)',
+                      }}
+                    >
+                      {kpi.formatted}
+                    </span>
                   </div>
                   <AnimBar
-                    pct={c.score ?? 0}
-                    color={(c.score ?? 0) >= 70 ? 'bg-pro-indigo' : (c.score ?? 0) >= 40 ? 'bg-pro-amber' : 'bg-pro-rose'}
-                    delay={i * 80}
+                    pct={kpi.status === 'HEALTHY' ? 100 : kpi.status === 'WATCHLIST' ? 55 : 20}
+                    color={kpi.status === 'HEALTHY' ? 'bg-pro-indigo' : kpi.status === 'WATCHLIST' ? 'bg-pro-amber' : 'bg-pro-rose'}
+                    delay={i * 60}
                   />
                 </div>
               ))}
             </div>
+            {kpiScore.topRisks && kpiScore.topRisks.length > 0 && (
+              <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
+                <p className="text-[9px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-4)' }}>Top Risks</p>
+                {kpiScore.topRisks.map((risk, i) => (
+                  <p key={i} className="text-[9px] leading-tight" style={{ color: 'var(--text-3)' }}>• {risk}</p>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

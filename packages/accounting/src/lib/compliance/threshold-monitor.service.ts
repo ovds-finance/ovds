@@ -48,10 +48,10 @@ export class ThresholdMonitorService {
       : [];
 
     const tenantAggregate = rawAnalytics.find(
-      (row: any) => (row as any).tenantId === tenantId,
+      (row: { tenantId?: string }) => row.tenantId === tenantId,
     );
     const trailingRevenueCents = tenantAggregate
-      ? BigInt((tenantAggregate as any).totalCents ?? 0)
+      ? BigInt(String(tenantAggregate.totalCents ?? 0))
       : 0n;
 
     const hasBreached = trailingRevenueCents >= ThresholdMonitorService.THRESHOLD_CENTS;
@@ -81,7 +81,8 @@ export class ThresholdMonitorService {
       // 2. Write an immutable compliance alert to the audit log so regulators
       //    can see when the threshold was first breached.
       try {
-        await (this.prisma as any).auditLog?.create?.({
+        const auditLogCreate = ((this.prisma as { auditLog?: { create?: (args: unknown) => Promise<unknown> } }).auditLog?.create);
+        await auditLogCreate?.({
           data: {
             action: 'THRESHOLD_BREACH_DETECTED',
             userId: null,

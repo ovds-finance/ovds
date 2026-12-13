@@ -217,7 +217,7 @@ export class CreateInvoiceDto {
   // Email CC/BCC and custom taxes
   @IsOptional() @IsArray() @IsString({ each: true }) ccEmails?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) bccEmails?: string[];
-  @IsOptional() @IsArray() taxes?: any[];
+  @IsOptional() @IsArray()   taxes?: unknown[];
   @IsOptional() @IsString() createdAt?: string | Date;
   @IsOptional() @IsString() updatedAt?: string | Date;
 }
@@ -369,7 +369,7 @@ export class UpdateInvoiceDto {
   // Email CC/BCC and custom taxes
   @IsOptional() @IsArray() @IsString({ each: true }) ccEmails?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) bccEmails?: string[];
-  @IsOptional() @IsArray() taxes?: any[];
+  @IsOptional() @IsArray()   taxes?: unknown[];
   @IsOptional() @IsString() createdAt?: string | Date;
   @IsOptional() @IsString() updatedAt?: string | Date;
 }
@@ -536,7 +536,7 @@ export class CreateUniversalInvoiceDto {
   @IsOptional() @IsString() template?: string;
   @IsOptional() @IsString() brandLogo?: string;
   @IsOptional() @IsString() brandColor?: string;
-  @IsOptional() paymentInstructions?: any;
+  @IsOptional()   paymentInstructions?: unknown;
   items!: UniversalLineItemDto[];
 }
 

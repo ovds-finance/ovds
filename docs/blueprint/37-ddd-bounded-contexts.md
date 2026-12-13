@@ -2,7 +2,7 @@
 
 ## 1. DDD Strategic Design
 
-The system is organized into bounded contexts aligned with the Laravel Akaunting architecture but restructured for a VAT declaration SaaS.
+The system is organized into bounded contexts aligned with the Nx Akaunting architecture but restructured for a VAT declaration SaaS.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -121,7 +121,7 @@ The system is organized into bounded contexts aligned with the Laravel Akaunting
 - `VatReturnPaid`
 
 **Anti-corruption**: 
-- Maps to `Document` in Laravel (invoice/bill pattern)
+- Maps to `Document` in Nx (invoice/bill pattern)
 - Uses `Integration` context for submission
 
 ### 2.4 Transactions Context
@@ -148,7 +148,7 @@ The system is organized into bounded contexts aligned with the Laravel Akaunting
 - `TransactionDeleted`
 
 **Anti-corruption**: 
-- Maps to `Banking/Transaction` in Laravel
+- Maps to `Banking/Transaction` in Nx
 
 ### 2.5 Integrations Context
 
@@ -373,9 +373,9 @@ The ACL:
 - Each context has its own NestJS module
 - Shared kernel is versioned and changes require cross-context agreement
 
-## 10. Migration from Laravel Bounded Contexts
+## 10. Migration from Nx Bounded Contexts
 
-| Laravel Context | Nx Context | NestJS Module | Changes |
+| Nx Context | Nx Context | NestJS Module | Changes |
 |----------------|-----------|---------------|---------|
 | `Auth` | Identity & Access | `AuthModule` | Laratrust → custom RBAC |
 | `Banking` | Transactions | `TransactionsModule` | Renamed, VAT-focused |

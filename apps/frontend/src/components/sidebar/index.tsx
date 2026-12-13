@@ -13,7 +13,7 @@ import type { NavItem, NavGroup } from '../utils/navGroups';
 import { CompanySwitcherPanel } from './CompanySwitcher';
 import { ROLE_BADGE, TYPE_BADGE_CLS } from './constants';
 import { companyInitials } from './utils';
-import { useSidebarReducer } from './useSidebarReducer';
+import { useSidebarReducer } from '../../hooks/useSidebarReducer';
 
 
 const OVDS_NAV_PARENTS: Array<{

@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma, JournalEntryStatus } from '@ovds/database';
+import { PrismaClient, JournalEntryStatus } from '@ovds/database';
 import { BalancesValidator } from '../balances/balances-validator.js';
 import { CurrencyConverter } from '../currency/currency-converter.js';
 
@@ -39,9 +39,9 @@ export class LedgerSyncService {
     let failedEntries = 0;
 
     try {
-      const entry = await this.prisma.journalEntry.findUnique({
-        where: { id: journalEntryId, tenantId },
-        include: { journalLines: { include: { account: true } } },
+      const entry = await this.prisma.journalEntry.findFirst({
+        where: { id: journalEntryId, companyId: tenantId },
+        include: { journalLine: { include: { account: true } } },
       });
 
       if (!entry) {
@@ -59,13 +59,13 @@ export class LedgerSyncService {
 
       await this.prisma.$transaction(async (tx) => {
         await tx.journalEntry.update({
-              where: { id: journalEntryId },
-              data: {
-                status: JournalEntryStatus.POSTED,
-                postedAt: new Date(),
-                postedBy: options.postedBy,
-              },
-            });
+          where: { id: journalEntryId },
+          data: {
+            status: JournalEntryStatus.POSTED,
+            date: new Date(),
+            postedBy: options.postedBy,
+          },
+        });
 
         if (options.validateBalances) {
           const balanceValidation = await this.validator.validateAccountBalances(
@@ -123,9 +123,9 @@ export class LedgerSyncService {
     let failedEntries = 0;
 
     try {
-      const originalEntry = await this.prisma.journalEntry.findUnique({
-        where: { id: journalEntryId, tenantId },
-        include: { journalLines: true },
+      const originalEntry = await this.prisma.journalEntry.findFirst({
+        where: { id: journalEntryId, companyId: tenantId },
+        include: { journalLine: true },
       });
 
       if (!originalEntry) {
@@ -136,29 +136,31 @@ export class LedgerSyncService {
         throw new Error(`Only POSTED entries can be reversed`);
       }
 
-      if (originalEntry.reversedAt) {
+      const existingReversal = await this.prisma.journalEntry.findFirst({
+        where: { mirrorEntryId: originalEntry.id },
+      });
+
+      if (existingReversal) {
         throw new Error(`Journal entry ${journalEntryId} has already been reversed`);
       }
 
       await this.prisma.$transaction(async (tx) => {
         const reversalEntry = await tx.journalEntry.create({
           data: {
-            entryNumber: `REV-${originalEntry.entryNumber}`,
+            reference: `REV-${originalEntry.reference ?? originalEntry.id}`,
             date: reversalDate,
-            description: `Reversal of ${originalEntry.entryNumber}: ${originalEntry.description}`,
-            reference: originalEntry.id,
+            description: `Reversal of ${originalEntry.reference ?? originalEntry.id}: ${originalEntry.description}`,
             status: JournalEntryStatus.POSTED,
-            tenantId,
-            postedAt: reversalDate,
+            companyId: tenantId,
             postedBy: reversedBy,
-            journalLines: {
-              create: originalEntry.journalLines.map((line: { accountId: string; credit: unknown; debit: unknown; description?: string | null; sortOrder: number }) => ({
+            mirrorEntryId: originalEntry.id,
+            journalLine: {
+              create: originalEntry.journalLine.map((line) => ({
                 accountId: line.accountId,
-                tenantId,
+                companyId: tenantId,
                 debit: line.credit,
                 credit: line.debit,
-                description: `Reversal: ${line.description || ''}`,
-                sortOrder: line.sortOrder,
+                description: `Reversal: ${line.description ?? ''}`,
               })),
             },
           },
@@ -168,8 +170,6 @@ export class LedgerSyncService {
           where: { id: journalEntryId },
           data: {
             status: JournalEntryStatus.REVERSED,
-            reversedAt: reversalDate,
-            reversedBy,
           },
         });
 
@@ -201,8 +201,8 @@ export class LedgerSyncService {
     let failedEntries = 0;
 
     try {
-      const entry = await this.prisma.journalEntry.findUnique({
-        where: { id: journalEntryId, tenantId },
+      const entry = await this.prisma.journalEntry.findFirst({
+        where: { id: journalEntryId, companyId: tenantId },
       });
 
       if (!entry) {
@@ -255,7 +255,7 @@ export class LedgerSyncService {
     };
 
     const incomeStatement = {
-      revenue: trialBalance.filter(b => b.accountType === 'REVENUE'),
+      revenue: trialBalance.filter(b => b.accountType === 'INCOME'),
       expenses: trialBalance.filter(b => b.accountType === 'EXPENSE'),
     };
 

@@ -2,7 +2,7 @@
 
 ## 1. Migration Overview
 
-This roadmap translates the Laravel Akaunting architecture into the Nx/React/NestJS/Prisma stack. Each phase produces deployable, testable increments.
+This roadmap translates the Nx Akaunting architecture into the Nx/React/NestJS/Prisma stack. Each phase produces deployable, testable increments.
 
 ```
 Phase 0: Foundation
@@ -50,7 +50,7 @@ Phase 7: Compliance & Security Hardening
 | 5 | Jurisdictions module | Country/region config, VAT rate management |
 | 5 | VAT registrations module | Registration CRUD, verification flow |
 
-**Laravel Mapping**:
+**Nx Mapping**:
 - `Auth/User` → `libs/feature/users`
 - `Common/Company` → `libs/feature/organizations`
 - `Setting/Tax` + `Setting/Currency` → `libs/feature/jurisdictions`
@@ -69,7 +69,7 @@ Phase 7: Compliance & Security Hardening
 | 8 | Transactions module | Transaction CRUD, categorization |
 | 8 | Import pipeline | CSV/Excel import with Zod validation |
 
-**Laravel Mapping**:
+**Nx Mapping**:
 - `Document/Document` → `VatReturn`
 - `Document/DocumentItem` → `VatReturnItem`
 - `Document/DocumentTotal` → Calculated field in `VatReturn`
@@ -89,7 +89,7 @@ Phase 7: Compliance & Security Hardening
 | 11 | Webhook system | Outgoing + incoming webhooks |
 | 11 | Queue infrastructure | BullMQ, processors, DLQ |
 
-**Laravel Mapping**:
+**Nx Mapping**:
 - `Jobs/Banking/*` → Queue processors
 - `Notifications/*` → Notification service + channels
 - `Listeners/*` → Event bus listeners
@@ -107,7 +107,7 @@ Phase 7: Compliance & Security Hardening
 | 14 | Settings pages | Profile, organization, integrations |
 | 14 | Admin pages | User management, system settings |
 
-**Laravel Mapping**:
+**Nx Mapping**:
 - `resources/views/*` → React pages in `apps/web/src/routes`
 - `app/View/Components/*` → `libs/ui/src/lib/components`
 - Livewire components → React + TanStack Query
@@ -124,7 +124,7 @@ Phase 7: Compliance & Security Hardening
 | 16 | Search | PostgreSQL FTS + Meilisearch integration |
 | 17 | Advanced VAT | Reverse charge, MOSS, OSS schemes |
 
-**Laravel Mapping**:
+**Nx Mapping**:
 - `app/Reports/*` → Reporting module
 - `app/Jobs/Common/CreateMediableFor*` → Export processors
 - `Banking/Reconciliation` → Reconciliation module

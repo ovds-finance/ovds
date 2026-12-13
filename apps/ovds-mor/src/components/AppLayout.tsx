@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { LayoutDashboard, Users, ShieldCheck, BookOpen, Menu, X } from 'lucide-react';
 
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 
 const navItems = [
   { to: '/',                  label: 'Dashboard',          icon: LayoutDashboard, end: true },

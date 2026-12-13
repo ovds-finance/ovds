@@ -8,15 +8,15 @@ export class TenantAnonymizerService {
   private readonly basePrisma = new PrismaClient();
 
   async scrubTenantPII(tenantId: string): Promise<{ affectedEntries: number }> {
-    const tenant = await this.basePrisma.tenant.findUnique({ where: { id: tenantId }, select: { subdomain: true, name: true } });
-    if (!tenant) {
+    const company = await this.basePrisma.company.findUnique({ where: { id: tenantId }, select: { subdomain: true, name: true } });
+    if (!company) {
       throw new NotFoundException(`Target tenant space [${tenantId}] not found.`);
     }
 
-    const prisma = createTenantClient(new PrismaClient(), { tenantId, subdomain: tenant.subdomain });
+    const prisma = createTenantClient(new PrismaClient(), { tenantId, subdomain: company.subdomain ?? '' });
     return await (prisma as any).$transaction(async (tx: any) => {
-      const saltedHash = crypto.createHash('sha256').update(tenant.name + Date.now()).digest('hex').substring(0, 12);
-      await tx.tenant.update({ where: { id: tenantId }, data: { name: `Anonymized Client Profile ${saltedHash}` } });
+      const saltedHash = crypto.createHash('sha256').update(company.name + Date.now()).digest('hex').substring(0, 12);
+      await tx.company.update({ where: { id: tenantId }, data: { name: `Anonymized Client Profile ${saltedHash}` } });
 
       const entries = await tx.journalEntry.findMany();
       for (const entry of entries) {

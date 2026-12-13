@@ -6,10 +6,19 @@
 
 // -- Array / API response helpers ----------------------------------------------
 
+type ApiResponse = {
+  [key: string]: unknown;
+  data?: ApiResponse;
+  pagination?: unknown;
+  total?: number;
+  page?: number;
+  take?: number;
+};
+
 /**
  * Ensures a value is an array. Returns [] for any non-array value.
  */
-export function toArray<T = any>(value: unknown): T[] {
+export function toArray<T = unknown>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
@@ -23,7 +32,7 @@ export function toArray<T = any>(value: unknown): T[] {
  *
  * Always returns an array — never throws.
  */
-export function unwrapArray<T = any>(res: any): T[] {
+export function unwrapArray<T = unknown>(res: ApiResponse): T[] {
   const d = res?.data;
   if (Array.isArray(d?.data?.data)) return d.data.data as T[];
   if (Array.isArray(d?.data))       return d.data as T[];
@@ -36,7 +45,7 @@ export function unwrapArray<T = any>(res: any): T[] {
  * e.g. unwrapNestedArray(res, 'bills') handles:
  *   res.data.data.bills, res.data.bills, etc.
  */
-export function unwrapNestedArray<T = any>(res: any, key: string): T[] {
+export function unwrapNestedArray<T = unknown>(res: ApiResponse, key: string): T[] {
   const d = res?.data;
   if (Array.isArray(d?.data?.[key])) return d.data[key] as T[];
   if (Array.isArray(d?.[key]))       return d[key] as T[];
@@ -48,12 +57,13 @@ export function unwrapNestedArray<T = any>(res: any, key: string): T[] {
 // -- Pagination helpers --------------------------------------------------------
 
 /** Extract pagination metadata from a standard OVDS paginated response */
-export function unwrapPagination(res: any): { total: number; page: number; take: number } {
+export function unwrapPagination(res: ApiResponse): { total: number; page: number; take: number } {
   const p = res?.data?.data?.pagination ?? res?.data?.pagination ?? {};
+  const pp = p as { total?: unknown; page?: unknown; take?: unknown };
   return {
-    total: p.total ?? 0,
-    page:  p.page  ?? 1,
-    take:  p.take  ?? 20,
+    total: typeof pp.total === 'number' ? pp.total : 0,
+    page:  typeof pp.page  === 'number' ? pp.page  : 1,
+    take:  typeof pp.take  === 'number' ? pp.take  : 20,
   };
 }
 
@@ -465,8 +475,8 @@ export const isNode: boolean =
  * Returns true when running in a browser environment (frontend).
  */
 export const isBrowser: boolean =
-  typeof (globalThis as any).window !== 'undefined' &&
-  typeof (globalThis as any).document !== 'undefined';
+  typeof (globalThis as Record<string, unknown>).window !== 'undefined' &&
+  typeof (globalThis as Record<string, unknown>).document !== 'undefined';
 
 /**
  * Safely access an environment variable, returning a fallback if absent.
@@ -490,7 +500,7 @@ export async function randomBytes(size: number): Promise<Uint8Array | Buffer> {
     // crypto.getRandomValues is cryptographically secure and available in all
     // modern browsers (Chrome 37+, Firefox 34+, Safari 7+, Edge 12+).
     const arr = new Uint8Array(size);
-    (globalThis as any).crypto.getRandomValues(arr);
+    (globalThis as unknown as { crypto: Crypto }).crypto.getRandomValues(arr);
     return arr;
   }
   // Dynamic import for Node.js - avoids static require() detection

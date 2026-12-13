@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma, AccountType, JournalEntryStatus } from '@ovds/database';
+import { PrismaClient, AccountType, JournalEntryStatus } from '@ovds/database';
 import { BalancesValidator } from '../balances/balances-validator.js';
 
 export interface ReportPeriod {
@@ -32,6 +32,16 @@ export interface ReportTotals {
   netIncome: number;
 }
 
+export interface GeneralLedgerEntry {
+  date: Date;
+  entryNumber: string;
+  description: string;
+  reference: string | null;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
 export class FinancialReportGenerator {
   private validator: BalancesValidator;
 
@@ -57,7 +67,7 @@ export class FinancialReportGenerator {
         code: b.accountCode,
         name: b.accountName,
         type: b.accountType,
-        currency: b.currency,
+        currency: 'ETB',
         openingBalance: opening,
         debitTurnover,
         creditTurnover,
@@ -66,13 +76,11 @@ export class FinancialReportGenerator {
       };
     });
 
-    const totals = this.calculateTotals(accounts);
-
     return {
       period,
       generatedAt: new Date(),
       accounts,
-      totals,
+      totals: this.calculateTotals(accounts),
     };
   }
 
@@ -84,13 +92,13 @@ export class FinancialReportGenerator {
       startDate: new Date(asOfDate.getFullYear(), 0, 1),
       endDate: asOfDate,
     };
-
     const trialBalance = await this.generateTrialBalance(tenantId, period);
-
     return {
       ...trialBalance,
       accounts: trialBalance.accounts.filter(a =>
-        a.type === AccountType.ASSET || a.type === AccountType.LIABILITY || a.type === AccountType.EQUITY
+        a.type === AccountType.ASSET ||
+        a.type === AccountType.LIABILITY ||
+        a.type === AccountType.EQUITY
       ),
     };
   }
@@ -100,7 +108,6 @@ export class FinancialReportGenerator {
     period: ReportPeriod
   ): Promise<FinancialReportData> {
     const trialBalance = await this.generateTrialBalance(tenantId, period);
-
     return {
       ...trialBalance,
       accounts: trialBalance.accounts.filter(a =>
@@ -113,12 +120,9 @@ export class FinancialReportGenerator {
     tenantId: string,
     accountId: string,
     period: ReportPeriod
-  ): Promise<{
-    account: ReportAccount;
-    entries: GeneralLedgerEntry[];
-  }> {
+  ): Promise<{ account: ReportAccount; entries: GeneralLedgerEntry[] }> {
     const account = await this.prisma.account.findUnique({
-      where: { id: accountId, tenantId },
+      where: { id: accountId, companyId: tenantId },
     });
 
     if (!account) {
@@ -128,40 +132,36 @@ export class FinancialReportGenerator {
     const lines = await this.prisma.journalLine.findMany({
       where: {
         accountId,
-        tenantId,
         journalEntry: {
           status: JournalEntryStatus.POSTED,
-          postedAt: { gte: period.startDate, lte: period.endDate },
+          date: { gte: period.startDate, lte: period.endDate },
         },
       },
       include: {
         journalEntry: {
           select: {
             id: true,
-            entryNumber: true,
-            postedAt: true,
+            date: true,
             description: true,
             reference: true,
           },
         },
       },
       orderBy: [
-        { journalEntry: { postedAt: 'asc' } },
-        { sortOrder: 'asc' },
+        { journalEntry: { date: 'asc' } },
       ],
     });
 
     const openingBalance = await this.getAccountOpeningBalance(accountId, period.startDate);
     let runningBalance = openingBalance;
 
-    const entries: GeneralLedgerEntry[] = lines.map((line: { debit: unknown; credit: unknown; journalEntry: { postedAt: Date | null; entryNumber: string; description: string; reference: string | null } }) => {
+    const entries: GeneralLedgerEntry[] = lines.map((line) => {
       const debit = Number(line.debit);
       const credit = Number(line.credit);
       runningBalance += debit - credit;
-
       return {
-        date: line.journalEntry.postedAt!,
-        entryNumber: line.journalEntry.entryNumber,
+        date: line.journalEntry.date,
+        entryNumber: line.journalEntry.id,
         description: line.journalEntry.description,
         reference: line.journalEntry.reference,
         debit,
@@ -176,10 +176,10 @@ export class FinancialReportGenerator {
         code: account.code,
         name: account.name,
         type: account.type,
-        currency: account.currency,
+        currency: 'ETB',
         openingBalance,
-        debitTurnover: lines.reduce((sum: number, l: { debit: unknown }) => sum + Number(l.debit), 0),
-        creditTurnover: lines.reduce((sum: number, l: { credit: unknown }) => sum + Number(l.credit), 0),
+        debitTurnover: lines.reduce((sum, l) => sum + Number(l.debit), 0),
+        creditTurnover: lines.reduce((sum, l) => sum + Number(l.credit), 0),
         closingBalance: runningBalance,
         level: 0,
       },
@@ -193,10 +193,10 @@ export class FinancialReportGenerator {
   ): Promise<Map<string, number>> {
     const lines = await this.prisma.journalLine.findMany({
       where: {
-        tenantId,
         journalEntry: {
+          companyId: tenantId,
           status: JournalEntryStatus.POSTED,
-          postedAt: { lt: startDate },
+          date: { lt: startDate },
         },
       },
       select: { accountId: true, debit: true, credit: true },
@@ -207,7 +207,6 @@ export class FinancialReportGenerator {
       const current = balances.get(line.accountId) || 0;
       balances.set(line.accountId, current + Number(line.debit) - Number(line.credit));
     }
-
     return balances;
   }
 
@@ -220,13 +219,12 @@ export class FinancialReportGenerator {
         accountId,
         journalEntry: {
           status: JournalEntryStatus.POSTED,
-          postedAt: { lt: startDate },
+          date: { lt: startDate },
         },
       },
       select: { debit: true, credit: true },
     });
-
-    return lines.reduce((sum: number, l: { debit: unknown; credit: unknown }) => sum + Number(l.debit) - Number(l.credit), 0);
+    return lines.reduce((sum, l) => sum + Number(l.debit) - Number(l.credit), 0);
   }
 
   private calculateTotals(accounts: ReportAccount[]): ReportTotals {
@@ -235,20 +233,10 @@ export class FinancialReportGenerator {
       totalCredits: accounts.reduce((sum, a) => sum + a.creditTurnover, 0),
       netIncome: accounts
         .filter(a => a.type === AccountType.INCOME || a.type === AccountType.EXPENSE)
-        .reduce((sum: number, a: ReportAccount) => {
+        .reduce((sum, a) => {
           const balance = a.closingBalance - a.openingBalance;
           return a.type === AccountType.INCOME ? sum + balance : sum - balance;
         }, 0),
     };
   }
-}
-
-export interface GeneralLedgerEntry {
-  date: Date;
-  entryNumber: string;
-  description: string;
-  reference: string | null;
-  debit: number;
-  credit: number;
-  balance: number;
 }

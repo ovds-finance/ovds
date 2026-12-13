@@ -24,11 +24,12 @@ export const createFederatedTenantClient = (tenantId: string, tenantRegion: 'us-
           if (readOps.includes(operation)) {
             args.where = { ...((args.where as Record<string, unknown>) || {}), tenantId };
             const replica = replicas[tenantRegion] || primary;
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             return (replica as any)[model][operation](args);
           }
           return query(args);
         }
       }
     }
-  }) as any;
+  }) as PrismaClient;
 };

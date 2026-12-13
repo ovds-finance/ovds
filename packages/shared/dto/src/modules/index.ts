@@ -22,8 +22,8 @@ import {
   FindingSeverity,
   ContactMethod,
   UpdateFrequency,
+  ReleaseType,
 } from '@ovds/shared';
-import { ReleaseType } from '@ovds/shared';
 
 /**
  * DTOs defined alongside non-DTO exports in @ovds/shared domain modules.

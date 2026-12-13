@@ -1,5 +1,4 @@
 import { ConnectionPoolManager } from '../connection-pool-manager';
-import { PrismaClient } from '@prisma/client';
 
 jest.mock('@prisma/client', () => {
   return {
@@ -17,7 +16,7 @@ describe('ConnectionPoolManager', () => {
   afterEach(() => { poolManager.onModuleDestroy(); jest.useRealTimers(); jest.clearAllMocks(); });
 
   it('should keep active pools during routine sweeps', async () => {
-    const client = await poolManager.getClientForTenant('t1', 'postgresql://u:p@localhost:5432/db');
+    void await poolManager.getClientForTenant('t1', 'postgresql://u:p@localhost:5432/db');
     jest.advanceTimersByTime(4 * 60 * 1000);
     const pools = (poolManager as any).activePools;
     expect(pools.has('t1')).toBe(true);

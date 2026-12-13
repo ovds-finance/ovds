@@ -19,6 +19,9 @@
     "baseUrl": ".",
     "ignoreDeprecations": "5.0",
     "paths": {
+      "@ovds/svc-core-ledger": [
+        "apps/svc-core-ledger/src/index.ts"
+      ],
       "@ovds/contracts": [
         "packages/contracts/src/index.ts"
       ],
@@ -57,6 +60,27 @@
       ],
       "@ovds/contracts/schemas/sync": [
         "packages/contracts/src/schemas/sync.ts"
+      ],
+      "@ovds/contracts/schemas/banking": [
+        "packages/contracts/src/schemas/banking.ts"
+      ],
+      "@ovds/contracts/schemas/compliance": [
+        "packages/contracts/src/schemas/compliance.ts"
+      ],
+      "@ovds/contracts/schemas/cyber-audit": [
+        "packages/contracts/src/schemas/cyber-audit.ts"
+      ],
+      "@ovds/contracts/schemas/purchases": [
+        "packages/contracts/src/schemas/purchases.ts"
+      ],
+      "@ovds/domains-compliance": [
+        "packages/domains/ledger/src/index.ts"
+      ],
+      "@ovds/domains-invoice": [
+        "packages/domains/invoice/src/index.ts"
+      ],
+      "@ovds/contracts/schemas/*": [
+        "packages/contracts/src/schemas/*.ts"
       ],
       "@ovds/shared": [
         "packages/shared/src/index.ts"
@@ -137,7 +161,7 @@
         "packages/domains/crm/src/index.ts"
       ],
       "@ovds/domains/compliance": [
-        "packages/domains/compliance/src/index.ts"
+        "packages/domains/ledger/src/index.ts"
       ],
       "@ovds/domains/iot": [
         "packages/domains/iot/src/index.ts"

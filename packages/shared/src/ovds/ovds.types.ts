@@ -1,5 +1,4 @@
-import { CompanyType as BusinessType, AppEnvironment } from '../types';
-import { Item, Invoice, InvoiceItem } from '../types';
+import { CompanyType as BusinessType, AppEnvironment, Item, Invoice, InvoiceItem } from '../types';
 import { InventoryMethod, CostedItem, InventoryResult } from './inventory.types';
 import { VatSummary } from './vat.types';
 
@@ -131,7 +130,7 @@ export interface CompanyUpdateData {
   type?: BusinessType;
   environment?: AppEnvironment;
   autoUpdate?: boolean;
-  settings?: Record<string, any>;
+  settings?: Record<string, unknown>;
 }
 
 export interface PaymentData {

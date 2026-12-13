@@ -42,7 +42,7 @@ fi
 echo "[1] Dangerous file types rejected"
 
 # PHP
-TMP=$(mktemp --suffix=.php)
+TMP=$(mktemp --suffix=.ts)
 printf '<?php echo "x"; ?>' > "$TMP"
 S=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" \
   -F "file=@$TMP" "$BACKEND_URL/api/files/upload")

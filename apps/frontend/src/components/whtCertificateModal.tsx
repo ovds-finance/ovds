@@ -7,8 +7,7 @@
  * Fetches paid bills for the selected period, computes WHT per vendor,
  * and renders a printable certificate.
  */
-import { calculateWht } from '@ovds/tax-engine';
-import { Bill, ETH_TAX } from '@ovds/ui';
+import { Bill } from '@ovds/ui';
 import { zIndex } from '@ovds/ui';
 import DOMPurify from 'dompurify';
 import React, { useState, useEffect, useRef } from 'react';
@@ -19,6 +18,20 @@ import { fmtCurrencyDecimal } from '../utils/fmt';
 
 import { Can } from './Can';
 import { Icon } from './ui';
+
+// Inline WHT helper — mirrors @ovds/tax-engine/wht logic using plain numbers.
+// @ovds/tax-engine is backend-only; constants are from Proc. 1395/2025.
+const WHT_SERVICE_RATE = 0.03;
+const WHT_GOODS_RATE = 0.03;
+const WHT_SERVICE_THRESHOLD = 500;
+const WHT_GOODS_THRESHOLD_LOCAL = 10_000;
+
+function calcWht(grossAmount: number, category: 'GOODS' | 'SERVICES'): { whtRate: number; whtAmount: number } {
+  const threshold = category === 'GOODS' ? WHT_GOODS_THRESHOLD_LOCAL : WHT_SERVICE_THRESHOLD;
+  if (grossAmount < threshold) return { whtRate: 0, whtAmount: 0 };
+  const rate = category === 'GOODS' ? WHT_GOODS_RATE : WHT_SERVICE_RATE;
+  return { whtRate: rate, whtAmount: grossAmount * rate };
+}
 
 interface VendorWHT {
   vendorName: string;
@@ -37,7 +50,7 @@ interface Props {
   onClose: () => void;
 }
 
-const GOODS_THRESHOLD   = ETH_TAX.WHT_GOODS_THRESHOLD;   // 10,000
+const GOODS_THRESHOLD = WHT_GOODS_THRESHOLD_LOCAL;
 
 const fmt = (n: number) => fmtCurrencyDecimal(n, 'ETB');
 
@@ -75,22 +88,22 @@ const WHTCertificateModal: React.FC<Props> = ({
           const isService = (b.category || '').toLowerCase().includes('service') ||
                             amount < GOODS_THRESHOLD;
           const whtType: 'GOODS' | 'SERVICES' = isService ? 'SERVICES' : 'GOODS';
-          const result = calculateWht({ grossAmount: amount, category: whtType });
-          if (result.whtAmount.isZero()) return; // below WHT threshold
+          const result = calcWht(amount, whtType);
+          if (result.whtAmount === 0) return; // below WHT threshold
 
           const key = b.vendorName;
           const existing = map.get(key);
           if (existing) {
             existing.totalPaid += amount;
-            existing.whtAmount += result.whtAmount.toNumber();
+            existing.whtAmount += result.whtAmount;
             existing.billCount += 1;
           } else {
             map.set(key, {
               vendorName: b.vendorName,
               vendorTin: b.vendorTin || '—',
               totalPaid: amount,
-              whtRate: result.whtRate.toNumber() * 100,
-              whtAmount: result.whtAmount.toNumber(),
+              whtRate: result.whtRate * 100,
+              whtAmount: result.whtAmount,
               billCount: 1,
               category: isService ? 'Service' : 'Goods',
             });

@@ -185,7 +185,7 @@ All security testing must have:
 | File Names | Regenerated, no user input |
 | Storage Location | Non-executable directory |
 | Double Extensions | Blocked (e.g., .pdf.exe) |
-| Dangerous Extensions | Blocked (.php, .exe, .sh, .js, etc.) |
+| Dangerous Extensions | Blocked (.ts, .exe, .sh, .js, etc.) |
 | Access Control | Authenticated access only |
 | Malware Scanning | Recommended for production |
 

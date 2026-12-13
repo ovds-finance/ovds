@@ -74,6 +74,8 @@ import {
 } from './eims.dto';
 import { MorEimsClient, MorEimsError } from './mor-eims.client';
 import { NotificationService } from './notification/notification.service';
+import { EimsCyberAuditService } from './eims-cyber-audit.service';
+import { EimsComplianceService } from './eims-compliance.service';
 
 @Injectable()
 export class EimsService {
@@ -91,6 +93,8 @@ export class EimsService {
     private readonly certificates: EimsCertificateService,
     private readonly registry: EimsDataRegistryService,
     private readonly notifications: NotificationService,
+    private readonly cyberAudit: EimsCyberAuditService,
+    private readonly compliance: EimsComplianceService,
   ) {}
 
   /** Resolve (or lazily build) the MoR client bound to a company. */

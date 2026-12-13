@@ -1,8 +1,8 @@
-# 41 — Laravel to NestJS Pattern Translation
+# 41 — Nx to NestJS Pattern Translation
 
 ## 1. Architecture Pattern Mapping
 
-| Laravel Concept | NestJS Equivalent | Key Difference |
+| Nx Concept | NestJS Equivalent | Key Difference |
 |----------------|------------------|----------------|
 | `App\Abstracts\Controller` | `@Controller()` + base class | Decorators vs inheritance |
 | `FormRequest` | `ZodValidationPipe` + DTO | Schema-first validation |
@@ -31,7 +31,7 @@
 
 ## 2. Request Lifecycle Translation
 
-### 2.1 Laravel Lifecycle
+### 2.1 Nx Lifecycle
 
 ```
 Request → Middleware → Route → Controller → FormRequest → Job → Event → Listener → Response
@@ -47,10 +47,10 @@ Request → Middleware → Guard → Pipe → Controller → Service → Reposit
 
 ## 3. Controller Pattern Translation
 
-### 3.1 Laravel Controller
+### 3.1 Nx Controller
 
 ```php
-// Laravel: app/Http/Controllers/DocumentController.php
+// Nx: app/Http/Controllers/DocumentController.ts
 class DocumentController extends Controller {
   public function index(Request $request) {
     $documents = Document::collect('document', $request);
@@ -91,10 +91,10 @@ export class VatReturnsController {
 
 ## 4. Model Pattern Translation
 
-### 4.1 Laravel Model
+### 4.1 Nx Model
 
 ```php
-// Laravel: app/Models/Document/Document.php
+// Nx: app/Models/Document/Document.ts
 class Document extends Model {
   use Tenants, Owners, Sources, Sortable, SoftDeletes;
 
@@ -142,10 +142,10 @@ export class VatReturnRepository {
 
 ## 5. Validation Translation
 
-### 5.1 Laravel FormRequest
+### 5.1 Nx FormRequest
 
 ```php
-// Laravel: app/Http/Requests/Document/StoreDocumentRequest.php
+// Nx: app/Http/Requests/Document/StoreDocumentRequest.ts
 class StoreDocumentRequest extends FormRequest {
   public function rules() {
     return [
@@ -185,10 +185,10 @@ export type CreateVatReturnDto = z.infer<typeof CreateVatReturnSchema>;
 
 ## 6. Middleware Translation
 
-### 6.1 Laravel Middleware
+### 6.1 Nx Middleware
 
 ```php
-// Laravel: app/Http/Middleware/IdentifyCompany.php
+// Nx: app/Http/Middleware/IdentifyCompany.ts
 class IdentifyCompany {
   public function handle($request, Closure $next) {
     $company = Company::where('slug', $request->route('slug'))->firstOrFail();
@@ -220,10 +220,10 @@ export class TenantResolverMiddleware implements NestMiddleware {
 
 ## 7. Global Scope Translation
 
-### 7.1 Laravel Global Scope
+### 7.1 Nx Global Scope
 
 ```php
-// Laravel: app/Scopes/Company.php
+// Nx: app/Scopes/Company.ts
 class Company implements Scope {
   public function apply(Builder $builder, Model $model) {
     $builder->where('company_id', Company::current()->id);
@@ -262,10 +262,10 @@ export function applyTenantMiddleware(prisma: PrismaService) {
 
 ## 8. Job Pattern Translation
 
-### 8.1 Laravel Job
+### 8.1 Nx Job
 
 ```php
-// Laravel: app/Jobs/Document/CreateDocument.php
+// Nx: app/Jobs/Document/CreateDocument.ts
 class CreateDocument implements ShouldCreate, HasOwner, HasSource {
   public function handle() {
     // 1. Authorize
@@ -295,10 +295,10 @@ export class VatReturnsService {
 
 ## 9. Event Listener Translation
 
-### 9.1 Laravel Listener
+### 9.1 Nx Listener
 
 ```php
-// Laravel: app/Listeners/Document/CreateDocumentCreatedHistory.php
+// Nx: app/Listeners/Document/CreateDocumentCreatedHistory.ts
 class CreateDocumentCreatedHistory {
   public function handle(DocumentCreated $event) {
     DocumentHistory::create([...]);
@@ -326,10 +326,10 @@ export class VatReturnCreatedListener {
 
 ## 10. Frontend Pattern Translation
 
-### 10.1 Laravel Blade + Livewire
+### 10.1 Nx Blade + Livewire
 
 ```blade
-{{-- Laravel: resources/views/documents/index.blade.php --}}
+{{-- Nx: resources/views/documents/index.blade.ts --}}
 <x-table>
   @foreach ($documents as $document)
     <tr>

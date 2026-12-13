@@ -31,7 +31,7 @@ import { isSuperUser } from '@ovds/shared';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
-import { listMembershipCompanyIds } from '../common/company-membership';
+import { listMembershipCompanyIds } from '../common/company-membership.util';
 import { PrismaService } from '../common/prisma.service';
 import { invalidateTenantCache } from '../common/tenant-context.middleware';
 import { ModuleBootstrapService } from '../core/module-bootstrap.service';

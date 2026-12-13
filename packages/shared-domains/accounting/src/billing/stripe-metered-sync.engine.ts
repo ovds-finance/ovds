@@ -13,7 +13,7 @@ export class StripeMeteredSyncEngine {
   async syncUsageToStripe() {
     this.logger.log('💳 Commencing dynamic multi-tenant usage billing sync pass...');
     try {
-      const activeTenants = await this.prisma.tenant.findMany({ include: { _count: { select: { journalEntries: true } } } });
+      const activeTenants = await this.prisma.company.findMany({ include: { _count: { select: { journalEntry: true } } } });
       const today = new Date();
       const currentTimestamp = Math.floor(today.getTime() / 1000);
 
@@ -21,7 +21,7 @@ export class StripeMeteredSyncEngine {
         const lastSyncedCountKey = `billing:tenant:${tenant.id}:last_synced_count`;
         const lastCountRaw = await this.redis.get(lastSyncedCountKey);
         const lastCount = lastCountRaw ? parseInt(lastCountRaw, 10) : 0;
-        const totalPostedEntries = tenant._count.journalEntries;
+        const totalPostedEntries = tenant._count.journalEntry;
         const incrementalUsageDelta = Math.max(0, totalPostedEntries - lastCount);
         if (incrementalUsageDelta === 0) { continue; }
 

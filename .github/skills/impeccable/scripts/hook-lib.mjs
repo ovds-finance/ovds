@@ -50,7 +50,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { extractPlatform, loadContext } from './context.mjs';
 import { IMPECCABLE_COMMAND } from './lib/provider.mjs';
 // `detector.extensions` (issue #316) is shared with Live's source search, which
-// needs the same answer for `.heex` / `.blade.php` when it hunts for session
+// needs the same answer for `.heex` / `.blade.ts` when it hunts for session
 // markers. lib/template-extensions.mjs owns the shape; re-exported here because
 // hook-lib has been the import site for matchConfiguredExtension since #347.
 import {

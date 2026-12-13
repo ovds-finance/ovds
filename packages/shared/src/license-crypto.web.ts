@@ -10,7 +10,6 @@
  */
 
 import {
-  SignedLicensePayload,
   LicenseVerificationResult,
 } from './license-crypto.types';
 

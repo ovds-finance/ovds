@@ -19,6 +19,15 @@ import { SecurityAssessmentModule } from '../security-assessment/security-assess
 import { TaxModule } from '../tax/tax.module';
 
 
+import { OvdsAccountingController } from './ovds-accounting.controller';
+import { OvdsCatalogController } from './ovds-catalog.controller';
+import { OvdsFinanceOpsController } from './ovds-finance-ops.controller';
+import { OvdsIfrsController } from './ovds-ifrs.controller';
+import { OvdsOperationsController } from './ovds-operations.controller';
+import { OvdsReportsController } from './ovds-reports.controller';
+import { OvdsSalesController } from './ovds-sales.controller';
+import { OvdsSalesOpsController } from './ovds-sales-ops.controller';
+import { OvdsWhtAssetsController } from './ovds-wht-assets.controller';
 import { OvdsController } from './ovds.controller';
 import { VandvController } from './vandv.controller';
 
@@ -44,7 +53,7 @@ import { OvdsVatModule } from './vat/ovds-vat.module';
     // Pluggable VAT Declaration engine — country modules registered inside
     OvdsVatModule,
   ],
-  controllers: [OvdsController, VandvController],
+  controllers: [OvdsController, VandvController, OvdsSalesController, OvdsCatalogController, OvdsAccountingController, OvdsReportsController, OvdsIfrsController, OvdsWhtAssetsController, OvdsFinanceOpsController, OvdsSalesOpsController, OvdsOperationsController],
   providers: [
     {
       provide: DoubleEntryService,

@@ -6,7 +6,7 @@
 /**
  * Ensures a value is an array. Returns [] for any non-array value.
  */
-export declare function toArray<T = any>(value: unknown): T[];
+export declare function toArray<T = unknown>(value: unknown): T[];
 /**
  * Unwraps a standard OVDS API response to an array.
  *
@@ -17,15 +17,15 @@ export declare function toArray<T = any>(value: unknown): T[];
  *
  * Always returns an array — never throws.
  */
-export declare function unwrapArray<T = any>(res: any): T[];
+export declare function unwrapArray<T = unknown>(res: unknown): T[];
 /**
  * Unwraps a nested property from an API response to an array.
  * e.g. unwrapNestedArray(res, 'bills') handles:
  *   res.data.data.bills, res.data.bills, etc.
  */
-export declare function unwrapNestedArray<T = any>(res: any, key: string): T[];
+export declare function unwrapNestedArray<T = unknown>(res: unknown, key: string): T[];
 /** Extract pagination metadata from a standard OVDS paginated response */
-export declare function unwrapPagination(res: any): {
+export declare function unwrapPagination(res: unknown): {
     total: number;
     page: number;
     take: number;

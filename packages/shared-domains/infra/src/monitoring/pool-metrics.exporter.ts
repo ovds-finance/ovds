@@ -1,15 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@ovds/database';
-import { createTenantClient } from '../createTenantClient';
 import Redis from 'ioredis';
+
+interface ManagedPool { lastAccessed: number; }
 
 @Injectable()
 export class PoolMetricsExporter {
-  constructor(private readonly poolManager: any) {}
+  constructor(private readonly poolManager: unknown) {}
   private redis = new Redis(process.env.REDIS_URL || 'redis://localhost:6379');
-
   generateMetricsReport(): string {
-    const activePoolsMap = (this.poolManager as any).activePools;
+    const mgr = this.poolManager as { activePools: Map<string, ManagedPool> };
+    const activePoolsMap = mgr.activePools;
     const now = Date.now();
     let metricsBuffer = '';
     metricsBuffer += '# HELP ovds_active_database_pools Total active isolated tenant connection pools\n';

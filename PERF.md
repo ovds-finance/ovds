@@ -41,7 +41,7 @@ Per the performance-optimization skill: **reverted work belongs here too**.
 - **Verdict:** kept ✓
 
 ### 4. getAccountBalances unbounded findMany → groupBy
-- **File:** `packages/modules/accounting/backend/src/services/financial-report.service.ts`
+- **File:** `packages/modules/accounting/src/services/financial-report.service.ts`
 - **Before:** Unbounded `findMany` pulling all ledger entries + in-memory accumulation
 - **After:** `groupBy` with `_sum: { debit, credit }` — DB-side aggregation
 - **Baseline → Result:** O(N entries fetched) → O(distinct accounts) rows transferred
@@ -154,31 +154,31 @@ Per the performance-optimization skill: **reverted work belongs here too**.
 - **Verdict:** kept ✓
 
 ### 22. chart-of-accounts findAll → paginated
-- **File:** `packages/modules/accounting/backend/src/services/chart-of-accounts.service.ts`
+- **File:** `packages/modules/accounting/src/services/chart-of-accounts.service.ts`
 - **Before:** Unbounded `findMany`, no pagination
 - **After:** `page`/`limit` params (default 200, cap 500)
 - **Verdict:** kept ✓
 
 ### 23. generateCashFlow unbounded findMany with includes → groupBy
-- **File:** `packages/modules/accounting/backend/src/services/financial-report.service.ts`
+- **File:** `packages/modules/accounting/src/services/financial-report.service.ts`
 - **Before:** Unbounded `findMany` with `include: { account, journalEntry }` — two eager relations per row
 - **After:** `groupBy` by `accountId` + `_sum` + separate lightweight `account.findMany`
 - **Verdict:** kept ✓
 
 ### 24. generateEquityChanges opening entries → groupBy
-- **File:** `packages/modules/accounting/backend/src/services/financial-report.service.ts`
+- **File:** `packages/modules/accounting/src/services/financial-report.service.ts`
 - **Before:** Unbounded `findMany` + in-memory accumulation loop
 - **After:** `groupBy` by `accountId` with `_sum`
 - **Verdict:** kept ✓
 
 ### 25. ledger.service getTrialBalance (accounting module) → groupBy
-- **File:** `packages/modules/accounting/backend/src/services/ledger.service.ts`
+- **File:** `packages/modules/accounting/src/services/ledger.service.ts`
 - **Before:** Unbounded `findMany` with `include: { account }` + in-memory Map loop
 - **After:** `groupBy` + separate `account.findMany` for names/types
 - **Verdict:** kept ✓
 
 ### 26. period-close closeYear → journalLine.groupBy
-- **File:** `packages/modules/accounting/backend/src/services/period-close.service.ts`
+- **File:** `packages/modules/accounting/src/services/period-close.service.ts`
 - **Before:** `journalEntry.findMany` with nested `include: { journalLine: { include: { account } } }`
 - **After:** `journalLine.groupBy` by `accountId` + filtered `account.findMany` for REVENUE/EXPENSE only
 - **Verdict:** kept ✓
@@ -218,7 +218,7 @@ Per the performance-optimization skill: **reverted work belongs here too**.
 - **Verdict:** kept ✓
 
 ### 32. getAccountLedger safety cap
-- **File:** `packages/modules/accounting/backend/src/services/ledger.service.ts`
+- **File:** `packages/modules/accounting/src/services/ledger.service.ts`
 - **Before:** Unbounded `findMany` computing running balances
 - **After:** Added `take: 10_000` — prevents extreme memory use; callers needing more should narrow date range
 - **Note:** True pagination needs opening-balance computation per page. Deferred.

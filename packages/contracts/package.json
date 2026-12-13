@@ -27,6 +27,13 @@
       "require": "./dist-cjs/schemas/index.js",
       "types": "./dist/schemas/index.d.ts"
     },
+    "./schemas/*": {
+      "source": "./src/schemas/*.ts",
+      "import": "./dist/schemas/*.js",
+      "require": "./dist-cjs/schemas/*.js",
+      "types": "./dist/schemas/*.d.ts",
+      "default": "./dist/schemas/*.js"
+    },
     "./prisma-zod": {
       "source": "./src/prisma-zod/index.ts",
       "import": "./dist/prisma-zod/index.js",

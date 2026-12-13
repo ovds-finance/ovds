@@ -1,6 +1,4 @@
 import { ShardBalancerService } from '../shard-balancer.service';
-import { DistributedLockManager } from '../locks/distributed-lock.manager';
-import Redis from 'ioredis';
 
 jest.mock('ioredis', () => {
   return jest.fn().mockImplementation(() => ({ set: jest.fn().mockResolvedValue('OK'), del: jest.fn().mockResolvedValue(1) }));

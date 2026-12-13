@@ -21,7 +21,6 @@ import type {
   EthiopianVATReturn,
   EthiopianWHTSummary,
   EthiopianTOTReturn,
-  EthiopianTrialBalance,
   EthiopianIFRSNotes,
   IFRSNote,
   EthiopianHRSummary,
@@ -29,7 +28,7 @@ import type {
   MoRSubmissionPackage,
 } from './report.types';
 
-import { calculateCorporateBIT, getEthFiscalYear } from './tax-calc';
+import { calculateCorporateBIT } from './tax-calc';
 import { ETH_TAX } from '../constants';
 
 // ── Label helpers ─────────────────────────────────────────────────────────────
@@ -218,7 +217,7 @@ export function buildIncomeStatement(
 
   // CIT / MAT
   const annualRevenue = data.annualRevenue ?? totalRevenue;
-  const { regularTax, matTax, taxPayable, matApplies } = calculateCorporateBIT(
+  const { regularTax: _regularTax, matTax: _matTax, taxPayable, matApplies } = calculateCorporateBIT(
     Math.max(0, profitBeforeTax), annualRevenue,
   );
   const currentTax   = round(data.currentTax ?? taxPayable);

@@ -6,10 +6,10 @@ export class BalanceSheetService {
   async generateStatement(tenantId: string, targetDate: Date): Promise<any> {
     const prisma = new PrismaClient();
     const accountBalances = await prisma.account.findMany({
-      where: { type: { in: [AccountType.ASSET, AccountType.LIABILITY, AccountType.EQUITY] } },
+      where: { companyId: tenantId, type: { in: [AccountType.ASSET, AccountType.LIABILITY, AccountType.EQUITY] } },
       include: {
-        journalLines: {
-          where: { journalEntry: { postedAt: { lte: targetDate } } },
+        journalLine: {
+          include: { journalEntry: { select: { date: true } } },
         },
       },
     });
@@ -18,20 +18,22 @@ export class BalanceSheetService {
       ASSET:     { items: [], total: 0 },
       LIABILITY: { items: [], total: 0 },
       EQUITY:    { items: [], total: 0 },
-      REVENUE:   { items: [], total: 0 },
+      INCOME:    { items: [], total: 0 },
       EXPENSE:   { items: [], total: 0 },
     };
 
     for (const account of accountBalances) {
       let netValue = 0;
-      for (const line of account.journalLines as Array<{ debit: any; credit: any }>) {
+      for (const line of account.journalLine) {
+        const je = line.journalEntry;
+        if (!je || je.date > targetDate) continue;
         const debit = Number(line.debit);
         const credit = Number(line.credit);
         if (account.type === AccountType.ASSET) { netValue += (debit - credit); }
         else { netValue += (credit - debit); }
       }
-      (categories[account.type as AccountType] as { items: any[]; total: number }).items.push({ code: account.code, name: account.name, balance: Number(netValue.toFixed(2)) });
-      (categories[account.type as AccountType] as { items: any[]; total: number }).total += netValue;
+      categories[account.type].items.push({ code: account.code, name: account.name, balance: Number(netValue.toFixed(2)) });
+      categories[account.type].total += netValue;
     }
 
     const totalAssets = categories.ASSET.total;

@@ -20,6 +20,9 @@
 import React, { useState, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
+// eslint-disable-next-line @typescript-eslint/no-empty-function
+const _noop = (_page: number) => {};
+
 export interface PaginationProps {
   page: number;
   total: number;
@@ -91,7 +94,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   const pages   = pagesProp ?? (total > 0 ? Math.ceil(total / take) : 1);
   const hasPrev = hasPrevProp ?? page > 1;
   const hasNext = hasNextProp ?? page < pages;
-  const go      = onPageChange ?? onChange ?? (() => {});
+  const go      = onPageChange ?? onChange ?? _noop;
 
   const from = total === 0 ? 0 : Math.min((page - 1) * take + 1, total);
   const to   = Math.min(page * take, total);

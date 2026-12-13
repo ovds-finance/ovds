@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '@ovds/database';
 import { Big } from 'big.js';
+import { createHash } from 'crypto';
 
 export interface BadDebtReliefRequest {
   tenantId: string;
@@ -48,7 +49,7 @@ export class BadDebtReliefService {
           role: 'TAXPAYER',
           action: 'CLAIM_BAD_DEBT_RELIEF',
           payload: { originalInvoiceRef: dto.originalInvoiceRef, liquidationToken: dto.courtLiquidationRef, reclaimedCents: recoverableVatCents },
-          hash: require('crypto').createHash('sha256').update(recoveryEntry.id + recoverableVatCents).digest('hex')
+          hash: createHash('sha256').update(recoveryEntry.id + recoverableVatCents).digest('hex')
         }
       });
 

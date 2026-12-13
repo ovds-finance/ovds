@@ -96,9 +96,9 @@ export const ovdsBadge: React.FC<ovdsBadgeProps> = ({
 };
 
 // ---------------------------------------------------------------------------
-// ovdsRowActions — three-dot action menu
+// OvdsRowActions — three-dot action menu
 // ---------------------------------------------------------------------------
-export interface ovdsRowAction {
+export interface OvdsRowAction {
   label: string;
   icon?: React.ReactNode;
   onClick?: () => void;
@@ -107,12 +107,12 @@ export interface ovdsRowAction {
   separator?: boolean;
 }
 
-export interface ovdsRowActionsProps {
-  actions: ovdsRowAction[];
+export interface OvdsRowActionsProps {
+  actions: OvdsRowAction[];
   className?: string;
 }
 
-export const ovdsRowActions: React.FC<ovdsRowActionsProps> = ({
+export const OvdsRowActions: React.FC<OvdsRowActionsProps> = ({
   actions,
   className,
 }) => {
@@ -188,6 +188,13 @@ export const ovdsRowActions: React.FC<ovdsRowActionsProps> = ({
     </div>
   );
 };
+
+/** @deprecated Use `OvdsRowActions` (uppercase) */
+export const ovdsRowActions = OvdsRowActions;
+/** @deprecated Use `OvdsRowAction` (uppercase) */
+export type ovdsRowAction = OvdsRowAction;
+/** @deprecated Use `OvdsRowActionsProps` (uppercase) */
+export type ovdsRowActionsProps = OvdsRowActionsProps;
 
 // ---------------------------------------------------------------------------
 // InvoiceLineItem — keyboard-navigable line item row

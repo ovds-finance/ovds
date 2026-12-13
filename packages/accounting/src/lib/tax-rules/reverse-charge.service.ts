@@ -23,7 +23,7 @@ export class ReverseChargeService {
     const outputVatRate = isEligibleForReverseCharge ? '0.00' : '21.00';
 
     return this.prisma.$transaction(async (tx) => {
-      const ledgerRecord = await tx.generalLedger.create({
+      const _ledgerRecord = await tx.generalLedger.create({
         data: {
           tenantId: ctx.tenantId,
           invoiceRef: ctx.invoiceId,

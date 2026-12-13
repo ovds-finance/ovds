@@ -5,11 +5,12 @@
  * FAMS+OVDS Framework §4 Step 5.
  *
  * Routes:
- *   POST /audit/engagements             — register an auditor engagement + public key
- *   GET  /audit/engagements             — list engagements for a company
- *   POST /audit/sign-off                — create cryptographic AuditCertificate
- *   GET  /audit/certificates/:id/verify — verify a certificate's integrity
- *   GET  /audit/certificates            — list certificates for a company/period
+ *   POST /audit-certificate/engagements             — register an auditor engagement + public key
+ *   GET  /audit-certificate/engagements             — list engagements for a company
+ *   POST /audit-certificate/sign-off                — create cryptographic AuditCertificate
+ *   GET  /audit-certificate/sign-off/digest         — compute digest for auditor to sign
+ *   GET  /audit-certificate/certificates/:id/verify — verify a certificate's integrity
+ *   GET  /audit-certificate/certificates            — list certificates for a company/period
  */
 import {
   Controller, Get, Post, Body, Param, Query, Request,
@@ -28,7 +29,7 @@ import { PrismaService } from '../common/prisma.service';
 
 
 @ApiTags('audit-certificates')
-@Controller('audit')
+@Controller('audit-certificate')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AuditCertificateController {
   private readonly logger = new Logger(AuditCertificateController.name);
@@ -166,7 +167,7 @@ export class AuditCertificateController {
     summary: 'Compute the declaration digest that the auditor must sign',
     description:
       'Returns the SHA-256 hex string the auditor must sign with their private key. ' +
-      'The auditor calls this endpoint, signs the returned digest, then POSTs to /audit/sign-off.',
+      'The auditor calls this endpoint, signs the returned digest, then POSTs to /audit-certificate/sign-off.',
   })
   async getDigest(
     @Query('filingId')      filingId: string,
@@ -194,7 +195,7 @@ export class AuditCertificateController {
         filingStatus: filing.status,
         declarationDigest: digest,
         instructions: 'Sign this digest with your RSA-4096 private key (SHA-512 hash), ' +
-          'base64-encode the result, then POST to /audit/sign-off.',
+          'base64-encode the result, then POST to /audit-certificate/sign-off.',
       },
     };
   }

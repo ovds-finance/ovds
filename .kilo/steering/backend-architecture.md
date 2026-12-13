@@ -14,8 +14,8 @@ OVDS mirrors [Ovds's](https://github.com/Ovds/Ovds) modular architecture. Every 
 |---|---|
 | `modules/` directory | `packages/modules/` |
 | `module.json` | `{name}.module-app.ts` implementing `ModuleAppInterface` |
-| `Providers/Main.php` boot | `ModuleApp.boot(container)` via `ModuleBootstrap` |
-| `Routes/admin.php` | NestJS controllers in `packages/modules/{name}/backend/src/controllers/` |
+| `Providers/Main.ts` boot | `ModuleApp.boot(container)` via `ModuleBootstrap` |
+| `Routes/admin.ts` | NestJS controllers in `packages/modules/{name}/backend/src/controllers/` |
 | `Resources/views/` | React pages in `packages/modules/{name}/frontend/src/pages/` |
 | `Database/Migrations/` | Prisma migrations + entities in `packages/modules/{name}/backend/src/` |
 | App Store (per-company modules) | `ModuleSubscriptionGuard` + `ModuleRegistry.isEntitled()` |
@@ -253,7 +253,7 @@ export class {Name}ModuleApp extends ModuleApp implements ModuleAppInterface {
 
 ## ORM Rule — Prisma Only
 
-**Prisma is the single ORM for all new modules.** `packages/modules/accounting/backend/` currently uses TypeORM — this is a known legacy inconsistency scheduled for migration. No new modules may introduce TypeORM. All new module backend implementations inject `PrismaService` from `CommonModule`.
+**Prisma is the single ORM for all new modules.** `packages/modules/accounting//` currently uses TypeORM — this is a known legacy inconsistency scheduled for migration. No new modules may introduce TypeORM. All new module backend implementations inject `PrismaService` from `CommonModule`.
 
 ```typescript
 // ✅ Correct — Prisma in module backend
