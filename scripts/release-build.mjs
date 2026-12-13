@@ -163,12 +163,12 @@ async function main() {
   }
 
   // ── Step 1: Build production artifacts once ─────────────────────────────
-  console.log('[1/5] Building production artifacts (backend + frontend)...');
+  console.log('[1/5] Building production artifacts (deployable apps)...');
   if (!dryRun) {
-    run('pnpm run build:all');
+    run('pnpm nx run-many --target=build --projects=backend,frontend,portal,ovds-mor,ovds-sync --prod --parallel=2');
     console.log('  ✔ Build complete');
   } else {
-    console.log('  [dry-run] would run: pnpm run build:all');
+    console.log('  [dry-run] would run: pnpm nx run-many --target=build --projects=backend,frontend,portal,ovds-mor,ovds-sync --prod --parallel=2');
   }
 
   // ── Step 2: Prepare azu/ staging directory ─────────────────────────────
