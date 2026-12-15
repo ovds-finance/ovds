@@ -331,10 +331,14 @@ if (-not (Test-Path $BundlePath)) {
 $content = Get-Content -Path $BundlePath -Raw -Encoding UTF8
 
 $pattern = '(?ms)^##\s+\d+\.\s+`([^`]+)`[^
-]*?
-?
-```[a-zA-Z0-9_-]*?
-(.*?)?
+]*
+?
+
+?
+```[a-zA-Z0-9_-]*
+?
+(.*?)
+?
 ```'
 $matches = [regex]::Matches($content, $pattern)
 

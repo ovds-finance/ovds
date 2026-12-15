@@ -9,14 +9,14 @@
       "executor": "nx:run-commands",
       "outputs": ["{projectRoot}/dist"],
       "options": {
-        "command": "npx vite build",
+        "command": "node ../../scripts/bin-run.mjs vite/bin/vite build",
         "cwd": "apps/ovds-mor"
       }
     },
     "dev": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "npx vite",
+        "command": "node ../../scripts/bin-run.mjs vite/bin/vite",
         "cwd": "apps/ovds-mor"
       }
     },

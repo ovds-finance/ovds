@@ -36,6 +36,7 @@
       "@ovds/domains-invoice":           ["node_modules/@ovds/domains-invoice/dist/index.js"],
       "@ovds/domains-vat":               ["node_modules/@ovds/domains-vat/dist/index.js"],
 
+      "@ovds/modules-tax":               ["node_modules/@ovds/modules-tax/dist/index.cjs.js"],
       "@ovds/modules/tax":               ["node_modules/@ovds/modules-tax/dist/index.cjs.js"],
       "@ovds/modules/tax/*":             ["node_modules/@ovds/modules-tax/dist/*.js"],
       "@ovds/modules/tax/countries/*":   ["node_modules/@ovds/modules-tax/dist/countries/*.js"]

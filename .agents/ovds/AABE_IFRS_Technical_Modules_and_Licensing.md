@@ -1,5 +1,4 @@
-# AABE & IFRS Technical Skill Modules & Licensing Guide (Ethiopia)
-
+---
 A comprehensive reference covering the Accounting and Auditing Board of Ethiopia (AABE) reporting tiers, core technical accounting modules (Full IFRS, IFRS 15, IFRS 16, IFRS 9, IFRS for SMEs, IPSAS), and professional licensing requirements under Directive No. 1096/2025.
 
 ---

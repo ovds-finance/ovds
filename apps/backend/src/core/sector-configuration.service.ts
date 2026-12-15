@@ -2,6 +2,7 @@ import { forwardRef, Inject, Injectable, BadRequestException, NotFoundException 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { PrismaService } from '../common/prisma.service';
+import { SectorRuleRegistry } from '@ovds/core';
 
 import { ModuleActivationService, ActivateModuleInput } from './module-activation.service';
 import { ModuleBootstrapService } from './module-bootstrap.service';
@@ -463,10 +464,109 @@ export class SectorConfigurationService {
         ],
       },
     },
+    // Unified-platform sectors (docs/all skill.md §5) — templates only;
+    // posting rules/statement mappings live in the sector plugins (§4).
+    {
+      key: 'bank',
+      name: 'Bank / Financial Institution',
+      description: 'Banking operations, IFRS 9 instruments, and ISO 20022 payments on the shared kernel',
+      icon: 'Landmark',
+      sortOrder: 10,
+      enabledModules: ['banking', 'double-entry', 'tax', 'compliance', 'hr', 'payroll'],
+      defaultSettings: {
+        banking: { defaultCurrency: 'ETB', enableMultiCurrency: true, enableIso20022: true },
+        tax: { enableVat: true, enableWithholding: true },
+        compliance: { framework: 'IFRS', enableIfs9Ecl: true, reportingCadence: 'quarterly' },
+        hr: { enableStaffLoans: true },
+      },
+      requiredFeatures: ['ifrs', 'iso20022', 'ecl', 'vat'],
+      customFields: {
+        customer: [
+          { key: 'kycTier', label: 'KYC Tier', type: 'SELECT', required: true },
+          { key: 'faydaId', label: 'Fayda ID', type: 'TEXT', required: false },
+        ],
+        loan: [
+          { key: 'eclStage', label: 'IFRS 9 Stage', type: 'SELECT', required: true },
+          { key: 'collateralRef', label: 'Collateral Ref', type: 'TEXT', required: false },
+        ],
+      },
+      navigationConfig: {
+        hideModules: ['trade', 'inventory', 'items', 'crm'],
+        reorderModules: ['banking', 'double-entry', 'compliance', 'tax', 'hr', 'payroll'],
+        customLinks: [
+          { label: 'Treasury & Liquidity', path: '/banking/treasury', icon: 'Landmark', module: 'banking' },
+          { label: 'ECL & Provisions', path: '/banking/ecl', icon: 'Shield', module: 'banking' },
+          { label: 'Regulatory Returns', path: '/reports/regulatory', icon: 'FileText', module: 'compliance' },
+        ],
+      },
+    },
+    {
+      key: 'government',
+      name: 'Government Agency',
+      description: 'IPSAS public-sector accounting, budget execution, and restricted funds',
+      icon: 'Building2',
+      sortOrder: 11,
+      enabledModules: ['double-entry', 'tax', 'compliance', 'banking', 'projects', 'hr', 'payroll'],
+      defaultSettings: {
+        tax: { enableVat: true, enableWithholding: true },
+        compliance: { framework: 'IPSAS', enableBudgetControl: true, enableRestrictedFunds: true },
+        projects: { enableBudgetLines: true, enableCommitmentControl: true },
+        hr: { enableEstablishmentControl: true },
+      },
+      requiredFeatures: ['ipsas', 'budget_control', 'restricted_funds', 'vat'],
+      customFields: {
+        bill: [
+          { key: 'budgetLine', label: 'Budget Line', type: 'TEXT', required: true },
+          { key: 'commitmentRef', label: 'Commitment Ref', type: 'TEXT', required: true },
+        ],
+        fund: [
+          { key: 'restrictionType', label: 'Restriction Type', type: 'SELECT', required: true },
+        ],
+      },
+      navigationConfig: {
+        hideModules: ['trade', 'inventory', 'items', 'crm'],
+        reorderModules: ['projects', 'double-entry', 'compliance', 'tax', 'banking', 'hr', 'payroll'],
+        customLinks: [
+          { label: 'Budget Execution', path: '/projects/budget', icon: 'PieChart', module: 'projects' },
+          { label: 'Restricted Funds', path: '/reports/funds', icon: 'Lock', module: 'compliance' },
+          { label: 'Procurement', path: '/purchases/procurement', icon: 'ShoppingCart', module: 'projects' },
+        ],
+      },
+    },
+    {
+      key: 'commercial',
+      name: 'Commercial Enterprise',
+      description: 'Reference Sector: invoices, bills, recurring billing, and expenses',
+      icon: 'Store',
+      sortOrder: 12,
+      enabledModules: ['sales', 'purchases', 'banking', 'items', 'double-entry', 'tax', 'inventory', 'crm', 'hr', 'payroll', 'projects'],
+      defaultSettings: {
+        sales: { defaultCurrency: 'ETB', enableRecurringInvoices: true, enableMultiCurrency: true },
+        purchases: { enablePurchaseOrders: true },
+        tax: { enableVat: true, enableWithholding: true },
+        inventory: { enableStockAlerts: true },
+        hr: { enableLeaveManagement: true },
+      },
+      requiredFeatures: ['vat', 'recurring_invoices', 'ifrs_for_smes'],
+      customFields: {
+        invoice: [
+          { key: 'paymentTerms', label: 'Payment Terms', type: 'TEXT', required: false },
+        ],
+      },
+      navigationConfig: {
+        hideModules: ['trade', 'compliance'],
+        reorderModules: ['sales', 'purchases', 'items', 'inventory', 'banking', 'tax', 'double-entry', 'hr', 'payroll', 'projects', 'crm'],
+        customLinks: [
+          { label: 'Recurring Invoices', path: '/sales/recurring', icon: 'Repeat', module: 'sales' },
+          { label: 'Expenses', path: '/purchases/expenses', icon: 'Receipt', module: 'purchases' },
+        ],
+      },
+    },
   ];
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly sectorRuleRegistry: SectorRuleRegistry,
     @Inject(forwardRef(() => ModuleActivationService))
     private readonly moduleActivation: any,
     @Inject(forwardRef(() => ModuleBootstrapService))
@@ -583,6 +683,9 @@ export class SectorConfigurationService {
     // Apply sector template modules (enables/disables modules based on template)
     await this.moduleBootstrap.applySectorTemplateModules(companyId, template);
 
+    // Create sector-specific chart of accounts seed entries
+    await this.createSectorChartOfAccounts(companyId, sectorTemplateKey);
+
     // Enable required feature flags
     for (const feature of template.requiredFeatures) {
       await this.prisma.companyFeatureFlag.upsert({
@@ -629,6 +732,56 @@ export class SectorConfigurationService {
       activatedBy,
       appliedAt: new Date().toISOString(),
     });
+  }
+
+  /**
+   * Create sector-specific chart of accounts seed entries for a company.
+   * Maps sector template keys to sector plugin keys and creates the accounts.
+   */
+  private async createSectorChartOfAccounts(companyId: string, sectorTemplateKey: string): Promise<void> {
+    // Map sector template keys to sector plugin keys
+    const sectorKeyMap: Record<string, string> = {
+      'bank': 'bank',
+      'government': 'government',
+      'commercial': 'commercial',
+      'manufacturing': 'manufacturing',
+      'construction': 'construction',
+      'ngo': 'ngo',
+    };
+
+    const sectorKey = sectorKeyMap[sectorTemplateKey];
+    if (!sectorKey) {
+      // No sector-specific chart of accounts for this template
+      return;
+    }
+
+    const descriptor = this.sectorRuleRegistry.get(sectorKey);
+    if (!descriptor || !descriptor.chartOfAccountsSeed?.length) {
+      return;
+    }
+
+    for (const seed of descriptor.chartOfAccountsSeed) {
+      await this.prisma.account.upsert({
+        where: { companyId_code: { companyId, code: seed.code } },
+        create: {
+          companyId,
+          code: seed.code,
+          name: seed.name,
+          type: seed.type,
+          isSystem: seed.isSystem ?? false,
+          systemCode: seed.systemCode ?? null,
+          currency: 'ETB',
+          isActive: true,
+        },
+        update: {
+          name: seed.name,
+          type: seed.type,
+          isSystem: seed.isSystem ?? false,
+          systemCode: seed.systemCode ?? null,
+          isActive: true,
+        },
+      });
+    }
   }
 
   /**

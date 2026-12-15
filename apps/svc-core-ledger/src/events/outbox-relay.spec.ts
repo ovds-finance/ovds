@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { OutboxPublisherPort, OutboxRelayPort, OutboxRow, OutboxRelayService, nextBackoffMs } from './outbox-relay.service';
 
+import type { PrismaService } from '../prisma/prisma.service';
+
 const now = new Date('2026-01-15T12:00:00.000Z');
 
 function row(overrides: Partial<OutboxRow> = {}): OutboxRow {
@@ -97,5 +99,27 @@ describe('OutboxRelayService.relayOnce', () => {
 
     expect(result.deadLettered).toEqual(['ob-1']);
     expect(updates[0].data).toMatchObject({ status: 'FAILED', attempts: 5 });
+  });
+});
+
+describe('OutboxRelayService.scheduledRelay', () => {
+  it('unwraps the outboxEvent delegate from the system transaction client', async () => {
+    const { port, updates } = fakePort([row()]);
+    const publisher: OutboxPublisherPort = {
+      isConfigured: () => true,
+      publish: vi.fn(async () => undefined),
+    };
+    const prisma = {
+      runSystemTransaction: vi.fn(async (fn: (tx: { outboxEvent: OutboxRelayPort }) => Promise<unknown>) =>
+        fn({ outboxEvent: port }),
+      ),
+    };
+    const relay = new OutboxRelayService(publisher, prisma as unknown as PrismaService);
+
+    await relay.scheduledRelay();
+
+    expect(prisma.runSystemTransaction).toHaveBeenCalledTimes(1);
+    expect(publisher.publish).toHaveBeenCalledTimes(1);
+    expect(updates[0].data).toMatchObject({ status: 'PUBLISHED', attempts: 1 });
   });
 });

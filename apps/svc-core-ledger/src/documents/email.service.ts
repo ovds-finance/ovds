@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, ServiceUnavailableException } 
 import nodemailer from 'nodemailer';
 
 import { Scope } from '../events/domain-events';
-import { InvoicePdfService, PdfDocumentRow, PdfPort } from './pdf.service';
+import { InvoicePdfService, loadPdfDocument, PdfPort } from './pdf.service';
 
 export interface MailMessage {
   from: string;
@@ -67,10 +67,7 @@ export class DocumentEmailService {
       throw new ServiceUnavailableException('SMTP is not configured (set SMTP_HOST) — email dispatch unavailable.');
     }
 
-    const doc: PdfDocumentRow | null = await port.document.findFirst({
-      where: { id: documentId, tenantId: scope.tenantId, organizationUnitId: scope.organizationUnitId },
-      include: { tenant: true, contact: true, items: true },
-    });
+    const doc = await loadPdfDocument(port, scope, documentId);
     if (!doc) {
       throw new BadRequestException('Document not found.');
     }

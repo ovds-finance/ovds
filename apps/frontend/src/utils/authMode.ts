@@ -3,9 +3,21 @@ export function isHttpOnlyAuth(): boolean {
   return import.meta.env.VITE_USE_HTTPONLY_TOKEN === 'true';
 }
 
+/** Read the csrf_token cookie value directly (not httpOnly, so JS-accessible). */
+export function getCsrfTokenFromCookie(): string | null {
+  try {
+    const match = document.cookie
+      .split('; ')
+      .find((row) => row.startsWith('csrf_token='));
+    return match ? decodeURIComponent(match.split('=')[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getCsrfToken(): string | null {
   try {
-    return sessionStorage.getItem('ovds_csrf');
+    return sessionStorage.getItem('ovds_csrf') ?? getCsrfTokenFromCookie();
   } catch {
     return null;
   }

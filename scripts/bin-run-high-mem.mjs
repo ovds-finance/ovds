@@ -8,6 +8,7 @@
 import { execFileSync } from 'child_process';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
+import { sanitizeNodeOptions } from './node-options.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const binRunPath = resolve(__dirname, 'bin-run.mjs');
@@ -15,7 +16,7 @@ const [, , ...args] = process.argv;
 
 const env = {
   ...process.env,
-  NODE_OPTIONS: [process.env.NODE_OPTIONS, '--max-old-space-size=4096']
+  NODE_OPTIONS: [sanitizeNodeOptions(process.env.NODE_OPTIONS), '--max-old-space-size=4096']
     .filter(Boolean)
     .join(' '),
 };

@@ -1,5 +1,5 @@
 ---
-name: ovds-Ovds-ui-ux
+name: ovds-ui-ux
 description: Ovds-inspired UI/UX layout architecture for OVDS multi-sector finance platform. Use when designing, auditing, or refactoring frontend shell layouts, dual-rail sidebars, module navigation, route endpoints, or UI structure for any OVDS portal (frontend, portal, ovds-mor, bank, external-auditor, developer).
 ---
 

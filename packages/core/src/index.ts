@@ -1,4 +1,7 @@
 export * from './kernel/module.interface';
+export * from './kernel/sector-plugin';
+export * from './kernel/sectors';
+export * from './kernel/sector-rule-registry';
 export * from './kernel/module.registry';
 export * from './kernel/module-discovery';
 export * from './kernel/data-mapping-registry';

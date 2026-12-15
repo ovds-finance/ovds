@@ -4,10 +4,10 @@
   "private": true,
   "description": "OVDS backend NestJS application",
   "scripts": {
-    "build": "nest build",
+    "build": "node ../../scripts/bin-run.mjs @nestjs/cli/bin/nest build",
     "typecheck": "node ../../scripts/bin-run.mjs --max-old-space-size=4096 typescript/bin/tsc --noEmit",
     "lint": "node ../../scripts/bin-run.mjs eslint/bin/eslint . --fix --report-unused-disable-directives",
-    "dev": "nest start --watch --builder swc",
+    "dev": "node ../../scripts/bin-run.mjs @nestjs/cli/bin/nest start --watch --builder swc",
     "test": "node ../../scripts/bin-run.mjs vitest/vitest.mjs --run --config vitest.config.ts",
     "test:watch": "node ../../scripts/bin-run.mjs vitest/vitest.mjs --config vitest.config.ts",
     "test:coverage": "node ../../scripts/bin-run.mjs vitest/vitest.mjs --run --coverage --config vitest.config.ts",

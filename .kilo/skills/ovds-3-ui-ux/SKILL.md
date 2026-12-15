@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: ovds
   version: "3.0"
-  source: https://Ovds.com/changelog/3.0
+  source: https://akaunting.com/changelog/3.0
 ---
 
 # OVDS 3.0 UI/UX Reference

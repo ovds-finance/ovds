@@ -1,7 +1,7 @@
 export interface JournalLineDTO {
   accountId: string;
   type: 'DEBIT' | 'CREDIT';
-  amount: number;
+  amount: number | string;
 }
 
 export interface CreateLedgerEntryDTO {

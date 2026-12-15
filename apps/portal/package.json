@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node ../../scripts/bin-run.mjs --max-old-space-size=16384 vite/bin/vite",
     "build": "node ../../scripts/bin-run.mjs --max-old-space-size=16384 vite/bin/vite build",
     "preview": "node ../../scripts/bin-run.mjs --max-old-space-size=16384 vite/bin/vite preview",
     "lint": "node ../../scripts/bin-run.mjs eslint/bin/eslint . --fix --no-warn-ignored || exit 0"

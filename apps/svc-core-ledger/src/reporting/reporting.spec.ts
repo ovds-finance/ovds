@@ -40,7 +40,7 @@ function fakePort(): ReportingPort {
         return wanted ? accounts.filter((a) => wanted.includes(a.type)) : accounts;
       }),
     },
-    ledgerLine: {
+    journalLine: {
       groupBy: vi.fn(async () => Object.entries(sums).map(([accountId, s]) => ({ accountId, _sum: s }))),
     },
   } as unknown as ReportingPort;
@@ -60,7 +60,7 @@ describe('ReportingService', () => {
 
   it('flags an unbalanced ledger', async () => {
     const port = fakePort();
-    (port.ledgerLine.groupBy as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (port.journalLine.groupBy as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
       { accountId: 'a-cash', _sum: { debit: '999', credit: '0' } },
     ]);
     const tb = await reporting.getTrialBalance(port, scope, asOf);

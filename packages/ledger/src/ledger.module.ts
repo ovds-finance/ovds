@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { LedgerEngineService } from './domain/ledger-engine.service';
-import { PRISMA_CLIENT } from './tokens';
+import { SectorPostingService } from './domain/sector-posting.service';
 
 @Module({
-  providers: [LedgerEngineService],
-  exports: [LedgerEngineService],
+  providers: [LedgerEngineService, SectorPostingService],
+  exports: [LedgerEngineService, SectorPostingService],
 })
 export class LedgerModule {}

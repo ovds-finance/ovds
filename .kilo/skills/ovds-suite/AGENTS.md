@@ -1,4 +1,4 @@
-# OVDS Monorepo — AI Agent Instructions (`AGENTS.md` / `CLAUDE.md`)
+--- # OVDS Monorepo — AI Agent Instructions (`AGENTS.md` / `CLAUDE.md`)
 
 This repository is an **Nx Monorepo** powering the **OVDS** fiscal, accounting, and tax compliance platform. Follow all architectural boundaries, skill triggers, and verification commands strictly.
 

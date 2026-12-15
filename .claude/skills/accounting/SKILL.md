@@ -7,12 +7,12 @@ description: Architecture, Prisma schema, double-entry ledger invariants, and Nx
 
 ## 1. Nx Monorepo Workspace Layout
 Strictly adhere to these library boundaries (`@nx/enforce-module-boundaries`):
-- `libs/shared/contracts` (`scope:shared`, `type:contracts`): Zod schemas, TypeScript DTOs, and accounting enums.
-- `libs/shared/math` (`scope:shared`, `type:util`): Pure `decimal.js` functions for tax calculations (`NORMAL`, `INCLUSIVE`, `COMPOUND`), line totals, and currency conversion.
-- `libs/backend/prisma` (`scope:backend`, `type:data-access`): Prisma schema, default Chart of Accounts seeder, and `AsyncLocalStorage` multi-tenant extension (`PrismaService`).
-- `libs/backend/accounting-engine` (`scope:backend`, `type:domain`): Core NestJS domain services (`LedgerService`, `DocumentPostingService`, `BillPostingService`, `BankingService`, `ReversalService`, `ReportingService`).
+- `packages/shared/contracts` (`scope:shared`, `type:contracts`): Zod schemas, TypeScript DTOs, and accounting enums.
+- `packages/shared/math` (`scope:shared`, `type:util`): Pure `decimal.js` functions for tax calculations (`NORMAL`, `INCLUSIVE`, `COMPOUND`), line totals, and currency conversion.
+- `packages/backend/prisma` (`scope:backend`, `type:data-access`): Prisma schema, default Chart of Accounts seeder, and `AsyncLocalStorage` multi-tenant extension (`PrismaService`).
+- `packages/backend/accounting-engine` (`scope:backend`, `type:domain`): Core NestJS domain services (`LedgerService`, `DocumentPostingService`, `BillPostingService`, `BankingService`, `ReversalService`, `ReportingService`).
 - `apps/api` (`scope:backend`, `type:app`): Thin NestJS controllers, Swagger decorators, and `TenantInterceptor`.
-- `apps/web` (`scope:frontend`, `type:app`): React feature modules using TanStack Query, `react-hook-form` + `useFieldArray`, and `@my-org/shared/*`. Never import `libs/backend/*` in `apps/web`.
+- `apps/web` (`scope:frontend`, `type:app`): React feature modules using TanStack Query, `react-hook-form` + `useFieldArray`, and `@my-org/shared/*`. Never import `packages/backend/*` in `apps/web`.
 
 ## 2. Non-Negotiable Accounting Invariants
 1. **Zero Floating-Point Math:** Store all monetary columns as `@db.Decimal(19, 4)` and exchange rates as `@db.Decimal(19, 6)` in PostgreSQL. Perform all arithmetic in TypeScript with `decimal.js` (`ROUND_HALF_UP`). Never use native JS `+`, `-`, `*`, `/` on money.

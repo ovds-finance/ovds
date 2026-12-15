@@ -10,6 +10,8 @@ describe('InvoicePdfService', () => {
       document: {
         findFirst: vi.fn(async () => ({
           id: 'doc-1',
+          tenantId: 'tenant-1',
+          contactId: 'contact-1',
           type: 'INVOICE',
           documentNumber: 'INV-0001',
           status: 'SENT',
@@ -20,11 +22,11 @@ describe('InvoicePdfService', () => {
           taxTotal: '15.000000',
           totalAmount: '115.000000',
           notes: null,
-          tenant: { name: 'Acme PLC', code: 'acme' },
-          contact: { name: 'Buyer Ltd', email: 'buyer@example.com', address: 'Addis Ababa' },
           items: [{ name: 'Consulting', quantity: '2', unitPrice: '50', lineTotal: '115.000000' }],
         })),
       },
+      tenant: { findFirst: vi.fn(async () => ({ name: 'Acme PLC', code: 'acme' })) },
+      contact: { findFirst: vi.fn(async () => ({ name: 'Buyer Ltd', email: 'buyer@example.com', address: 'Addis Ababa' })) },
     };
 
     const buffer = await new InvoicePdfService().generateDocumentBuffer(port, scope, 'doc-1');
@@ -40,7 +42,11 @@ describe('InvoicePdfService', () => {
   });
 
   it('throws NotFound for an unknown document instead of rendering', async () => {
-    const port: PdfPort = { document: { findFirst: vi.fn(async () => null) } };
+    const port: PdfPort = {
+      document: { findFirst: vi.fn(async () => null) },
+      tenant: { findFirst: vi.fn(async () => null) },
+      contact: { findFirst: vi.fn(async () => null) },
+    };
     await expect(new InvoicePdfService().generateDocumentBuffer(port, scope, 'missing')).rejects.toThrow(
       'Document not found.',
     );

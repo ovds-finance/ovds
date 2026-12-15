@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process'
 import net from 'node:net'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sanitizeNodeOptions } from './node-options.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '..')
@@ -68,7 +69,8 @@ function spawnProc(args, cwd, extraEnv = {}) {
     shell: false,
     stdio: 'inherit',
     cwd,
-    env: { ...process.env, ...extraEnv },
+    // Strip inherited --inspect so a debug-terminal env can't banner/collide on 9229.
+    env: { ...process.env, NODE_OPTIONS: sanitizeNodeOptions(process.env.NODE_OPTIONS), ...extraEnv },
   })
 }
 

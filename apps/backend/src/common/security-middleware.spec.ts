@@ -79,6 +79,27 @@ describe('CsrfProtectionMiddleware', () => {
     return { res, next };
   };
 
+  it('exempts the login path even with stale access_token + csrf_token cookies (req.path)', () => {
+    const { next } = run({
+      method: 'POST',
+      path: '/api/auth/login',
+      cookies: { access_token: 'stale-tok', csrf_token: 'stale-csrf' },
+      headers: {},
+    });
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('exempts the login path via originalUrl fallback (proxy may strip prefix)', () => {
+    const { next } = run({
+      method: 'POST',
+      path: '/auth/login',
+      originalUrl: '/api/auth/login',
+      cookies: { access_token: 'stale-tok', csrf_token: 'stale-csrf' },
+      headers: {},
+    });
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects a cookie-authenticated POST without a matching token', () => {
     const { res, next } = run({
       method: 'POST',

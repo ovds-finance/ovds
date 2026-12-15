@@ -68,7 +68,7 @@
       "@ovds/features-sales":              ["../../packages/features/sales/dist/index.d.ts"],
       "@ovds/features-settings":           ["../../packages/features/settings/dist/index.d.ts"],
       "@ovds/features-tax":                ["../../packages/features/tax/dist/index.d.ts"],
-      "@ovds/modules-tax":                 ["../../packages/modules/tax/dist/index.d.ts"],
+      "@ovds/modules-tax":                 ["../../packages/modules/tax/dist/index.cjs"],
       "@ovds/tax-engine":                  ["../../packages/tax-engine/dist/index.d.ts"],
       "@orpc/server":    ["../../apps/backend/node_modules/@orpc/server/dist/index.d.ts"],
       "@orpc/contract":  ["../../packages/contracts/node_modules/@orpc/contract/dist/index.d.ts"],

@@ -46,17 +46,20 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   // `where: { tenantId }` cannot leak across tenants. PostgreSQL RLS (migration
   // SQL) is the second layer.
   get tenantClient(): PrismaClient {
-    const ctx = getTenantContext();
-    if (!ctx?.tenantId || !ctx?.organizationUnitId) {
-      throw new Error('Tenant context is missing. Use PrismaService.tenantClient only inside a gateway request (TenantInterceptor) or runWithTenant().');
-    }
-     
+    // Context is read per-operation, not at access time: framework property
+    // scans (e.g. Nest microservice client-hook probing at boot) touch every
+    // getter, and throwing there crashes bootstrap. The guard still fires
+    // before any query executes without a tenant context.
     return (this as any).$extends({
       name: 'tenantIsolation',
       query: {
         $allModels: {
-           
+
           async $allOperations({ model, operation, args, query }: { model: string; operation: string; args: any; query: (a: any) => Promise<unknown> }) {
+            const ctx = getTenantContext();
+            if (!ctx?.tenantId || !ctx?.organizationUnitId) {
+              throw new Error('Tenant context is missing. Use PrismaService.tenantClient only inside a gateway request (TenantInterceptor) or runWithTenant().');
+            }
             if (!TENANT_MODELS.has(model)) {
               return query(args);
             }

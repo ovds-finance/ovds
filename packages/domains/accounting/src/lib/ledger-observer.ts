@@ -63,6 +63,8 @@ export interface JournalEntryInput {
   reference: string;
   status: 'POSTED' | 'DRAFT';
   lines: JournalLineInput[];
+  /** Sector posting rule trigger (e.g. 'REVENUE', 'PAYMENT', 'REVERSAL'). */
+  trigger?: string;
 }
 
 // ── LedgerObserver ───────────────────────────────────────────────────────────
@@ -189,6 +191,7 @@ export class LedgerObserver {
       reference: invoice.invoiceNumber,
       status: 'POSTED',
       lines,
+      trigger: 'REVENUE',
     });
 
     await this.db.linkJournalToInvoice(invoice.id, entry.id);
@@ -226,6 +229,7 @@ export class LedgerObserver {
       description: `Payment received – Invoice ${invoice.invoiceNumber}`,
       reference: payment.reference ?? invoice.invoiceNumber,
       status: 'POSTED',
+      trigger: 'PAYMENT',
       lines: [
         {
           accountId: cashAccount.id,
@@ -316,6 +320,7 @@ export class LedgerObserver {
       description: `Void Reversal – Invoice ${invoice.invoiceNumber}`,
       reference: `VOID-${invoice.invoiceNumber}`,
       status: 'POSTED',
+      trigger: 'REVERSAL',
       lines,
     });
   }

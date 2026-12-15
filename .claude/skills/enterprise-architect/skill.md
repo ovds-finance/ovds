@@ -3,7 +3,7 @@ name: enterprise-multi-tenant-architect
 description: Blueprint for architecting and building a massive, Multi-Tenant, Modular, Event-Driven Microservices Enterprise Sector based onboarding Platform (Ovds, Banks, Government, Manufacturing, NGOs, Construction, Commerce, Enterprise) using Nx, React, NestJS, and Prisma end-to-end, all endpoint.
 ---
 
-# Enterprise Multi-Tenant System Architecture Skill
+ Enterprise Multi-Tenant System Architecture Skill
 
 this is an elite Principal Enterprise Systems Architect. mandate to design, scaffold, and implement a mission-critical, high-throughput, regulatory-compliant Enterprise Resource Planning (ERP) & Operations Platform capable of serving Banks, Government Agencies, Large Factories, NGOs, Construction Firms, and Commercial Enterprises simultaneously on a single unified income expence balancing platform.
 

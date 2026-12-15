@@ -19,6 +19,7 @@ import { createRequire } from 'module';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { readFileSync, existsSync, statSync, lstatSync } from 'fs';
+import { sanitizeNodeOptions } from './node-options.mjs';
 
 function isDirectory(path) {
   try { return statSync(path).isDirectory(); } catch { return false; }
@@ -38,6 +39,16 @@ while (rawArgv.length > 0 && V8_FLAG_RE.test(rawArgv[0])) {
 
 // The first remaining arg is the bin entry relative to node_modules, e.g. "typescript/bin/tsc"
 const [binPath, ...args] = rawArgv;
+
+// Forward NODE_OPTIONS from the environment (e.g. CI or shell may set this),
+// minus inspector flags: CLI tools spawned here must never inherit --inspect
+// from a debug terminal env (banner per process + port 9229 collisions).
+const envNodeFlags = sanitizeNodeOptions(process.env.NODE_OPTIONS ?? '')
+  .split(/\s+/)
+  .filter(Boolean);
+const childEnv = { ...process.env };
+if (envNodeFlags.length > 0) childEnv.NODE_OPTIONS = envNodeFlags.join(' ');
+else delete childEnv.NODE_OPTIONS;
 
 if (!binPath) {
   console.error('Usage: node scripts/bin-run.mjs [--node-flags] <pkg/bin/entry> [args...]');
@@ -108,14 +119,14 @@ if (!resolvedPath) {
   try {
     const req = createRequire(import.meta.url);
     const resolved = req.resolve(binPath);
-    execFileSync(process.execPath, [...leadingNodeFlags, resolved, ...args], { stdio: 'inherit', env: process.env });
+    execFileSync(process.execPath, [...leadingNodeFlags, resolved, ...args], { stdio: 'inherit', env: childEnv });
     process.exit(0);
   } catch {
     // Also try resolving from CWD via require
     try {
       const cwdReq = createRequire(resolve(process.cwd(), '__placeholder__.js'));
       const resolved = cwdReq.resolve(binPath);
-      execFileSync(process.execPath, [...leadingNodeFlags, resolved, ...args], { stdio: 'inherit', env: process.env });
+      execFileSync(process.execPath, [...leadingNodeFlags, resolved, ...args], { stdio: 'inherit', env: childEnv });
       process.exit(0);
     } catch {
       console.error(`ERROR: Cannot find binary: ${fullPath}`);
@@ -126,14 +137,7 @@ if (!resolvedPath) {
 
 // Use resolvedPath below instead of fullPath
 
-// Also forward NODE_OPTIONS from the environment (e.g. CI or shell may set this).
-const nodeOptionsEnv = process.env.NODE_OPTIONS ?? '';
-const envNodeFlags = nodeOptionsEnv
-  .split(/\s+/)
-  .map(f => f.trim())
-  .filter(Boolean);
-
-// Merge env flags + leading argv flags; argv wins on duplicate flag names.
+// envNodeFlags computed above (NODE_OPTIONS minus inspector flags).
 const flagMap = new Map();
 for (const f of [...envNodeFlags, ...leadingNodeFlags]) {
   const key = f.replace(/=.*$/, '');
@@ -145,7 +149,7 @@ try {
   execFileSync(process.execPath, [...nodeFlags, resolvedPath, ...args], {
     stdio: 'inherit',
     cwd: process.cwd(),
-    env: process.env,
+    env: childEnv,
   });
 } catch (err) {
   process.exit(err.status ?? 1);

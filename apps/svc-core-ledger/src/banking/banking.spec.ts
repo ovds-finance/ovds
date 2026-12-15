@@ -94,7 +94,7 @@ describe('BankingService.createTransfer', () => {
           openingBalance: '500.000000',
         })),
       },
-      ledgerLine: {
+      journalLine: {
         aggregate: vi.fn(async () => ({ _sum: { debit: '250.000000', credit: '100.000000' } })),
       },
     };
@@ -103,7 +103,7 @@ describe('BankingService.createTransfer', () => {
 
     expect(balance.openingBalance).toBe('500.0000');
     expect(balance.currentBalance).toBe('650.0000');
-    expect(balanceTx.ledgerLine.aggregate).toHaveBeenCalledWith(
+    expect(balanceTx.journalLine.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ accountId: 'acc-bank', tenantId: 'tenant-1' }),
       }),

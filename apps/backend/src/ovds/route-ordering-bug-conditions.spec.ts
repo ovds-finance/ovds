@@ -1,12 +1,18 @@
 import { describe, it, expect } from 'vitest';
 
+import { OvdsSalesController } from './ovds-sales.controller';
+
+// NOTE: OvdsSalesController was split into focused controllers; the
+// invoice/estimate routes now live on OvdsSalesController (the shell
+// OvdsSalesController intentionally declares no routes — see ovds.controller.ts).
+
 /**
  * Bug Condition Exploration Tests — Task 1 / Task 3.2
  *
  * Cat 1 — Route Ordering Conflicts
  *
  * These tests CONFIRM that static invoice/estimate paths were previously
- * swallowed by the `:id` dynamic handler in OvdsController, producing 404.
+ * swallowed by the `:id` dynamic handler in OvdsSalesController, producing 404.
  * They also serve as acceptance criteria after the fix (tasks 3.1 and 4.3).
  *
  * Root cause:
@@ -220,15 +226,15 @@ describe('Bug Condition: Route ordering swallows static paths (Cat 1)', () => {
     });
   });
 
-  describe('OvdsController — static routes are registered before dynamic :id (code-level verification)', () => {
+  describe('OvdsSalesController — static routes are registered before dynamic :id (code-level verification)', () => {
     /**
      * These tests inspect the actual controller source structure by importing
      * metadata from the controller class decorators at runtime via Reflect.
      * They confirm that the physical ordering fix is in place.
      */
-    it('FIX: static invoice handlers are declared before dynamic :id handlers in controller', async () => {
-      const { OvdsController } = await import('./ovds.controller');
-      const proto = OvdsController.prototype;
+    it('FIX: static invoice handlers are declared before dynamic :id handlers in controller', () => {
+      // OvdsSalesController is statically imported at the top of this file.
+      const proto = OvdsSalesController.prototype;
 
       // NestJS stores route metadata on the prototype. We can verify registration
       // order by checking that static handler methods are defined before :id handlers
@@ -259,9 +265,9 @@ describe('Bug Condition: Route ordering swallows static paths (Cat 1)', () => {
       expect(posFlagOver).toBeLessThan(posGetInvoice);
     }, 30_000);
 
-    it('FIX: static estimate handlers are declared before dynamic :id handlers', async () => {
-      const { OvdsController } = await import('./ovds.controller');
-      const proto = OvdsController.prototype;
+    it('FIX: static estimate handlers are declared before dynamic :id handlers', () => {
+      // OvdsSalesController is statically imported at the top of this file.
+      const proto = OvdsSalesController.prototype;
       const methodNames = Object.getOwnPropertyNames(proto).filter(
         m => m !== 'constructor',
       );

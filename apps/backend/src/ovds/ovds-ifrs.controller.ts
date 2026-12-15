@@ -372,34 +372,4 @@ export class OvdsIfrsController {
     ]);
     return { success: true, data: paginated(data, total, page, limit) };
   }
-
-  @Post('wht-certificates')
-  @Roles('ADMIN', 'FINANCE', 'ACCOUNTING')
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create / issue a WHT certificate' })
-  async createWhtCertificate(
-    @Body() body: Record<string, unknown>,
-    @Request() req: any,
-  ) {
-    const companyId = (body.companyId as string) ?? req.user?.companyId;
-    const gross     = Number(body.grossAmount ?? 0);
-    const rate      = Number(body.whtRate ?? 0.02);
-    const whtAmt    = Math.round(gross * rate * 100) / 100;
-    const net       = Math.round((gross - whtAmt) * 100) / 100;
-
-    const period  = (body.period as string) ?? new Date().toISOString().slice(0, 7);
-    const seq     = await this.prisma.whtCertificate.count({ where: { period } });
-    const certNo  = `WHT-${period.replace('-', '')}-${String(seq + 1).padStart(6, '0')}`;
-
-    const cert = await this.prisma.whtCertificate.create({
-      data: {
-        ...body as any,
-        companyId, certNo, period,
-        grossAmount: gross, whtRate: rate, whtAmount: whtAmt, netPayable: net,
-        status: 'DRAFT',
-        createdBy: req.user?.email ?? req.user?.id ?? null,
-      },
-    });
-    return { success: true, data: cert };
-  }
 }

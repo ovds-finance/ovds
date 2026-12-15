@@ -1,8 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 
 import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../common/prisma.module';
 import { PrismaService } from '../common/prisma.service';
+import { CoreModule } from '../core/core.module';
 
 import { LedgerController } from './ledger.controller';
 import { EstimatesController } from './estimates.controller';
@@ -13,7 +14,8 @@ import { SupplierPaymentRunController } from './supplier-payment-run.controller'
 import { TreasuryController } from './treasury.controller';
 
 @Module({
-  imports: [PrismaModule, AuthModule],
+  // LedgerObserverService injects SectorConfigurationService (provided/exported by CoreModule).
+  imports: [PrismaModule, AuthModule, forwardRef(() => CoreModule)],
   controllers: [
     LedgerController,
     EstimatesController,

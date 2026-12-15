@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 
 import { Injectable, BadRequestException } from '@nestjs/common';
+import Decimal from 'decimal.js';
 import { Prisma } from '@ovds/database';
 import { CreateLedgerEntryDTO } from '@ovds/dto';
 
@@ -11,22 +12,33 @@ export class LedgerService {
   constructor(private readonly prisma: PrismaService) {}
 
   async postJournalEntry(dto: CreateLedgerEntryDTO) {
-    // 1. Enforce Accounting Invariance Axiom (Debits === Credits)
-    let totalDebits = 0;
-    let totalCredits = 0;
-
-    for (const line of dto.lines) {
-      if (line.amount <= 0) {
-        throw new BadRequestException('Transaction amounts must be positive values.');
-      }
-      if (line.type === 'DEBIT') totalDebits += line.amount;
-      else if (line.type === 'CREDIT') totalCredits += line.amount;
+    if (!dto.lines?.length || dto.lines.length < 2) {
+      throw new BadRequestException('A journal entry requires at least two lines (one debit and one credit).');
     }
 
-    // Handle floating-point arithmetic precision variations safely
-    if (Math.abs(totalDebits - totalCredits) > 0.0001) {
+    let totalDebits = new Decimal(0);
+    let totalCredits = new Decimal(0);
+
+    for (const line of dto.lines) {
+      let amount: Decimal;
+      try {
+        amount = new Decimal(String(line.amount));
+      } catch {
+        throw new BadRequestException(`Invalid journal line amount: ${String(line.amount)}`);
+      }
+      if (!amount.isFinite() || amount.lte(0)) {
+        throw new BadRequestException('Transaction amounts must be positive values.');
+      }
+      if (line.type === 'DEBIT') totalDebits = totalDebits.plus(amount);
+      else if (line.type === 'CREDIT') totalCredits = totalCredits.plus(amount);
+      else {
+        throw new BadRequestException(`Invalid journal line type: ${String(line.type)}`);
+      }
+    }
+
+    if (!totalDebits.equals(totalCredits) || totalDebits.isZero()) {
       throw new BadRequestException(
-        `Unbalanced Transaction! Debits (${totalDebits}) must exactly equal Credits (${totalCredits}).`,
+        `Unbalanced Transaction! Debits (${totalDebits.toString()}) must exactly equal Credits (${totalCredits.toString()}).`,
       );
     }
 

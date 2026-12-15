@@ -1,4 +1,5 @@
 import { forwardRef, Module } from '@nestjs/common';
+import { SectorRuleRegistry } from '@ovds/core';
 
 import { AuthModule } from '../auth/auth.module';
 import { CommonModule } from '../common/common.module';
@@ -16,6 +17,7 @@ import { NavigationController } from './navigation.controller';
 import { SectorController } from './navigation.controller';
 import { PipelineInterceptorService } from './pipeline-interceptor.service';
 import { SectorConfigurationService } from './sector-configuration.service';
+import { SectorModuleRegistrationService } from './sector-module-registration.service';
 
 @Module({
   imports: [CommonModule, AuthModule, forwardRef(() => SettingsModule), OrpcModule, CrmModule],
@@ -27,6 +29,10 @@ import { SectorConfigurationService } from './sector-configuration.service';
     PipelineInterceptorService,
     AirGappedLicenseService,
     SectorConfigurationService,
+    // Singleton registry: LedgerObserverService reads SectorRuleRegistry.getInstance()
+    // directly, so DI must hand out that same instance, not a fresh one.
+    { provide: SectorRuleRegistry, useFactory: () => SectorRuleRegistry.getInstance() },
+    SectorModuleRegistrationService,
     DynamicFormEngineService,
     DynamicNavigationService,
   ],
@@ -42,6 +48,8 @@ import { SectorConfigurationService } from './sector-configuration.service';
     PipelineInterceptorService,
     AirGappedLicenseService,
     SectorConfigurationService,
+    SectorRuleRegistry,
+    SectorModuleRegistrationService,
     DynamicFormEngineService,
     DynamicNavigationService,
   ],

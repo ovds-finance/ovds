@@ -11,6 +11,8 @@ function fakeDocPort(email: string | null): PdfPort {
     document: {
       findFirst: vi.fn(async () => ({
         id: 'doc-1',
+        tenantId: 'tenant-1',
+        contactId: 'contact-1',
         type: 'INVOICE',
         documentNumber: 'INV-0001',
         status: 'SENT',
@@ -21,11 +23,11 @@ function fakeDocPort(email: string | null): PdfPort {
         taxTotal: '15.000000',
         totalAmount: '115.000000',
         notes: null,
-        tenant: { name: 'Acme PLC', code: 'acme' },
-        contact: { name: 'Buyer Ltd', email, address: 'Addis Ababa' },
         items: [{ name: 'Consulting', quantity: '1', unitPrice: '100', lineTotal: '115.000000' }],
       })),
     },
+    tenant: { findFirst: vi.fn(async () => ({ name: 'Acme PLC', code: 'acme' })) },
+    contact: { findFirst: vi.fn(async () => ({ name: 'Buyer Ltd', email, address: 'Addis Ababa' })) },
   } as unknown as PdfPort;
 }
 

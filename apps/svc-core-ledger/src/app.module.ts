@@ -13,7 +13,7 @@ import { DocumentsController } from './documents/documents.controller';
 import { DocumentEmailService, NodemailerTransportService } from './documents/email.service';
 import { InvoicePdfService } from './documents/pdf.service';
 import { KafkaPublisherService } from './events/kafka-publisher.service';
-import { OutboxRelayService } from './events/outbox-relay.service';
+import { OUTBOX_BATCH_SIZE, OUTBOX_MAX_ATTEMPTS, OutboxRelayService } from './events/outbox-relay.service';
 import { HealthController } from './health.controller';
 import { LedgerService } from './ledger/ledger.service';
 import { ReversalService } from './ledger/reversal.service';
@@ -46,6 +46,8 @@ import { ReportsController } from './reporting/reports.controller';
     DocumentEmailService,
     NodemailerTransportService,
     KafkaPublisherService,
+    { provide: OUTBOX_MAX_ATTEMPTS, useValue: 5 },
+    { provide: OUTBOX_BATCH_SIZE, useValue: 50 },
     OutboxRelayService,
   ],
   exports: [PrismaService, LedgerService, ReportingService],

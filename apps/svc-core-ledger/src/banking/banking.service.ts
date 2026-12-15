@@ -34,7 +34,7 @@ export interface BankingTxPort extends LedgerTxPort {
   account: {
     findFirstOrThrow(args: { where: Record<string, unknown> }): Promise<{ id: string }>;
   };
-  ledgerLine: {
+  journalLine: {
     aggregate(args: { where: Record<string, unknown>; _sum: { debit: boolean; credit: boolean } }): Promise<{
       _sum: { debit: unknown; credit: unknown };
     }>;
@@ -143,7 +143,7 @@ export class BankingService {
       throw new NotFoundException('Bank account not found.');
     }
 
-    const sums = await tx.ledgerLine.aggregate({
+    const sums = await tx.journalLine.aggregate({
       where: {
         accountId: bank.accountId,
         tenantId: scope.tenantId,

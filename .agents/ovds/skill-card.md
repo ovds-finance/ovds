@@ -1,7 +1,8 @@
-## Description:
+--- 
+Description:
+Interact with ovds accounting software via REST API for bookkeeping tasks such as listing accounts, categories, transactions, and items and creating income, expense, and item records.
 
-Interact with ovds  accounting software via REST API for bookkeeping tasks such as listing accounts, categories, transactions, and items and creating income, expense, and item records.
-
+---
 This skill is ready for commercial/non-commercial use.
 
 ## Publisher:

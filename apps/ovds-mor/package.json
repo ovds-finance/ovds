@@ -4,10 +4,10 @@
   "type": "module",
   "version": "0.1.0",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "dev": "node ../../scripts/bin-run.mjs vite/bin/vite",
+    "build": "node ../../scripts/bin-run.mjs typescript/bin/tsc && node ../../scripts/bin-run.mjs vite/bin/vite build",
+    "preview": "node ../../scripts/bin-run.mjs vite/bin/vite preview",
+    "typecheck": "node ../../scripts/bin-run.mjs typescript/bin/tsc --noEmit"
   },
   "dependencies": {
     "@ovds/contracts": "workspace:*",

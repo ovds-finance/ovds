@@ -25,7 +25,35 @@ export interface PdfDocumentRow {
 
 export interface PdfPort {
   document: {
-    findFirst(args: { where: Record<string, unknown>; include?: unknown }): Promise<PdfDocumentRow | null>;
+    findFirst(args: { where: Record<string, unknown>; include?: unknown }): Promise<
+      (Omit<PdfDocumentRow, 'tenant' | 'contact'> & { tenantId: string; contactId: string }) | null
+    >;
+  };
+  tenant: {
+    findFirst(args: { where: Record<string, unknown> }): Promise<{ name: string; code: string } | null>;
+  };
+  contact: {
+    findFirst(args: { where: Record<string, unknown> }): Promise<{ name: string; email: string | null; address: string | null } | null>;
+  };
+}
+
+// Relations are fetched sequentially (items via include, then tenant/contact
+// by id) instead of one multi-relation include: keeps each query
+// single-purpose and avoids driver-specific multi-join failures.
+export async function loadPdfDocument(port: PdfPort, scope: Scope, documentId: string): Promise<PdfDocumentRow | null> {
+  const doc = await port.document.findFirst({
+    where: { id: documentId, tenantId: scope.tenantId, organizationUnitId: scope.organizationUnitId },
+    include: { items: true },
+  });
+  if (!doc) {
+    return null;
+  }
+  const tenant = await port.tenant.findFirst({ where: { id: doc.tenantId } });
+  const contact = await port.contact.findFirst({ where: { id: doc.contactId } });
+  return {
+    ...doc,
+    tenant: tenant ?? { name: '', code: '' },
+    contact: contact ?? { name: '', email: null, address: null },
   };
 }
 
@@ -37,10 +65,7 @@ const dateOnly = (d: Date): string => new Date(d).toISOString().split('T')[0];
 @Injectable()
 export class InvoicePdfService {
   async generateDocumentBuffer(port: PdfPort, scope: Scope, documentId: string): Promise<Buffer> {
-    const doc = await port.document.findFirst({
-      where: { id: documentId, tenantId: scope.tenantId, organizationUnitId: scope.organizationUnitId },
-      include: { tenant: true, contact: true, items: true },
-    });
+    const doc = await loadPdfDocument(port, scope, documentId);
     if (!doc) {
       throw new NotFoundException('Document not found.');
     }

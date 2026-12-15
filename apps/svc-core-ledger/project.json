@@ -16,7 +16,8 @@
       "executor": "@nx/js:node",
       "options": {
         "buildTarget": "svc-core-ledger:build",
-        "runBuildTargetDependencies": true
+        "runBuildTargetDependencies": true,
+        "inspect": false
       }
     },
     "lint": {

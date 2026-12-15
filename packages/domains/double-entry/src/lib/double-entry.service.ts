@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+ import { Injectable, BadRequestException } from '@nestjs/common';
 import { BaseService, IAuditLogger, IPrismaClient } from '@ovds/domains-infrastructure';
 import { Prisma } from '@ovds/database';
 
@@ -10,8 +10,8 @@ export interface CreateJournalEntryInput {
   lines: Array<{
     accountId: string;
     description?: string;
-    debit?: number;
-    credit?: number;
+    debit?: number | string;
+    credit?: number | string;
     costCenterId?: string;
   }>;
 }
@@ -33,10 +33,9 @@ export interface JournalEntry {
 }
 
 /**
- * Precision used by Prisma's Decimal field (@db.Decimal(20, 4)).
- * Two amounts must match within this tolerance to be considered balanced.
+ * Balance rule: Decimal-exact equality — no tolerance. Amounts that differ
+ * by even 0.0001 are rejected so rounding drift can never enter the GL.
  */
-const BALANCE_TOLERANCE = 0.0001;
 
 @Injectable()
 export class DoubleEntryService extends BaseService {
@@ -60,8 +59,8 @@ export class DoubleEntryService extends BaseService {
     if (!companyId) {
       throw new BadRequestException('companyId is required to create a journal entry.');
     }
-    if (!lines || lines.length === 0) {
-      throw new BadRequestException('At least one journal line is required.');
+    if (!lines || lines.length < 2) {
+      throw new BadRequestException('At least two journal lines are required.');
     }
 
     // 1. Enforce Double-Entry Mathematical Balancing
@@ -69,19 +68,27 @@ export class DoubleEntryService extends BaseService {
     let totalCredits = new Prisma.Decimal(0);
 
     for (const line of lines) {
-      const debit = new Prisma.Decimal(line.debit ?? 0);
-      const credit = new Prisma.Decimal(line.credit ?? 0);
+      let debit: Prisma.Decimal;
+      let credit: Prisma.Decimal;
+      try {
+        debit = new Prisma.Decimal(String(line.debit ?? 0));
+        credit = new Prisma.Decimal(String(line.credit ?? 0));
+      } catch {
+        throw new BadRequestException('Journal line amounts must be valid decimal values.');
+      }
 
       if (debit.isNegative() || credit.isNegative()) {
         throw new BadRequestException('Transaction values cannot be negative numbers.');
+      }
+      if (debit.greaterThan(0) && credit.greaterThan(0)) {
+        throw new BadRequestException('A single journal line cannot have both debit and credit.');
       }
 
       totalDebits = totalDebits.plus(debit);
       totalCredits = totalCredits.plus(credit);
     }
 
-    // GAAP Requirement: Absolute validation ensuring zero unbalanced adjustments
-    if (totalDebits.minus(totalCredits).abs().greaterThan(BALANCE_TOLERANCE)) {
+    if (totalDebits.isZero() || !totalDebits.equals(totalCredits)) {
       throw new BadRequestException(
         `Accounting Equation Mismatch: Total Debits (${totalDebits.toString()}) ` +
           `must exactly equal Total Credits (${totalCredits.toString()}).`,
@@ -125,8 +132,8 @@ export class DoubleEntryService extends BaseService {
           data: {
             journalEntryId: entry.id,
             accountId: line.accountId,
-            debit: new Prisma.Decimal(line.debit ?? 0),
-            credit: new Prisma.Decimal(line.credit ?? 0),
+            debit: new Prisma.Decimal(String(line.debit ?? 0)),
+            credit: new Prisma.Decimal(String(line.credit ?? 0)),
             description: line.description,
             costCenterId: line.costCenterId,
             companyId,

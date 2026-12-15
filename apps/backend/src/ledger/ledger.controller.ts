@@ -34,6 +34,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
+import Decimal from 'decimal.js';
 import { Prisma, type JournalEntryStatus } from '@ovds/database';
 import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
 
@@ -54,8 +55,8 @@ function resolveCompany(
 interface JournalLineInput {
   accountId: string;
   description?: string;
-  debit: number;
-  credit: number;
+  debit: number | string;
+  credit: number | string;
   taxType?: string;
   costCenterId?: string;
 }
@@ -69,18 +70,42 @@ interface CreateJournalEntryDto {
   lines: JournalLineInput[];
 }
 
-function validateDoubleEntry(lines: JournalLineInput[]): void {
-  const totalDebit = lines.reduce((s, l) => s + (Number(l.debit) || 0), 0);
-  const totalCredit = lines.reduce((s, l) => s + (Number(l.credit) || 0), 0);
-  // Allow 1-cent rounding tolerance
-  if (Math.abs(totalDebit - totalCredit) > 0.01) {
+function money(value: number | string | undefined, field: string): Decimal {
+  try {
+    const amount = new Decimal(String(value ?? 0));
+    if (!amount.isFinite()) throw new Error('non-finite');
+    return amount;
+  } catch {
+    throw new BadRequestException(`Invalid ${field}: ${String(value)}`);
+  }
+}
+
+export function validateDoubleEntry(lines: JournalLineInput[]): void {
+  if (!Array.isArray(lines) || lines.length < 2) {
+    throw new BadRequestException('A journal entry requires at least two lines (one debit and one credit).');
+  }
+
+  let totalDebit = new Decimal(0);
+  let totalCredit = new Decimal(0);
+
+  for (const line of lines) {
+    const debit = money(line.debit, 'debit amount');
+    const credit = money(line.credit, 'credit amount');
+    if (debit.lt(0) || credit.lt(0)) {
+      throw new BadRequestException('Journal line amounts cannot be negative.');
+    }
+    if (debit.gt(0) && credit.gt(0)) {
+      throw new BadRequestException('A single journal line cannot have both debit and credit.');
+    }
+    totalDebit = totalDebit.plus(debit);
+    totalCredit = totalCredit.plus(credit);
+  }
+
+  if (totalDebit.isZero() || !totalDebit.equals(totalCredit)) {
     throw new UnprocessableEntityException(
-      `Journal entry is not balanced: total debit ${totalDebit.toFixed(2)} ≠ total credit ${totalCredit.toFixed(2)}. ` +
+      `Journal entry is not balanced: total debit ${totalDebit.toFixed(4)} ≠ total credit ${totalCredit.toFixed(4)}. ` +
       'Every journal entry must have equal debits and credits (double-entry principle).',
     );
-  }
-  if (lines.length < 2) {
-    throw new BadRequestException('A journal entry requires at least two lines (one debit and one credit).');
   }
 }
 
@@ -199,8 +224,8 @@ export class LedgerController {
             create: body.lines.map((l) => ({
               accountId: l.accountId,
               description: l.description,
-              debit: new Prisma.Decimal(l.debit || 0),
-              credit: new Prisma.Decimal(l.credit || 0),
+              debit: new Prisma.Decimal(String(l.debit || 0)),
+              credit: new Prisma.Decimal(String(l.credit || 0)),
               taxType: l.taxType as any ?? null,
               costCenterId: l.costCenterId ?? null,
               companyId,
@@ -462,10 +487,10 @@ export class LedgerController {
       include: { account: { select: { id: true, code: true, name: true, type: true, category: true } } },
     });
 
-    // Aggregate per account
+    // Aggregate per account (Decimal sums; numbers only at the response boundary)
     const accountMap = new Map<string, {
       accountId: string; code: string; name: string; type: string; category: string;
-      totalDebit: number; totalCredit: number;
+      totalDebit: Decimal; totalCredit: Decimal;
     }>();
 
     for (const e of entries) {
@@ -477,33 +502,43 @@ export class LedgerController {
           name: e.account.name,
           type: e.account.type,
           category: e.account.category,
-          totalDebit: 0,
-          totalCredit: 0,
+          totalDebit: new Decimal(0),
+          totalCredit: new Decimal(0),
         });
       }
       const row = accountMap.get(key)!;
-      row.totalDebit += e.debit.toNumber();
-      row.totalCredit += e.credit.toNumber();
+      row.totalDebit = row.totalDebit.plus(e.debit.toString());
+      row.totalCredit = row.totalCredit.plus(e.credit.toString());
     }
 
     const rows = Array.from(accountMap.values()).map((r) => ({
-      ...r,
-      balance: r.totalDebit - r.totalCredit,
-      totalDebit: Math.round(r.totalDebit * 100) / 100,
-      totalCredit: Math.round(r.totalCredit * 100) / 100,
+      accountId: r.accountId,
+      code: r.code,
+      name: r.name,
+      type: r.type,
+      category: r.category,
+      balance: r.totalDebit.minus(r.totalCredit).toNumber(),
+      totalDebit: r.totalDebit.toDecimalPlaces(2).toNumber(),
+      totalCredit: r.totalCredit.toDecimalPlaces(2).toNumber(),
     }));
 
-    const grandTotalDebit = rows.reduce((s, r) => s + r.totalDebit, 0);
-    const grandTotalCredit = rows.reduce((s, r) => s + r.totalCredit, 0);
-    const isBalanced = Math.abs(grandTotalDebit - grandTotalCredit) < 0.01;
+    const grandTotalDebit = Array.from(accountMap.values()).reduce(
+      (s, r) => s.plus(r.totalDebit),
+      new Decimal(0),
+    );
+    const grandTotalCredit = Array.from(accountMap.values()).reduce(
+      (s, r) => s.plus(r.totalCredit),
+      new Decimal(0),
+    );
+    const isBalanced = grandTotalDebit.equals(grandTotalCredit);
 
     return {
       success: true,
       data: {
         rows: rows.sort((a, b) => a.code.localeCompare(b.code)),
         summary: {
-          totalDebit: Math.round(grandTotalDebit * 100) / 100,
-          totalCredit: Math.round(grandTotalCredit * 100) / 100,
+          totalDebit: grandTotalDebit.toDecimalPlaces(2).toNumber(),
+          totalCredit: grandTotalCredit.toDecimalPlaces(2).toNumber(),
           isBalanced,
           period: period ?? null,
         },

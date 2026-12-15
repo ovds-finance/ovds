@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, Inject } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, Inject } from '@nestjs/common';
 import Decimal from 'decimal.js';
 
 import { PRISMA_CLIENT, type PrismaServiceLike } from '../tokens';
@@ -36,8 +36,9 @@ export type EntryType = typeof EntryType[keyof typeof EntryType];
 export interface EntryInput {
   accountId: string;
   type: EntryType;
-  amount: number;
-  vatAmount: number;
+  /** Money as a decimal string preferred; numbers are converted via String() to avoid binary-float drift. */
+  amount: string | number;
+  vatAmount: string | number;
 }
 
 export interface JournalPayload {
@@ -49,24 +50,48 @@ export interface JournalPayload {
   entries: EntryInput[];
 }
 
+function money(value: string | number | undefined, field: string): Decimal {
+  try {
+    return new Decimal(String(value ?? 0));
+  } catch {
+    throw new BadRequestException(`Invalid ${field}: ${String(value)}`);
+  }
+}
+
 @Injectable()
 export class LedgerEngineService {
   constructor(@Inject(PRISMA_CLIENT) private readonly prisma: PrismaServiceLike) {}
 
   async postJournalTransaction(payload: JournalPayload) {
+    if (!payload.entries?.length || payload.entries.length < 2) {
+      throw new BadRequestException('A journal entry requires at least two lines (one debit and one credit).');
+    }
+
     let totalDebits = new Decimal(0);
     let totalCredits = new Decimal(0);
 
     for (const entry of payload.entries) {
-      const entryAmt = new Decimal(entry.amount);
+      if (!entry.accountId) {
+        throw new BadRequestException('Every journal line requires an accountId.');
+      }
+      const entryAmt = money(entry.amount, 'journal line amount');
+      const vatAmt = money(entry.vatAmount, 'journal line vatAmount');
+      if (!entryAmt.isFinite() || entryAmt.lte(0)) {
+        throw new BadRequestException('Journal line amounts must be finite and positive.');
+      }
+      if (!vatAmt.isFinite() || vatAmt.lt(0)) {
+        throw new BadRequestException('Journal line vatAmount must be finite and non-negative.');
+      }
       if (entry.type === EntryType.DEBIT) {
         totalDebits = totalDebits.plus(entryAmt);
-      } else {
+      } else if (entry.type === EntryType.CREDIT) {
         totalCredits = totalCredits.plus(entryAmt);
+      } else {
+        throw new BadRequestException(`Invalid journal line type: ${String(entry.type)}`);
       }
     }
 
-    if (!totalDebits.equals(totalCredits)) {
+    if (totalDebits.isZero() || !totalDebits.equals(totalCredits)) {
       throw new BadRequestException(
         `Imbalanced Accounting Ledger Equation: Total Debits [${totalDebits.toString()}] must exactly equal Total Credits [${totalCredits.toString()}]`
       );
@@ -78,6 +103,21 @@ export class LedgerEngineService {
       });
       if (!tenantExists) {
         throw new BadRequestException(`Tenant Identity Context [${payload.tenantId}] unregistered.`);
+      }
+
+      // Idempotent replay: referenceNumber is unique (generated schema JournalTransaction.referenceNumber @unique).
+      // Same tenant retry returns the already-posted transaction without duplicating ledger lines;
+      // a cross-tenant collision is a conflict, never a silent reuse.
+      const existing = await tx.journalTransaction.findUnique({
+        where: { referenceNumber: payload.referenceNumber },
+      });
+      if (existing) {
+        if (existing.tenantId !== payload.tenantId) {
+          throw new ConflictException(
+            `referenceNumber [${payload.referenceNumber}] already posted by another tenant.`,
+          );
+        }
+        return existing;
       }
 
       const transaction = await tx.journalTransaction.create({
@@ -96,8 +136,8 @@ export class LedgerEngineService {
             transactionId: transaction.id,
             accountId: entry.accountId,
             type: entry.type,
-            amount: new Decimal(entry.amount),
-            vatAmount: new Decimal(entry.vatAmount),
+            amount: new Decimal(String(entry.amount)),
+            vatAmount: new Decimal(String(entry.vatAmount ?? 0)),
           },
         })
       );

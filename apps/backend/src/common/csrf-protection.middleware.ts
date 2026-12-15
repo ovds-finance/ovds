@@ -38,9 +38,20 @@ export class CsrfProtectionMiddleware implements NestMiddleware {
       return next();
     }
 
-    // Skip CSRF check for public pre-authentication endpoints
+    // Skip CSRF check for public pre-authentication endpoints.
+    // Check both req.path and req.originalUrl to handle proxy setups where
+    // the global prefix may or may not be present on req.path.
     const path = req.path;
-    if (this.publicPaths.some((p) => path === p || path.startsWith(p + '/'))) {
+    const originalUrl = req.originalUrl?.split('?')[0] ?? path;
+    if (
+      this.publicPaths.some(
+        (p) =>
+          path === p ||
+          path.startsWith(p + '/') ||
+          originalUrl === p ||
+          originalUrl.startsWith(p + '/'),
+      )
+    ) {
       return next();
     }
 

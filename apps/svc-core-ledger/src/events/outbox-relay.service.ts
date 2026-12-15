@@ -29,6 +29,12 @@ export interface OutboxPublisherPort {
 
 export const MAX_BACKOFF_MS = 300_000;
 
+// Primitive tuning values need explicit tokens: bare `number` params get
+// `Object` design-type metadata, which Nest tries (and fails) to resolve
+// as a provider. Defaults keep direct construction in specs working.
+export const OUTBOX_MAX_ATTEMPTS = 'OUTBOX_MAX_ATTEMPTS';
+export const OUTBOX_BATCH_SIZE = 'OUTBOX_BATCH_SIZE';
+
 export function nextBackoffMs(attempts: number, baseMs = 1000): number {
   return Math.min(baseMs * 2 ** attempts, MAX_BACKOFF_MS);
 }
@@ -52,8 +58,8 @@ export class OutboxRelayService {
   constructor(
     @Inject(KafkaPublisherService) private readonly publisher: OutboxPublisherPort,
     @Optional() private readonly prisma?: PrismaService,
-    private readonly maxAttempts = 5,
-    private readonly batchSize = 50,
+    @Inject(OUTBOX_MAX_ATTEMPTS) private readonly maxAttempts = 5,
+    @Inject(OUTBOX_BATCH_SIZE) private readonly batchSize = 50,
   ) {}
 
   @Cron(CronExpression.EVERY_10_SECONDS)
@@ -67,7 +73,7 @@ export class OutboxRelayService {
     // dedupe via claimEvent(), so a rollback after publish is safe.
     const prisma = this.prisma;
     const result = await prisma.runSystemTransaction((tx) =>
-      this.relayOnce(tx as unknown as OutboxRelayPort, new Date()),
+      this.relayOnce((tx as unknown as { outboxEvent: OutboxRelayPort }).outboxEvent, new Date()),
     );
     if (result.published.length > 0 || result.deadLettered.length > 0) {
       this.logger.log(

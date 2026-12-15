@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
 
+import { EstimatesService } from '../sales/estimates.service';
+import { OvdsSalesController } from './ovds-sales.controller';
+
+// NOTE: OvdsController was split into focused controllers; the
+// invoice/estimate handlers now live on OvdsSalesController (the shell
+// OvdsController intentionally declares no routes — see ovds.controller.ts).
+
 /**
  * Bug Condition Exploration Tests — Task 1 / Task 4.4
  *
@@ -9,7 +16,7 @@ import { describe, it, expect } from 'vitest';
  * they are now present after it.  They are structural / contract tests that
  * verify:
  *   (a) EstimatesService implements the full required interface
- *   (b) OvdsController exposes all required route handlers
+ *   (b) OvdsSalesController exposes all required route handlers
  *   (c) EstimatesService methods behave correctly in isolation (unit level)
  *
  * Validates: Requirements 2.7, 2.8, 2.9, 2.10, 2.11, 2.12
@@ -25,16 +32,15 @@ function getMethods(cls: new (...a: any[]) => any): string[] {
 // ─── EstimatesService interface completeness ──────────────────────────────────
 
 describe('Bug Condition: EstimatesService was missing — required interface now present (Cat 2)', () => {
-  it('FIX: EstimatesService exists and is importable', async () => {
+  it('FIX: EstimatesService exists and is importable', () => {
     // Pre-fix: no estimates.service.ts → import throws MODULE_NOT_FOUND
-    // Post-fix: module resolves successfully
-    const module = await import('../sales/estimates.service');
-    expect(module.EstimatesService).toBeDefined();
-    expect(typeof module.EstimatesService).toBe('function'); // it's a class
+    // Post-fix: module resolves successfully (statically imported above)
+    expect(EstimatesService).toBeDefined();
+    expect(typeof EstimatesService).toBe('function'); // it's a class
   });
 
   it('FIX: EstimatesService implements all required CRUD methods', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
     const methods = getMethods(EstimatesService);
 
     const required = ['findAll', 'findOne', 'create', 'update', 'remove'];
@@ -44,7 +50,7 @@ describe('Bug Condition: EstimatesService was missing — required interface now
   });
 
   it('FIX: EstimatesService implements send() and convertToInvoice() lifecycle methods', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
     const methods = getMethods(EstimatesService);
 
     expect(methods).toContain('send');
@@ -52,7 +58,7 @@ describe('Bug Condition: EstimatesService was missing — required interface now
   });
 
   it('FIX: EstimatesService implements getNextNumber() and getStats()', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
     const methods = getMethods(EstimatesService);
 
     expect(methods).toContain('getNextNumber');
@@ -60,7 +66,7 @@ describe('Bug Condition: EstimatesService was missing — required interface now
   });
 
   it('FIX: getNextNumber returns EST- prefix format (not INV-)', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
 
     // Confirm the prefix constant is baked into getNextNumber
     // We test this by inspecting the source string representation
@@ -70,7 +76,7 @@ describe('Bug Condition: EstimatesService was missing — required interface now
   });
 
   it('FIX: getStats returns *Count suffix keys (not plain keys)', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
     const src = EstimatesService.prototype.getStats.toString();
 
     // Must use *Count keys consistently with invoice stats fix (Cat 3)
@@ -80,7 +86,7 @@ describe('Bug Condition: EstimatesService was missing — required interface now
   });
 
   it('FIX: convertToInvoice creates invoice via Prisma $transaction', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
     const src = EstimatesService.prototype.convertToInvoice.toString();
 
     // Must use a transaction to keep estimate + invoice creation atomic
@@ -92,7 +98,7 @@ describe('Bug Condition: EstimatesService was missing — required interface now
   });
 
   it('FIX: send() only transitions DRAFT estimates (rejects non-DRAFT)', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
     const src = EstimatesService.prototype.send.toString();
 
     // Must check status === 'DRAFT' before allowing transition
@@ -102,7 +108,7 @@ describe('Bug Condition: EstimatesService was missing — required interface now
   });
 
   it('FIX: findAll() scopes results to companyId when provided', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
     const src = EstimatesService.prototype.findAll.toString();
 
     // companyId must be applied to the WHERE clause
@@ -111,7 +117,7 @@ describe('Bug Condition: EstimatesService was missing — required interface now
   });
 
   it('FIX: findAll() search uses OR with mode:insensitive (same pattern as fixed invoice search)', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
     const src = EstimatesService.prototype.findAll.toString();
 
     // Must use OR clause with case-insensitive mode
@@ -121,12 +127,12 @@ describe('Bug Condition: EstimatesService was missing — required interface now
   });
 });
 
-// ─── OvdsController route handler completeness ───────────────────────────────
+// ─── OvdsSalesController route handler completeness ───────────────────────────────
 
-describe('Bug Condition: OvdsController was missing estimate and invoice handlers (Cat 2)', () => {
-  it('FIX: OvdsController exposes all required estimate CRUD handlers', async () => {
-    const { OvdsController } = await import('./ovds.controller');
-    const methods = getMethods(OvdsController);
+describe('Bug Condition: OvdsSalesController was missing estimate and invoice handlers (Cat 2)', () => {
+  it('FIX: OvdsSalesController exposes all required estimate CRUD handlers', async () => {
+    // OvdsSalesController is statically imported at the top of this file.
+    const methods = getMethods(OvdsSalesController);
 
     const requiredEstimateHandlers = [
       'getEstimates',       // GET /ovds/estimates
@@ -137,36 +143,36 @@ describe('Bug Condition: OvdsController was missing estimate and invoice handler
     ];
 
     for (const handler of requiredEstimateHandlers) {
-      expect(methods, `OvdsController must expose handler: ${handler}`).toContain(handler);
+      expect(methods, `OvdsSalesController must expose handler: ${handler}`).toContain(handler);
     }
   });
 
-  it('FIX: OvdsController exposes estimate action handlers (send, convert)', async () => {
-    const { OvdsController } = await import('./ovds.controller');
-    const methods = getMethods(OvdsController);
+  it('FIX: OvdsSalesController exposes estimate action handlers (send, convert)', async () => {
+    // OvdsSalesController is statically imported at the top of this file.
+    const methods = getMethods(OvdsSalesController);
 
     expect(methods).toContain('sendEstimate');
     expect(methods).toContain('convertEstimate');
   });
 
-  it('FIX: OvdsController exposes estimate static handlers (stats, next-number)', async () => {
-    const { OvdsController } = await import('./ovds.controller');
-    const methods = getMethods(OvdsController);
+  it('FIX: OvdsSalesController exposes estimate static handlers (stats, next-number)', async () => {
+    // OvdsSalesController is statically imported at the top of this file.
+    const methods = getMethods(OvdsSalesController);
 
     expect(methods).toContain('getEstimateStats');
     expect(methods).toContain('nextEstimateNumber');
   });
 
-  it('FIX: OvdsController exposes GET /invoices/:id handler (was missing pre-fix)', async () => {
-    const { OvdsController } = await import('./ovds.controller');
-    const methods = getMethods(OvdsController);
+  it('FIX: OvdsSalesController exposes GET /invoices/:id handler (was missing pre-fix)', async () => {
+    // OvdsSalesController is statically imported at the top of this file.
+    const methods = getMethods(OvdsSalesController);
 
     expect(methods).toContain('getInvoice');
   });
 
-  it('FIX: OvdsController exposes POST /invoices/:id/void handler', async () => {
-    const { OvdsController } = await import('./ovds.controller');
-    const methods = getMethods(OvdsController);
+  it('FIX: OvdsSalesController exposes POST /invoices/:id/void handler', async () => {
+    // OvdsSalesController is statically imported at the top of this file.
+    const methods = getMethods(OvdsSalesController);
 
     // The void handler may be named 'voidInvoice' or 'cancelInvoice'
     const hasVoidOrCancel = methods.some(
@@ -175,17 +181,17 @@ describe('Bug Condition: OvdsController was missing estimate and invoice handler
     expect(hasVoidOrCancel).toBe(true);
   });
 
-  it('FIX: OvdsController exposes POST /invoices/:id/reminder handler', async () => {
-    const { OvdsController } = await import('./ovds.controller');
-    const methods = getMethods(OvdsController);
+  it('FIX: OvdsSalesController exposes POST /invoices/:id/reminder handler', async () => {
+    // OvdsSalesController is statically imported at the top of this file.
+    const methods = getMethods(OvdsSalesController);
 
     const hasReminder = methods.some(m => m.toLowerCase().includes('reminder'));
     expect(hasReminder).toBe(true);
   });
 
-  it('FIX: OvdsController injects EstimatesService', async () => {
-    const { OvdsController } = await import('./ovds.controller');
-    const src = OvdsController.toString();
+  it('FIX: OvdsSalesController injects EstimatesService', async () => {
+    // OvdsSalesController is statically imported at the top of this file.
+    const src = OvdsSalesController.toString();
 
     // Constructor must accept EstimatesService
     expect(src).toContain('estimatesService');
@@ -196,7 +202,7 @@ describe('Bug Condition: OvdsController was missing estimate and invoice handler
 
 describe('FIX: EstimatesService uses invoice totals formula without DRRF (Cat 2)', () => {
   it('FIX: calculateEstimateTotals does not include drrfAmount', async () => {
-    const { EstimatesService } = await import('../sales/estimates.service');
+    // EstimatesService is statically imported at the top of this file.
 
     // Inspect the private calculateEstimateTotals method source
     // (accessible via prototype even though it's marked private in TS)

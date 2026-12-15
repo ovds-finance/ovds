@@ -18,7 +18,8 @@
       "executor": "@nx/js:node",
       "options": {
         "buildTarget": "backend:build",
-        "runBuildTargetDependencies": true
+        "runBuildTargetDependencies": true,
+        "inspect": false
       }
     },
     "lint": {

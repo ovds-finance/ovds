@@ -21,7 +21,7 @@ export interface ReportingPort {
       { id: string; code: string; name: string; type: AccountTypeValue }[]
     >;
   };
-  ledgerLine: {
+  journalLine: {
     groupBy(args: {
       by: string[];
       where: Record<string, unknown>;
@@ -50,7 +50,7 @@ export class ReportingService {
     }
     const accounts = await port.account.findMany({ where: accountWhere, orderBy: { code: 'asc' } });
 
-    const sums = await port.ledgerLine.groupBy({
+    const sums = await port.journalLine.groupBy({
       by: ['accountId'],
       where: {
         tenantId: scope.tenantId,
