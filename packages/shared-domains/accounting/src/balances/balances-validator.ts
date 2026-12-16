@@ -1,4 +1,5 @@
-import { PrismaClient, Prisma, AccountType, JournalEntryStatus } from '@ovds/database';
+import { PrismaClient, AccountType, JournalEntryStatus } from '@ovds/database';
+import Decimal from 'decimal.js';
 
 export interface AccountBalance {
   accountId: string;
@@ -47,16 +48,16 @@ export class BalancesValidator {
       select: { debit: true, credit: true, accountId: true },
     });
 
-    let totalDebit = 0;
-    let totalCredit = 0;
+    let totalDebit = new Decimal(0);
+    let totalCredit = new Decimal(0);
 
     for (const line of lines) {
-      const debit = Number(line.debit);
-      const credit = Number(line.credit);
-      totalDebit += debit;
-      totalCredit += credit;
+      const debit = new Decimal(line.debit);
+      const credit = new Decimal(line.credit);
+      totalDebit = totalDebit.plus(debit);
+      totalCredit = totalCredit.plus(credit);
 
-      if (debit > 0 && credit > 0) {
+      if (debit.gt(0) && credit.gt(0)) {
         warnings.push({
           code: 'BOTH_DEBIT_CREDIT',
           message: `Line for account ${line.accountId} has both debit and credit amounts`,
@@ -65,7 +66,7 @@ export class BalancesValidator {
       }
     }
 
-    if (Math.abs(totalDebit - totalCredit) > 0.0001) {
+    if (totalDebit.minus(totalCredit).abs().gt(new Decimal('0.0001'))) {
       errors.push({
         code: 'UNBALANCED_ENTRY',
         message: `Journal entry ${journalEntryId} is unbalanced: Debits (${totalDebit}) ≠ Credits (${totalCredit})`,
@@ -87,8 +88,6 @@ export class BalancesValidator {
     const balances = await this.getAccountBalances(tenantId, asOfDate);
 
     for (const balance of balances) {
-      const expectedBalance = this.getExpectedBalance(balance.accountType, balance.balance);
-
       if (balance.accountType === AccountType.ASSET || balance.accountType === AccountType.EXPENSE) {
         if (balance.balance < 0) {
           warnings.push({
@@ -136,7 +135,7 @@ export class BalancesValidator {
         companyId: tenantId,
         journalEntry: {
           status: JournalEntryStatus.POSTED,
-          date: { lte: asOfDate },
+          postingDate: { lte: asOfDate },
         },
       },
       include: {

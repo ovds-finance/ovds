@@ -2,6 +2,10 @@
 // Extracted from RolePermissions.tsx
 // Exports: RoleBadge, RiskBadge, MfaBadge, PermChip
 
+import { ROLE_METADATA } from '../../../rbac';
+import type { AppRole, Permission } from '../../../rbac';
+import { isSensitivePerm, permRiskColor, riskBg, riskColor } from './rbac-data';
+import { Fingerprint, Gauge, Star } from 'lucide-react';
 export function RoleBadge({ role }: { role: AppRole }) {
   const meta = ROLE_METADATA[role];
   return (

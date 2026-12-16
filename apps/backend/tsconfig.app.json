@@ -27,6 +27,7 @@
     "baseUrl": ".",
     "paths": {
       "@ovds/core":                        ["../../packages/core/src/index.ts"],
+      "@ovds/core/kernel/sectors":         ["../../packages/core/src/kernel/sectors.ts"],
       "@ovds/core/vat":                    ["../../packages/core/src/vat/index.ts"],
       "@ovds/core/vat/report":             ["../../packages/core/src/vat/report/index.ts"],
       "@ovds/shared":                      ["../../packages/shared/src/index.ts"],

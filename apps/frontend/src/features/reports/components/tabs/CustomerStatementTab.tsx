@@ -2,6 +2,7 @@
 // Extracted from Reports.tsx — CustomerStatementTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AppKpi, Btn, Card, DOMPurify, FormField, Icon, Input, Select, StatusBadge, api, downloadBlob, formatReportCurrency, toast } from './shared-imports';
 
 const CustomerStatementTab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const [customers, setCustomers] = React.useState<any[]>([]);

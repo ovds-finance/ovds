@@ -32,30 +32,30 @@ export class TenantRoutingMiddleware implements NestMiddleware {
     }
 
     try {
-      const tenant = await (this.prisma as any).tenant.findUnique({
+      const company = await this.prisma.company.findUnique({
         where: { subdomain },
-        select: { id: true, subdomain: true, status: true },
+        select: { id: true, subdomain: true, isActive: true },
       });
 
-      if (!tenant) {
+      if (!company) {
         this.logger.warn(`Tenant not found for subdomain: ${subdomain}`);
         return res.status(404).json({ error: 'Tenant not found' });
       }
 
-      if (tenant.status !== 'ACTIVE') {
-        this.logger.warn(`Tenant inactive: ${subdomain}, status: ${tenant.status}`);
+      if (!company.isActive) {
+        this.logger.warn(`Tenant inactive: ${subdomain}`);
         return res.status(403).json({ error: 'Tenant account is not active' });
       }
 
       const context: TenantContext = {
-        tenantId: tenant.id,
-        subdomain: tenant.subdomain,
+        tenantId: company.id,
+        subdomain: company.subdomain ?? subdomain,
       };
 
       req.tenant = context;
       req.tenantPrisma = createTenantClient(this.prisma, context);
 
-      this.logger.debug(`Tenant resolved: ${subdomain} (${tenant.id})`);
+      this.logger.debug(`Tenant resolved: ${subdomain} (${company.id})`);
       next();
     } catch (error) {
       this.logger.error(`Error resolving tenant for ${subdomain}:`, error);

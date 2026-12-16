@@ -1,20 +1,31 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaClient, AccountType } from '@ovds/database';
 
+export interface BalanceSheetItem { code: string; name: string; balance: number; }
+
+export interface BalanceSheetReport {
+  asOfDate: string;
+  assets: { items: BalanceSheetItem[]; total: number };
+  liabilities: { items: BalanceSheetItem[]; total: number };
+  equity: { items: BalanceSheetItem[]; total: number };
+  isBalanced: boolean;
+  accountingDiscrepancy: number;
+}
+
 @Injectable()
 export class BalanceSheetService {
-  async generateStatement(tenantId: string, targetDate: Date): Promise<any> {
+  async generateStatement(tenantId: string, targetDate: Date): Promise<BalanceSheetReport> {
     const prisma = new PrismaClient();
     const accountBalances = await prisma.account.findMany({
       where: { companyId: tenantId, type: { in: [AccountType.ASSET, AccountType.LIABILITY, AccountType.EQUITY] } },
       include: {
-        journalLine: {
-          include: { journalEntry: { select: { date: true } } },
+        journalLines: {
+          include: { journalEntry: { select: { postingDate: true } } },
         },
       },
     });
 
-    const categories: Record<AccountType, { items: any[]; total: number }> = {
+    const categories: Record<AccountType, { items: BalanceSheetItem[]; total: number }> = {
       ASSET:     { items: [], total: 0 },
       LIABILITY: { items: [], total: 0 },
       EQUITY:    { items: [], total: 0 },
@@ -24,9 +35,9 @@ export class BalanceSheetService {
 
     for (const account of accountBalances) {
       let netValue = 0;
-      for (const line of account.journalLine) {
+      for (const line of account.journalLines) {
         const je = line.journalEntry;
-        if (!je || je.date > targetDate) continue;
+        if (!je || je.postingDate > targetDate) continue;
         const debit = Number(line.debit);
         const credit = Number(line.credit);
         if (account.type === AccountType.ASSET) { netValue += (debit - credit); }

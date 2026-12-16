@@ -2,6 +2,17 @@
 // Extracted from RolePermissions.tsx
 // Exports: SecurityPolicyPanel, PolicySimulatePanel, PolicyHistoryPanel, AllCompaniesPanel
 
+import api from '../../../services/api';
+import toast from 'react-hot-toast';
+import { useCompanyId } from '../../../features/settings/rbac/rbac-policy-views';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRbac } from '../../../hooks/useRbac';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Building2, Check, CheckCheck, CheckCircle2, ChevronDown, ChevronRight, Clock, Copy, Fingerprint, FlaskConical, History, Lock, Play, RefreshCw, Save, Shield, ShieldCheck, SortAsc, SortDesc, Trash, X, XSquare } from 'lucide-react';
+import { PolicyRoleCheckPanel, RoleHierarchyPanel } from '../../../features/settings/rbac/rbac-hierarchy-panels';
+import { useAuth } from '../../../rbac/AuthContext';
+import { fmtDateTime } from '../../../components/ui';
+import { COMMON_TIMEZONES, DEFAULT_SENSITIVE_PERMS, Toggle, calcPolicyScore, validateIpOrCidr } from './rbac-policy-views';
 export function SecurityPolicyPanel() {
   const companyId  = useCompanyId();
   const qc         = useQueryClient();
@@ -1082,13 +1093,13 @@ type HierarchyRole = {
   permissions?: string[];
 };
 
-type HierarchyData = {
+export type HierarchyData = {
   roles: HierarchyRole[];
   groups: Record<string, { label: string; roles: string[]; avgScore: number }>;
   policy: { ipActive: boolean; timeActive: boolean; mfaActive: boolean; extraPerms: string[] };
 };
 
-const GROUP_CONFIG: Record<string, { label: string; color: string }> = {
+export const GROUP_CONFIG: Record<string, { label: string; color: string }> = {
   system:      { label: 'System & Security',  color: 'text-rose-500'   },
   operations:  { label: 'Operations & HR',    color: 'text-slate-500'  },
   finance:     { label: 'Finance & Treasury', color: 'text-[var(--pro-azure)]' },
@@ -1100,13 +1111,13 @@ const GROUP_CONFIG: Record<string, { label: string; color: string }> = {
   other:       { label: 'Other',              color: 'text-slate-400'  },
 };
 
-const WEIGHT_COLOR = (w: number) =>
+export const WEIGHT_COLOR = (w: number) =>
   w >= 150 ? 'text-rose-500'   :
   w >= 80  ? 'text-amber-500'  :
   w >= 40  ? 'text-[var(--pro-azure)]':
              'text-slate-400';
 
-const WEIGHT_BAR = (w: number) =>
+export const WEIGHT_BAR = (w: number) =>
   w >= 150 ? 'bg-rose-500'    :
   w >= 80  ? 'bg-amber-500'   :
   w >= 40  ? 'bg-[var(--pro-azure-50)]0' :

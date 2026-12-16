@@ -1,6 +1,8 @@
 ﻿/* eslint-disable */
 // Extracted from Developers.tsx — sub-components
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
+import { AlertCircle, CheckCheck, CheckCircle, ChevronDown, ChevronRight, Copy, Info } from 'lucide-react';
 
 
 const CodeBlock: React.FC<{ code: string; language?: string }> = ({ code, language = 'typescript' }) => {

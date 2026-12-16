@@ -1,4 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
+import { JournalPostingService } from '@ovds/kernel-ledger';
 
 import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../common/prisma.module';
@@ -26,7 +27,18 @@ import { TreasuryController } from './treasury.controller';
   // LedgerObserverService self-registers on the domain EventBus at module init.
   // PrismaService is provided here so IfrsController and TreasuryController can inject it directly.
   // LedgerService implements the core double-entry posting engine ( pattern).
-  providers: [LedgerObserverService, LedgerService, PrismaService],
+  // JournalPostingService (kernel) expects the @ovds/database PrismaService shim;
+  // provide it via factory over the backend PrismaService (structurally a PrismaClient).
+  providers: [
+    LedgerObserverService,
+    LedgerService,
+    PrismaService,
+    {
+      provide: JournalPostingService,
+      useFactory: (prisma: PrismaService) => new JournalPostingService(prisma as never),
+      inject: [PrismaService],
+    },
+  ],
   exports: [LedgerService],
 })
 export class LedgerModule {}

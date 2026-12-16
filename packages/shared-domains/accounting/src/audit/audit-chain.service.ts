@@ -26,6 +26,7 @@
  *     await auditChainService.append(tx, 'JournalEntry', entry.id, entry.companyId, entry);
  */
 import { Injectable, Logger } from '@nestjs/common';
+import type { PrismaClient } from '@ovds/database';
 import { createHash } from 'crypto';
 
 /** Minimal Prisma transaction client interface required by this service. */
@@ -123,7 +124,7 @@ export class AuditChainService {
    * @param companyId
    */
   async verify(
-    prisma: { auditLedgerChain: { findMany(args: any): Promise<any[]> } },
+    prisma: Pick<PrismaClient, 'auditLedgerChain'>,
     companyId: string,
   ): Promise<ChainVerificationResult> {
     const rows = await prisma.auditLedgerChain.findMany({

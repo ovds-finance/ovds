@@ -2,6 +2,9 @@
 // Extracted from Reports.tsx — CustomReportBuilder
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AlertTriangle, Amount, AppTable, AppTd, AppTh, AppTr, BarChart3, Btn, Card, EmptyState, FileText, FormField, Icon, Input, Select, StatusBadge, api, formatReportCurrency, toast } from './shared-imports';
+import { BUILDER_SOURCES, SOURCE_FIELDS } from './SalesTaxSummaryTab';
+import type { BuilderField, BuilderFilter, BuilderViewMode } from './SalesTaxSummaryTab';
 
 const CustomReportBuilder: React.FC<{ currency: string }> = ({ currency }) => {
   const [source, setSource]               = React.useState('invoices');

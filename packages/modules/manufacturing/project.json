@@ -1,0 +1,35 @@
+{
+  "name": "modules-manufacturing",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/modules/manufacturing/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/modules/manufacturing"
+      },
+      "inputs": ["production", "^production"],
+      "outputs": ["{projectRoot}/dist"],
+      "cache": true
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run typecheck",
+        "cwd": "packages/modules/manufacturing"
+      },
+      "inputs": ["default", "^production"],
+      "cache": true
+    },
+    "lint": {
+      "executor": "@nx/linter:eslint",
+      "options": { "lintFilePatterns": ["packages/modules/manufacturing/**/*.ts"] }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "options": { "config": "packages/modules/manufacturing/vitest.config.ts" }
+    }
+  }
+}

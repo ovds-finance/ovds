@@ -1,5 +1,12 @@
 ﻿/* eslint-disable */
 // Extracted from DisasterFund.tsx — MultiYearChart, RemittanceModal, NotesPanel, ErcaSubmitModal, FundHealthWidget, ErcaComplianceChart
+import api from '../../../services/api';
+import toast from 'react-hot-toast';
+import type { Contribution, ErcaComplianceYear, ErcaSubmission, FundCategory, FundNote, MonthlyHeatmapPoint, RemittanceRecord, Summary } from './types-and-constants';
+import { useCallback, useEffect, useState } from 'react';
+import { Building2, CheckCircle2, Globe, Send, Trash2, X } from 'lucide-react';
+import { CATEGORY_LABELS, PAYMENT_METHODS, fmt } from './disaster-fund-components';
+import { Skeleton } from './chart-components';
 
 export const RemittanceModal: React.FC<{
   contribution: Contribution;

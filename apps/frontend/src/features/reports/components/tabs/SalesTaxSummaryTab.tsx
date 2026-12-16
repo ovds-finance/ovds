@@ -2,6 +2,7 @@
 // Extracted from Reports.tsx — SalesTaxSummaryTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { Amount, AppTable, AppTd, AppTh, AppTr, Btn, Card, Icon, Select, api, formatReportCurrency } from './shared-imports';
 
 const SalesTaxSummaryTab: React.FC<{ currency: string }> = ({ currency }) => {
   const [data, setData] = React.useState<any>(null);
@@ -161,9 +162,9 @@ return (
 };
 
 // -- Custom Report Builder Tab -------------------------------------------------
-type BuilderField = { key: string; label: string; type: 'currency' | 'number' | 'text' | 'date'; source: string };
-type BuilderFilter = { field: string; op: 'eq' | 'gt' | 'lt' | 'contains' | 'between'; value: string; value2?: string };
-type BuilderViewMode = 'table' | 'summary';
+export type BuilderField = { key: string; label: string; type: 'currency' | 'number' | 'text' | 'date'; source: string };
+export type BuilderFilter = { field: string; op: 'eq' | 'gt' | 'lt' | 'contains' | 'between'; value: string; value2?: string };
+export type BuilderViewMode = 'table' | 'summary';
 
 const SOURCE_ICON: Record<string, string> = {
   invoices: 'INVOICE', bills: 'RECEIPT', payroll: 'PAYROLL',
@@ -174,14 +175,14 @@ const SOURCE_COLOR: Record<string, string> = {
   employees: 'sky',     journal: 'rose',
 };
 
-const BUILDER_SOURCES = [
+export const BUILDER_SOURCES = [
   { key: 'invoices',  label: 'Invoices',        endpoint: '/ovds/invoices?limit=500',       desc: 'Sales invoices & receivables' },
   { key: 'bills',     label: 'Bills',           endpoint: '/ovds/bills?limit=500',          desc: 'Vendor bills & payables' },
   { key: 'payroll',   label: 'Payroll Records', endpoint: '/payroll?limit=500',                desc: 'Salary & deduction records' },
   { key: 'employees', label: 'Employees',       endpoint: '/hr/employees?limit=500',           desc: 'HR & headcount data' },
   { key: 'journal',   label: 'Journal Entries', endpoint: '/ovds/journal-entries?limit=500', desc: 'General ledger entries' },
 ];
-const SOURCE_FIELDS: Record<string, BuilderField[]> = {
+export const SOURCE_FIELDS: Record<string, BuilderField[]> = {
   invoices: [
     { key: 'invoiceNumber', label: 'Invoice #',    type: 'text',     source: 'invoices' },
     { key: 'customerName',  label: 'Customer',     type: 'text',     source: 'invoices' },

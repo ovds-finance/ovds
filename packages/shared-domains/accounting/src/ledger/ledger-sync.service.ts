@@ -1,5 +1,7 @@
+import { createHash } from 'crypto';
+import { Logger } from '@nestjs/common';
 import { PrismaClient, JournalEntryStatus } from '@ovds/database';
-import { BalancesValidator } from '../balances/balances-validator.js';
+import { BalancesValidator, type TrialBalanceEntry } from '../balances/balances-validator.js';
 import { CurrencyConverter } from '../currency/currency-converter.js';
 
 export interface LedgerSyncResult {
@@ -21,6 +23,7 @@ export interface PostingOptions {
 }
 
 export class LedgerSyncService {
+  private readonly logger = new Logger(LedgerSyncService.name);
   private validator: BalancesValidator;
   private converter: CurrencyConverter;
 
@@ -41,7 +44,7 @@ export class LedgerSyncService {
     try {
       const entry = await this.prisma.journalEntry.findFirst({
         where: { id: journalEntryId, companyId: tenantId },
-        include: { journalLine: { include: { account: true } } },
+        include: { lines: { include: { account: true } } },
       });
 
       if (!entry) {
@@ -62,15 +65,13 @@ export class LedgerSyncService {
           where: { id: journalEntryId },
           data: {
             status: JournalEntryStatus.POSTED,
-            date: new Date(),
-            postedBy: options.postedBy,
           },
         });
 
         if (options.validateBalances) {
           const balanceValidation = await this.validator.validateAccountBalances(
             tenantId,
-            entry.date
+            entry.postingDate
           );
           if (!balanceValidation.isValid) {
             console.warn('Balance validation warnings after posting:', balanceValidation.warnings);
@@ -125,7 +126,7 @@ export class LedgerSyncService {
     try {
       const originalEntry = await this.prisma.journalEntry.findFirst({
         where: { id: journalEntryId, companyId: tenantId },
-        include: { journalLine: true },
+        include: { lines: true },
       });
 
       if (!originalEntry) {
@@ -136,31 +137,84 @@ export class LedgerSyncService {
         throw new Error(`Only POSTED entries can be reversed`);
       }
 
-      const existingReversal = await this.prisma.journalEntry.findFirst({
-        where: { mirrorEntryId: originalEntry.id },
-      });
+      const reversalKey = `reversal-${originalEntry.id}`;
+      const existingReversal = originalEntry.reversedById
+        ? originalEntry
+        : await this.prisma.journalEntry.findFirst({
+            where: { idempotencyKey: reversalKey },
+          });
 
       if (existingReversal) {
         throw new Error(`Journal entry ${journalEntryId} has already been reversed`);
       }
 
       await this.prisma.$transaction(async (tx) => {
+        // Mirror JournalPostingService (packages/kernel/ledger): the reversal
+        // extends the per-company hash chain instead of bypassing it.
+        const previousEntry = await tx.journalEntry.findFirst({
+          where: { companyId: tenantId, status: JournalEntryStatus.POSTED },
+          orderBy: { sequenceNo: 'desc' },
+          select: { entryHash: true, sequenceNo: true },
+        });
+        const sequenceNo = previousEntry ? BigInt(previousEntry.sequenceNo) + 1n : 1n;
+        const previousHash = previousEntry?.entryHash ?? '0'.repeat(64);
+        const entryNumber = `JE-${sequenceNo.toString().padStart(6, '0')}`;
+        const description = `Reversal of ${originalEntry.entryNumber}: ${originalEntry.description}`;
+        const swappedLines = [...originalEntry.lines]
+          .sort((a, b) => a.accountId.localeCompare(b.accountId))
+          .map((line) => `${line.accountId}|${line.credit.toString()}|${line.debit.toString()}`)
+          .join(';');
+        const entryHash = createHash('sha256').update([
+          originalEntry.tenantId,
+          tenantId,
+          sequenceNo.toString(),
+          previousHash,
+          reversalDate.toISOString(),
+          description,
+          originalEntry.sourceModule,
+          originalEntry.sourceDocumentId,
+          originalEntry.sourceSector,
+          reversalKey,
+          '',
+          swappedLines,
+        ].join('|')).digest('hex');
+
         const reversalEntry = await tx.journalEntry.create({
           data: {
-            reference: `REV-${originalEntry.reference ?? originalEntry.id}`,
-            date: reversalDate,
-            description: `Reversal of ${originalEntry.reference ?? originalEntry.id}: ${originalEntry.description}`,
-            status: JournalEntryStatus.POSTED,
+            tenantId: originalEntry.tenantId,
             companyId: tenantId,
-            postedBy: reversedBy,
-            mirrorEntryId: originalEntry.id,
-            journalLine: {
-              create: originalEntry.journalLine.map((line) => ({
-                accountId: line.accountId,
+            entryNumber,
+            postingDate: reversalDate,
+            sourceSector: originalEntry.sourceSector,
+            sourceModule: originalEntry.sourceModule,
+            sourceDocumentId: originalEntry.sourceDocumentId,
+            idempotencyKey: reversalKey,
+            description,
+            currency: originalEntry.currency,
+            exchangeRate: originalEntry.exchangeRate,
+            status: JournalEntryStatus.POSTED,
+            sequenceNo,
+            previousHash,
+            entryHash,
+            createdBy: reversedBy,
+            lines: {
+              create: originalEntry.lines.map((line, index) => ({
+                tenantId: originalEntry.tenantId,
                 companyId: tenantId,
+                lineNo: index + 1,
+                accountId: line.accountId,
                 debit: line.credit,
                 credit: line.debit,
-                description: `Reversal: ${line.description ?? ''}`,
+                baseDebit: line.baseCredit,
+                baseCredit: line.baseDebit,
+                costCenterId: line.costCenterId,
+                projectId: line.projectId,
+                fundId: line.fundId,
+                grantId: line.grantId,
+                budgetVoteId: line.budgetVoteId,
+                branchId: line.branchId,
+                subLedgerType: line.subLedgerType,
+                subLedgerRefId: line.subLedgerRefId,
               })),
             },
           },
@@ -170,6 +224,7 @@ export class LedgerSyncService {
           where: { id: journalEntryId },
           data: {
             status: JournalEntryStatus.REVERSED,
+            reversedById: reversalEntry.id,
           },
         });
 
@@ -194,7 +249,7 @@ export class LedgerSyncService {
   async voidJournalEntry(
     tenantId: string,
     journalEntryId: string,
-    voidedBy: string
+    _voidedBy: string
   ): Promise<LedgerSyncResult> {
     const errors: SyncError[] = [];
     let syncedEntries = 0;
@@ -216,7 +271,8 @@ export class LedgerSyncService {
       await this.prisma.journalEntry.update({
         where: { id: journalEntryId },
         data: {
-          status: JournalEntryStatus.VOIDED,
+          // EntryStatus has no VOIDED; backend ledger.controller maps void -> REVERSED the same way.
+          status: JournalEntryStatus.REVERSED,
         },
       });
 
@@ -239,12 +295,12 @@ export class LedgerSyncService {
 
   async recalculateBalances(tenantId: string, asOfDate: Date): Promise<void> {
     const balances = await this.validator.getAccountBalances(tenantId, asOfDate);
-    console.log(`Recalculated ${balances.length} account balances for tenant ${tenantId}`);
+    this.logger.log(`Recalculated ${balances.length} account balances for tenant ${tenantId}`);
   }
 
   async generateFinancialStatements(tenantId: string, asOfDate: Date): Promise<{
-    balanceSheet: any;
-    incomeStatement: any;
+    balanceSheet: { assets: TrialBalanceEntry[]; liabilities: TrialBalanceEntry[]; equity: TrialBalanceEntry[] };
+    incomeStatement: { revenue: TrialBalanceEntry[]; expenses: TrialBalanceEntry[] };
   }> {
     const trialBalance = await this.validator.getTrialBalance(tenantId, asOfDate);
 

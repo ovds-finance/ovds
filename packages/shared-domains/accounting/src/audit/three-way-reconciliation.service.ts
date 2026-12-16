@@ -70,7 +70,7 @@ export class ThreeWayReconciliationService {
     const { companyId, invoiceId, irnRef } = input;
 
     // Locate an existing record by invoiceId or IRN.
-    const existing = await (this.prisma as any).universalTransaction?.findFirst?.({
+    const existing = await this.prisma.universalTransaction.findFirst({
       where: {
         companyId,
         OR: [
@@ -100,12 +100,12 @@ export class ThreeWayReconciliationService {
       : null;
 
     if (existing) {
-      await (this.prisma as any).universalTransaction.update({
+        await this.prisma.universalTransaction.update({
         where: { id: existing.id },
         data: { ...merged, matchStatus, discrepancyNotes, updatedAt: new Date() },
       });
     } else {
-      await (this.prisma as any).universalTransaction.create({
+      await this.prisma.universalTransaction.create({
         data: { ...merged, matchStatus, discrepancyNotes },
       });
     }
@@ -123,14 +123,14 @@ export class ThreeWayReconciliationService {
    * Useful as a scheduled nightly job or when a VAT filing is saved.
    */
   async reconcilePeriod(companyId: string, period: string): Promise<PeriodReconciliationSummary> {
-    const rows = await (this.prisma as any).universalTransaction?.findMany?.({
+    const rows = await this.prisma.universalTransaction.findMany({
       where: { companyId, vatPeriod: period },
     }) ?? [];
 
     for (const row of rows) {
       const matchStatus = this.computeMatchStatus(row);
       if (matchStatus !== row.matchStatus) {
-        await (this.prisma as any).universalTransaction.update({
+      await this.prisma.universalTransaction.update({
           where: { id: row.id },
           data: {
             matchStatus,
@@ -147,7 +147,7 @@ export class ThreeWayReconciliationService {
   }
 
   async getPeriodSummary(companyId: string, period: string): Promise<PeriodReconciliationSummary> {
-    const rows = await (this.prisma as any).universalTransaction?.findMany?.({
+    const rows = await this.prisma.universalTransaction.findMany({
       where: { companyId, vatPeriod: period },
       select: { matchStatus: true },
     }) ?? [];

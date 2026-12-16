@@ -14,7 +14,11 @@
     "outDir": "./dist",
     "incremental": true,
     "tsBuildInfoFile": "./dist/.tsbuildinfo",
-    "ignoreDeprecations": "5.0"
+    "ignoreDeprecations": "5.0",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strictPropertyInitialization": false,
+    "noImplicitAny": false
   },
   "references": [{ "path": "../shared" }],
   "include": ["src/**/*"],

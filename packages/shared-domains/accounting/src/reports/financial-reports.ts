@@ -134,21 +134,21 @@ export class FinancialReportGenerator {
         accountId,
         journalEntry: {
           status: JournalEntryStatus.POSTED,
-          date: { gte: period.startDate, lte: period.endDate },
+          postingDate: { gte: period.startDate, lte: period.endDate },
         },
       },
       include: {
         journalEntry: {
           select: {
             id: true,
-            date: true,
+            postingDate: true,
             description: true,
-            reference: true,
+            entryNumber: true,
           },
         },
       },
       orderBy: [
-        { journalEntry: { date: 'asc' } },
+        { journalEntry: { postingDate: 'asc' } },
       ],
     });
 
@@ -160,10 +160,10 @@ export class FinancialReportGenerator {
       const credit = Number(line.credit);
       runningBalance += debit - credit;
       return {
-        date: line.journalEntry.date,
-        entryNumber: line.journalEntry.id,
+        date: line.journalEntry.postingDate,
+        entryNumber: line.journalEntry.entryNumber,
         description: line.journalEntry.description,
-        reference: line.journalEntry.reference,
+        reference: line.journalEntry.entryNumber,
         debit,
         credit,
         balance: runningBalance,
@@ -196,7 +196,7 @@ export class FinancialReportGenerator {
         journalEntry: {
           companyId: tenantId,
           status: JournalEntryStatus.POSTED,
-          date: { lt: startDate },
+          postingDate: { lt: startDate },
         },
       },
       select: { accountId: true, debit: true, credit: true },
@@ -219,7 +219,7 @@ export class FinancialReportGenerator {
         accountId,
         journalEntry: {
           status: JournalEntryStatus.POSTED,
-          date: { lt: startDate },
+          postingDate: { lt: startDate },
         },
       },
       select: { debit: true, credit: true },

@@ -2,6 +2,7 @@
 // Extracted from Reports.tsx — SaftExportTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AlertTriangle, BookOpen, Briefcase, Database, Receipt, Shield, api, downloadBlob, toast } from './shared-imports';
 
 const SaftExportTab: React.FC<{ companyId?: string }> = ({ companyId }) => {
   const [year, setYear]         = React.useState(new Date().getFullYear());

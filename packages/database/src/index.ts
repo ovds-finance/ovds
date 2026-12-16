@@ -27,7 +27,7 @@
 // Real generated client (Prisma v7, `prisma generate` via prisma.config.js):
 // delegate access verified against the generated output.
 export { PrismaClient, Prisma } from '@prisma/client';
-export type { AuditLog, BankStatementLine } from '@prisma/client';
+export type { AuditLog, BankStatementLine, SectorCode, EntryStatus } from '@prisma/client';
 
 // Re-export Role from @ovds/shared so backend modules can import it from
 // '@ovds/database' (the canonical backend import path for all types).

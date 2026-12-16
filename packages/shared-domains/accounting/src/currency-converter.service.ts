@@ -11,7 +11,7 @@ export class CurrencyConverterService {
     amount: number,
     transactionDate: Date
   ): Promise<{ exchangeRate: number; translatedAmount: number }> {
-    const tenantConfig = await this.prisma.$queryRaw<any[]>`
+    const tenantConfig = await this.prisma.$queryRaw<{ baseCurrency: string }[]>`
       SELECT "baseCurrency" FROM "TenantAccountingSetting" WHERE "tenantId" = ${tenantId} LIMIT 1
     `;
 
@@ -25,7 +25,7 @@ export class CurrencyConverterService {
       return { exchangeRate: 1.0, translatedAmount: amount };
     }
 
-    const rateRecord = await this.prisma.$queryRaw<any[]>`
+    const rateRecord = await this.prisma.$queryRaw<{ rate: unknown }[]>`
       SELECT "rate" FROM "HistoricalExchangeRate"
       WHERE "tenantId" = ${tenantId}
         AND "fromCurrency" = ${sourceCurrency}

@@ -18,8 +18,8 @@ export class WormVaultService {
     const tenant = await this.basePrisma.company.findUnique({ where: { id: tenantId }, select: { subdomain: true } });
     if (!tenant) throw new InternalServerErrorException(`Tenant [${tenantId}] not found`);
     const prisma = createTenantClient(new PrismaClient(), { tenantId, subdomain: tenant.subdomain ?? '' });
-    const entries = await (prisma as any).journalEntry.findMany({ where: { companyId: tenantId }, include: { journalLine: true }, orderBy: { date: 'asc' } });
-    const dataString = JSON.stringify(entries);
+    const entries = await prisma.journalEntry.findMany({ where: { companyId: tenantId }, include: { lines: true }, orderBy: { postingDate: 'asc' } });
+    const dataString = JSON.stringify(entries, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
     const ledgerHash = crypto.createHash('sha256').update(dataString).digest('hex');
     if (!this.signingPrivateKey) throw new InternalServerErrorException('Signing key missing.');
     const signer = crypto.createSign('RSA-SHA256');

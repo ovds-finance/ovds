@@ -2,6 +2,7 @@
 // Extracted from Reports.tsx — NotesToFinancialsTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AlertTriangle, Btn, CheckCircle, Printer, api, formatReportCurrency } from './shared-imports';
 
 const NotesToFinancialsTab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const fmt = (n: number) => formatReportCurrency(n, currency);

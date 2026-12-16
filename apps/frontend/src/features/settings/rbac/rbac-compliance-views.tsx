@@ -2,6 +2,17 @@
 // Extracted from RolePermissions.tsx
 // Exports: IFRSView, OvdsView, SmartRulesView, RiskView, SodView, SimulateView, AuditView
 
+import api from '../../../services/api';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PERMISSION_GROUPS, RESOURCE_DOMAINS_FLAT, ROLE_HIERARCHY, ROLE_METADATA, SENSITIVE_ROUTES, rbac } from '../../../rbac';
+import type { AppRole, Permission } from '../../../rbac';
+import { calcRiskScore, exportCSV, isSensitivePerm, riskColor, riskLabel, sodRiskBadge } from './rbac-data';
+import { Activity, AlertCircle, AlertOctagon, AlertTriangle, ArrowRight, BarChart2, BarChart3, BookOpen, Check, CheckCircle2, CheckSquare, ChevronDown, ChevronRight, Crosshair, Download, FlaskConical, HelpCircle, History, Info, Kanban, Lightbulb, Lock, Play, RefreshCw, Scale, Search, ShieldCheck, Star, TrendingUp, User, XSquare, Zap } from 'lucide-react';
+import { MfaBadge, PermChip, RiskBadge, RoleBadge } from './rbac-badges';
+import { useCompanyId } from '../../../features/settings/rbac/rbac-policy-views';
+import { useQuery } from '@tanstack/react-query';
+import { ALL_ROLES } from './rbac-data';
+import type { SodRule, AuditEvent } from './rbac-data';
 export function IFRSView() {
   const ifrsPerms = useMemo(() => PERMISSION_GROUPS['ifrs']?.permissions ?? [], []);
   const bankingPerms = useMemo(() => PERMISSION_GROUPS['banking']?.permissions ?? [], []);

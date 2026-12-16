@@ -35,8 +35,9 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
 import Decimal from 'decimal.js';
-import { Prisma, type JournalEntryStatus } from '@ovds/database';
+import { Prisma, type EntryStatus } from '@ovds/database';
 import { PAGINATION_DEFAULT_LIMIT } from '@ovds/shared';
+import { JournalPostingService } from '@ovds/kernel-ledger';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -50,6 +51,29 @@ function resolveCompany(
   req: any,
 ): string | undefined {
   return (headers['x-company-id'] as string | undefined) || req?.user?.companyId;
+}
+
+/** Map a `period` query param ("YYYY-MM" or ISO date) to a postingDate range. */
+function periodRange(period?: string): Prisma.DateTimeFilter | undefined {
+  if (!period) return undefined;
+  const month = /^(\d{4})-(\d{2})$/.exec(period);
+  if (month) {
+    const start = new Date(Date.UTC(Number(month[1]), Number(month[2]) - 1, 1));
+    const end = new Date(Date.UTC(Number(month[1]), Number(month[2]), 1));
+    return { gte: start, lt: end };
+  }
+  const day = new Date(period);
+  if (Number.isNaN(day.getTime())) return undefined;
+  const start = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()));
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { gte: start, lt: end };
+}
+
+const ENTRY_STATUSES: EntryStatus[] = ['DRAFT', 'POSTED', 'REVERSED'];
+
+/** Preserve the legacy `journalLine` response key alongside `lines`. */
+function withLegacyLines<T extends { lines?: unknown }>(entry: T): T & { journalLine?: unknown } {
+  return entry.lines === undefined ? entry : { ...entry, journalLine: entry.lines };
 }
 
 interface JournalLineInput {
@@ -115,7 +139,10 @@ export function validateDoubleEntry(lines: JournalLineInput[]): void {
 @Controller('accounting')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class LedgerController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly posting: JournalPostingService,
+  ) {}
 
   // ── Journal Entries ────────────────────────────────────────────────────────
 
@@ -138,9 +165,15 @@ export class LedgerController {
     }
 
     const where: Prisma.JournalEntryWhereInput = { companyId };
-    if (period) where.period = period;
-    if (status) where.status = status as JournalEntryStatus;
-    if (bookType) where.bookType = bookType;
+    const range = periodRange(period);
+    if (range) where.postingDate = range;
+    if (status) {
+      const normalized = status === 'VOIDED' ? 'REVERSED' : status;
+      if (ENTRY_STATUSES.includes(normalized as EntryStatus)) {
+        where.status = normalized as EntryStatus;
+      }
+    }
+    // bookType is accepted for API compatibility; the kernel schema has no book dimension.
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const takeNum = Math.min(200, Math.max(1, parseInt(take, 10) || PAGINATION_DEFAULT_LIMIT));
@@ -151,9 +184,9 @@ export class LedgerController {
       this.prisma.journalEntry.findMany({
         where,
         include: {
-          journalLine: { include: { account: true } },
+          lines: { include: { account: true } },
         },
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ postingDate: 'desc' }, { createdAt: 'desc' }],
         skip,
         take: takeNum,
       }),
@@ -162,7 +195,7 @@ export class LedgerController {
     return {
       success: true,
       data: {
-        data: entries,
+        data: entries.map((e) => withLegacyLines(e)),
         pagination: { total, page: pageNum, take: takeNum, pages: Math.ceil(total / takeNum) },
       },
     };
@@ -181,12 +214,12 @@ export class LedgerController {
     const entry = await this.prisma.journalEntry.findFirst({
       where: { id, ...(companyId ? { companyId } : {}) },
       include: {
-        journalLine: { include: { account: true, costCenter: true } },
+        lines: { include: { account: true, costCenter: true } },
         ledgerEntries: { include: { account: true } },
       },
     });
     if (!entry) throw new NotFoundException(`Journal entry ${id} not found`);
-    return { success: true, data: entry };
+    return { success: true, data: withLegacyLines(entry) };
   }
 
   @Post('journal-entries')
@@ -208,49 +241,35 @@ export class LedgerController {
 
     validateDoubleEntry(body.lines);
 
-    const entry = await this.prisma.$transaction(async (tx) => {
-      const je = await tx.journalEntry.create({
-        data: {
-          entryNumber: randomUUID(),
-          date: new Date(body.date),
-          description: body.description,
-          reference: body.reference,
-          period: body.period ?? body.date.slice(0, 7),
-          status: 'POSTED',
-          bookType: body.bookType ?? null,
-          companyId,
-          postedBy: req?.user?.userId ?? null,
-          journalLine: {
-            create: body.lines.map((l) => ({
-              accountId: l.accountId,
-              description: l.description,
-              debit: new Prisma.Decimal(String(l.debit || 0)),
-              credit: new Prisma.Decimal(String(l.credit || 0)),
-              taxType: l.taxType as any ?? null,
-              costCenterId: l.costCenterId ?? null,
-              companyId,
-            })),
-          },
-        },
-        include: { journalLine: { include: { account: true } } },
-      });
-
-      // Post immutable ledger entries — one per journal line
-      const jeLines = (je as any).journalLine ?? [];
-      await tx.ledgerEntry.createMany({
-        data: jeLines.map((jl: any) => ({
-          journalEntryId: je.id,
-          accountId: jl.accountId,
-          companyId,
-          debit: jl.debit,
-          credit: jl.credit,
-        })),
-      });
-
-      return je;
+    const company = await this.prisma.company.findUnique({
+      where: { id: companyId },
+      select: { tenantId: true, primarySector: true },
     });
 
-    return { success: true, data: entry };
+    const posted = await this.posting.postJournal({
+      tenantId: company?.tenantId ?? companyId,
+      companyId,
+      postingDate: new Date(body.date),
+      description: body.description,
+      sourceModule: 'ledger',
+      sourceDocumentId: body.reference ?? randomUUID(),
+      sourceSector: company?.primarySector ?? 'COMMERCIAL',
+      idempotencyKey: randomUUID(),
+      createdBy: req?.user?.userId ?? 'system',
+      lines: body.lines.map((l) => ({
+        accountId: l.accountId,
+        debit: l.debit,
+        credit: l.credit,
+        costCenterId: l.costCenterId,
+      })),
+    });
+
+    const entry = await this.prisma.journalEntry.findUnique({
+      where: { id: posted.journalEntryId },
+      include: { lines: { include: { account: true } } },
+    });
+
+    return { success: true, data: entry ? withLegacyLines(entry) : posted };
   }
 
   @Patch('journal-entries/:id')
@@ -274,19 +293,17 @@ export class LedgerController {
       where: { id },
       data: {
         ...(body.description !== undefined && { description: body.description }),
-        ...(body.reference !== undefined && { reference: body.reference }),
-        ...(body.bookType !== undefined && { bookType: body.bookType }),
       },
-      include: { journalLine: true },
+      include: { lines: true },
     });
 
-    return { success: true, data: updated };
+    return { success: true, data: withLegacyLines(updated) };
   }
 
   @Delete('journal-entries/:id')
   @Roles('ADMIN')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Void a journal entry (marks status=VOIDED, never physically deleted)' })
+  @ApiOperation({ summary: 'Void a journal entry (marks status=REVERSED, never physically deleted)' })
   async voidJournalEntry(
     @Headers() headers: Record<string, string | undefined>,
     @Request() req: any,
@@ -297,13 +314,13 @@ export class LedgerController {
       where: { id, ...(companyId ? { companyId } : {}) },
     });
     if (!existing) throw new NotFoundException(`Journal entry ${id} not found`);
-    if (existing.status === 'VOIDED') {
+    if ((existing.status as string) === 'REVERSED' || (existing.status as string) === 'VOIDED') {
       throw new BadRequestException('Journal entry is already voided');
     }
 
     const voided = await this.prisma.journalEntry.update({
       where: { id },
-      data: { status: 'VOIDED' },
+      data: { status: 'REVERSED' },
     });
 
     return { success: true, data: voided };
@@ -351,7 +368,7 @@ export class LedgerController {
       include: {
         subAccounts: true,
         ledgerEntries: {
-          orderBy: { journalEntry: { date: 'desc' } },
+          orderBy: { journalEntry: { postingDate: 'desc' } },
           take: 50,
           include: { journalEntry: true },
         },
@@ -452,7 +469,8 @@ export class LedgerController {
 
     const where: Prisma.LedgerEntryWhereInput = { companyId };
     if (accountId) where.accountId = accountId;
-    if (period) where.journalEntry = { period };
+    const range = periodRange(period);
+    if (range) where.journalEntry = { postingDate: range };
 
     const entries = await this.prisma.ledgerEntry.findMany({
       where,
@@ -460,7 +478,7 @@ export class LedgerController {
         account: true,
         journalEntry: true,
       },
-      orderBy: { journalEntry: { date: 'desc' } },
+      orderBy: { journalEntry: { postingDate: 'desc' } },
       take: 500,
     });
 
@@ -480,7 +498,8 @@ export class LedgerController {
     if (!companyId) return { success: true, data: [] };
 
     const where: Prisma.LedgerEntryWhereInput = { companyId };
-    if (period) where.journalEntry = { period };
+    const range = periodRange(period);
+    if (range) where.journalEntry = { postingDate: range };
 
     const entries = await this.prisma.ledgerEntry.findMany({
       where,

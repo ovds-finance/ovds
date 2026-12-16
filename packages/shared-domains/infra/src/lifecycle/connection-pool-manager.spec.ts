@@ -1,5 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ConnectionPoolManager } from '@ovds/infra/lifecycle/connection-pool-manager';
+
+function poolSize(pool: ConnectionPoolManager): number {
+  return (pool as unknown as { activePools: Map<string, unknown> }).activePools.size;
+}
 
 describe('ConnectionPoolManager', () => {
   let pool: ConnectionPoolManager;
@@ -13,41 +17,33 @@ describe('ConnectionPoolManager', () => {
   });
 
   it('should initialize with empty pool', () => {
-    expect(pool.getPoolSize()).toBe(0);
+    expect(poolSize(pool)).toBe(0);
   });
 
-  it('onModuleInit should start cleanup interval', () => {
-    pool.onModuleInit();
-    expect(pool.getPoolSize()).toBe(0);
+  it('should create and cache a client per tenant', async () => {
+    const client1 = await pool.getClientForTenant('tenant-1', 'postgresql://u:p@localhost:5432/db');
+    expect(client1).toBeDefined();
+    expect(poolSize(pool)).toBe(1);
+
+    const client2 = await pool.getClientForTenant('tenant-1', 'postgresql://u:p@localhost:5432/db');
+    expect(client2).toBe(client1);
+    expect(poolSize(pool)).toBe(1);
   });
 
-  it('should acquire and release connections', async () => {
-    const client = await pool.acquire('tenant-1');
-    expect(client).toBeDefined();
-
-    await pool.release('tenant-1');
-    expect(pool.getPoolSize()).toBe(1);
-  });
-
-  it('should reuse cached connection', async () => {
-    const client1 = await pool.acquire('tenant-1');
-    await pool.release('tenant-1');
-    const client2 = await pool.acquire('tenant-1');
-    expect(client1).toBe(client2);
-  });
-
-  it('should disconnect tenant', async () => {
-    await pool.acquire('tenant-1');
-    expect(pool.getPoolSize()).toBe(1);
-    await pool.disconnect('tenant-1');
-    expect(pool.getPoolSize()).toBe(0);
+  it('should create separate clients for different tenants', async () => {
+    const client1 = await pool.getClientForTenant('tenant-1', 'postgresql://u:p@localhost:5432/db');
+    const client2 = await pool.getClientForTenant('tenant-2', 'postgresql://u:p@localhost:5432/db');
+    expect(client2).not.toBe(client1);
+    expect(poolSize(pool)).toBe(2);
   });
 
   it('onModuleDestroy should close all connections', async () => {
-    await pool.acquire('tenant-1');
-    await pool.acquire('tenant-2');
-    pool.onModuleInit();
+    const client1 = await pool.getClientForTenant('tenant-1', 'postgresql://u:p@localhost:5432/db');
+    await pool.getClientForTenant('tenant-2', 'postgresql://u:p@localhost:5432/db');
+    const disconnectSpy = vi.spyOn(client1, '$disconnect');
+
     await pool.onModuleDestroy();
-    expect(pool.getPoolSize()).toBe(0);
+    expect(disconnectSpy).toHaveBeenCalled();
+    expect(poolSize(pool)).toBe(0);
   });
 });

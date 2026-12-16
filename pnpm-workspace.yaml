@@ -6,3 +6,4 @@ packages:
   - "packages/modules/*"
   - "packages/domains/*"
   - "packages/features/*"
+  - "packages/kernel/*"

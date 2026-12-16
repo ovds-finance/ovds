@@ -2,6 +2,7 @@
 // Extracted from Reports.tsx — Ifrs15Tab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AlertCircle, AlertTriangle, BookOpen, Btn, CheckCircle, FileText, Input, RefreshCw, TrendingUp, formatReportCurrency, useIfrs15ComplianceCheck, useIfrs15Schedule } from './shared-imports';
 
 const Ifrs15Tab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const [asOf, setAsOf] = React.useState(new Date().toISOString().slice(0, 10));

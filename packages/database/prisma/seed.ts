@@ -76,6 +76,7 @@ async function seedCore() {
       name: 'Ovds Technologies PLC',
       subdomain: 'ovds',
       type: 'LARGE_ENTERPRISE',
+      primarySector: 'COMMERCIAL',
       currencyCode: 'ETB',
       settings: JSON.stringify({
         tin: '0012345678', email: 'info@ovds.com',
@@ -92,6 +93,7 @@ async function seedCore() {
       name: 'Tigray Manufacturing PLC',
       subdomain: 'tigmfg',
       type: 'MANUFACTURING',
+      primarySector: 'FACTORY',
       currencyCode: 'ETB',
       settings: JSON.stringify({
         tin: '0087654321', email: 'info@tigmfg.com',
@@ -338,9 +340,10 @@ async function seedCore() {
   for (const c of [company, company2]) {
     for (const acc of coreAccounts) {
       await (prisma as any).account.upsert({
-        where: { code_companyId: { code: acc.code, companyId: c.id } },
+        where: { companyId_code: { code: acc.code, companyId: c.id } },
         update: { name: acc.name, type: acc.type, category: acc.category },
         create: {
+          tenantId: c.tenantId ?? c.id,
           code: acc.code,
           name: acc.name,
           type: acc.type,
@@ -391,18 +394,18 @@ async function seedCore() {
       cats.push(created);
     }
 
-    // 10. Items (ovds Style)
+    // 10. Items (kernel schema: sku/itemType/uom/standardCost/sellingPrice/vatRatePct)
     const productCat = cats.find(cat => cat.name === 'Products' && cat.type === 'item');
     const items = [
-      { name: 'ERP Software License', code: `ERP-${c.id.slice(0, 4)}`, category: 'Software', salePrice: 50000, costPrice: 20000, vatRate: 15 },
-      { name: 'Consulting Hour', code: `CONS-${c.id.slice(0, 4)}`, category: 'Service', salePrice: 1500, costPrice: 500, vatRate: 15 },
+      { name: 'ERP Software License', sku: `ERP-${c.id.slice(0, 4)}`, itemType: 'MERCHANDISE', uom: 'EA', sellingPrice: 50000, standardCost: 20000, vatRatePct: 15 },
+      { name: 'Consulting Hour', sku: `CONS-${c.id.slice(0, 4)}`, itemType: 'SERVICE', uom: 'HR', sellingPrice: 1500, standardCost: 500, vatRatePct: 15 },
     ];
 
     for (const item of items) {
       await (prisma as any).item.upsert({
-        where: { code: item.code },
+        where: { companyId_sku: { companyId: c.id, sku: item.sku } },
         update: { categoryId: productCat?.id },
-        create: { ...item, companyId: c.id, categoryId: productCat?.id },
+        create: { tenantId: c.tenantId ?? c.id, ...item, companyId: c.id, categoryId: productCat?.id },
       });
     }
 

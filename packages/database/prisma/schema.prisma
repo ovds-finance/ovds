@@ -165,27 +165,30 @@ model FixedAsset {
 
 model Account {
   id          String          @id @default(uuid())
-  code        String
-  name        String
-  type        AccountType
-  category    AccountCategory
-  description String?
-  isActive    Boolean         @default(true)
-  isLeaf      Boolean         @default(true)
+  tenantId     String
+  companyId    String
+  company      Company        @relation(fields: [companyId], references: [id])
+  code         String
+  name         String
+  nameAm       String?
+  nameTi       String?
+  type         AccountType
+  category     AccountCategory
+  description  String?
+  isActive     Boolean        @default(true)
+  isLeaf       Boolean        @default(true)
   allowPosting Boolean        @default(true)
-  parentId    String?
-  companyId   String?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @default(now()) @updatedAt
-  company     Company?        @relation(fields: [companyId], references: [id])
-  account     Account?        @relation("AccountToAccount", fields: [parentId], references: [id], map: "Account_parentId_fkey")
-  subAccounts Account[]       @relation("AccountToAccount")
-  journalLine JournalLine[]
+  parentId     String?
+  account      Account?       @relation("AccountToAccount", fields: [parentId], references: [id], map: "Account_parentId_fkey")
+  subAccounts  Account[]      @relation("AccountToAccount")
+  journalLines JournalLine[]
   ledgerEntries LedgerEntry[]
-  budgets     Budget[]
+  budgets      Budget[]
+  ifrsTag      String?
+  ipsasTag     String?
 
-  @@unique([code, companyId])
-  @@index([companyId])
+  @@unique([companyId, code])
+  @@index([tenantId, companyId])
   @@index([parentId], map: "account_parentId_fkey")
   @@map("account")
 }
@@ -242,6 +245,15 @@ enum AppAccessLevel {
   READ
   WRITE
   ADMIN
+}
+
+enum SectorCode {
+  COMMERCIAL
+  BANK
+  GOV
+  FACTORY
+  NGO
+  CONSTRUCTION
 }
 
 model RoleAppAccess {
@@ -882,12 +894,40 @@ model CollectionCase {
   @@map("collectioncase")
 }
 
+model Tenant {
+  id        String    @id @default(uuid())
+  code      String    @unique
+  name      String
+  companies Company[]
+  createdAt DateTime  @default(now())
+
+  @@map("tenant")
+}
+
+model FiscalPeriod {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id])
+  fiscalYear  Int
+  periodMonth Int      // 1..13 (Pagume = 13)
+  startDate   DateTime
+  endDate     DateTime
+  isClosed    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([companyId, fiscalYear, periodMonth])
+  @@index([tenantId, companyId])
+  @@map("fiscal_period")
+}
+
 model Company {
   id                         String                       @id @default(uuid())
   name                       String                       @unique(map: "Company_name_key")
   subdomain                  String?                      @unique @db.VarChar(100)
   type                       CompanyType
-  tin                        String?                      @db.VarChar(15)
+  tin                        String?                      @unique @db.VarChar(15)
   vatNumber                  String?                      @db.VarChar(15)
   businessType               String?                      @db.VarChar(50)
   language                   String?                      @default("en") @db.VarChar(10)
@@ -895,15 +935,21 @@ model Company {
   apiKey                     String?                      @unique @db.VarChar(100)
   currencyCode               String?                      @default("ETB") @db.VarChar(3)
   logoUrl                    String?                      @db.VarChar(500)
-  fiscalYearStart            Int?                         @default(2024)
+  fiscalYearStart            Int?                         @default(7) // Hamle (Ethiopian Fiscal Year)
   industry                   String?                      @db.VarChar(100)
   teamSize                   String?                      @db.VarChar(50)
   settings                   String?                      @db.LongText
   ifrsConfig                 String?                      @db.LongText
   securityPolicy             String?                      @db.LongText
+  primarySector              SectorCode
+  accountingStandard         String                       @default("IFRS") // IFRS, IPSAS, AABE_SME
+  baseCurrency               String                       @default("ETB")
   /// Reference to the sector template applied during onboarding
   sectorTemplateId           String?                      @db.VarChar(36)
   sectorTemplate             SectorTemplate?              @relation(fields: [sectorTemplateId], references: [id])
+  tenantId                   String?                      @db.VarChar(36)
+  tenant                     Tenant?                      @relation(fields: [tenantId], references: [id])
+  plugins                    CompanyPlugin[]
   createdAt                  DateTime                     @default(now())
   autoUpdate                 Boolean                      @default(false)
   currentVersion             String?                      @default("2.0.0")
@@ -933,125 +979,129 @@ model Company {
   totFiling                  TotFiling[]
   intercompanyFrom           InterCompanyTransaction[]    @relation("intercompanytransaction_fromCompanyIdTocompany")
   intercompanyTo             InterCompanyTransaction[]    @relation("intercompanytransaction_toCompanyIdTocompany")
-  invoice                    Invoice[]
-  item                       Item[]
-  loanRequest                LoanRequest[]
-  loyaltyTierConfig          LoyaltyTierConfig[]
-  otherPayment               OtherPayment[]
-  otherPaymentHead           OtherPaymentHead[]
-  partnership                Partnership[]
-  paymentBatch               PaymentBatch[]
-  payrollRecord              PayrollRecord[]
-  reimbursementClaim         ReimbursementClaim[]
-  review                     Review[]
-  reward                     Reward[]
-  shift                      Shift[]
-  user                       User[]
-  companyUsers               CompanyUser[]
-  vatFiling                  VatFiling[]
-  vendor                     Vendor[]
-  lease                      Lease[]
-  ticket                     Ticket[]
-  notificationTemplate       NotificationTemplate[]
-  account                    Account[]
-  journalEntry               JournalEntry[]
-  journalLine                JournalLine[]
-  billItem                   BillItem[]
-  invoiceItem                InvoiceItem[]
-  invoicePayment             InvoicePayment[]
-  billPayment                BillPayment[]
-  category                   Category[]
-  revenue                    Revenue[]
-  payment                    Payment[]
-  vendorPayments             VendorPayment[]
-  fundTransfers              FundTransfer[]
-  pipelines                  Pipeline[]
-  bankTransaction            BankTransaction[]
-  bankFeed                   BankFeed[]
-  reconciliationPeriod       ReconciliationPeriod[]
-  reconciliationReport       ReconciliationReport[]
-  disasterFundContribution   DisasterFundContribution[]
-  scannedBill                ScannedBill[]
-  monetizationSubscription   MonetizationSubscription[]
-  monetizationPurchase       MonetizationPurchase[]
-  monetizationTrial          MonetizationTrial[]
-  monetizationEntitlement    MonetizationEntitlement[]
-  subscriptionUpdate         SubscriptionUpdate[]
-  offlineInvoiceQueue        OfflineInvoiceQueue[]
-  offlineDeviceRegistry      OfflineDeviceRegistry[]
-  clientNode                 ClientNode[]
-  workOrders                 WorkOrder[]
-  bomHeaders                 BomHeader[]
-  taxProfile                 CompanyTaxProfile?
-  vatInputLedger             VatInputLedger[]         @relation("CompanyVatInputLedger")
-  vatOutputLedger            VatOutputLedger[]        @relation("CompanyVatOutputLedger")
-  vatReverseCharge           VatReverseCharge[]       @relation("CompanyVatReverseCharge")
-  vatRefundClaim             VatRefundClaim[]         @relation("CompanyVatRefundClaim")
-  vatNote                    VatNote[]                @relation("CompanyVatNote")
-  vatWithholding             VatWithholding[]         @relation("CompanyVatWithholding")
-  vatExportEvidence          VatExportEvidence[]      @relation("CompanyVatExportEvidence")
-  vatETaxSubmission          VatETaxSubmission[]      @relation("CompanyVatETaxSubmission")
-  vatDeclaration             VatDeclaration[]
-  modularSettings            Setting[]                 @relation("CompanySettings")
-  companyModuleSettings      CompanyModule[]
-  appInstallations           AppInstallation[]
-  moduleDownloadJobs         ModuleDownloadJob[]
-  customRoles                RoleDefinition[]
-  customPermissions          Permission[]
-  companySettingValues       SettingValue[]
-  moduleSettings             ModuleSetting[]
-  verifiedLedgerStates       VerifiedLedgerState[]
-  webhookEndpoints           WebhookEndpoint[]
-  financialTrackings         FinancialTracking[]
-  geographicTaxRules         GeographicTaxRule[]
-  ocrExtractions             OcrExtraction[]
-  receiptStorages            ReceiptStorage[]
-  multiCurrencyExceptions    MultiCurrencyException[]
-  dualNodeVerifications      DualNodeVerification[]
-  assetLiabilityLoops        AssetLiabilityLoop[]
-  profileMetadataScopes      ProfileMetadataScope[]
-  profileMetadatas           ProfileMetadata[]
-  payrollDeductionCalculations PayrollDeductionCalculation[]
-  batchPayouts               BatchPayout[]
-  entities                   Entity[]
-  stockMovements             StockMovement[]
-  purchaseReceipts           PurchaseReceipt[]
-  bankStatementLines         BankStatementLine[]
-  syncQueues                 SyncQueue[]
-  periodCloses               PeriodClose[]
-  iotFiscalEvents            IotFiscalEvent[]
-  whtWithholdings            WhtWithholding[]
-  payrollLines               PayrollLine[]
-  featureEntitlements        FeatureEntitlement[]
-  eclProvisions              EclProvision[]
-  ifrs15Schedules            Ifrs15Schedule[]
-  fixedAssetDisposals        FixedAssetDisposal[]
-  fxRates                    FxRate[]
-  entityGroups               EntityGroup[]
-  eliminationEntries         EliminationEntry[]
-  translationReserves        TranslationReserve[]
-  reportDefinitions          ReportDefinition[]
-  reportLines                ReportLine[]
-  customFields               CustomField[]
-  customFieldValues          CustomFieldValue[]
-  eimsSourceSystems          EimsSourceSystem[]
-  notifications              Notification[]
-  notificationCampaigns      NotificationCampaign[]
-  paymentBatchItems          PaymentBatchItem[]
-  accrualPostings            AccrualPosting[]
-  ledgerEntries              LedgerEntry[]
-  salesOrderCreditNoteItems  SalesOrderCreditNoteItem[]
-  bankFxRates                BankFxRate[]
-  bankTransactionFxAdjustments BankTransactionFx[]
-  ledgerMappingRules         LedgerMappingRule[]
-  fiscalYears                FiscalYear[]
-  securityAssessment         SecurityAssessment[]
-  cyberAudits                CyberAudit[]
-  masterComplianceChecklists MasterComplianceChecklist[]
-  accreditationChecklists    AccreditationChecklist[]
-  licenseActivations         LicenseActivation[]
+   invoice                    Invoice[]
+   item                       Item[]
+   loanRequest                LoanRequest[]
+   loyaltyTierConfig          LoyaltyTierConfig[]
+   otherPayment               OtherPayment[]
+   otherPaymentHead           OtherPaymentHead[]
+   partnership                Partnership[]
+   paymentBatch               PaymentBatch[]
+   payrollRecord              PayrollRecord[]
+   reimbursementClaim         ReimbursementClaim[]
+   review                     Review[]
+   reward                     Reward[]
+   shift                      Shift[]
+   user                       User[]
+   companyUsers               CompanyUser[]
+   vatFiling                  VatFiling[]
+   vendor                     Vendor[]
+   lease                      Lease[]
+   ticket                     Ticket[]
+   notificationTemplate       NotificationTemplate[]
+   account                    Account[]
+   journalEntries             JournalEntry[]
+   fiscalPeriods              FiscalPeriod[]
+   parties                    Party[]
+   // journalLine             JournalLine[]  // Access via journalEntries -> lines
+   billItem                   BillItem[]
+   invoiceItem                InvoiceItem[]
+   invoicePayment             InvoicePayment[]
+   billPayment                BillPayment[]
+   category                   Category[]
+   revenue                    Revenue[]
+   payment                    Payment[]
+   vendorPayments             VendorPayment[]
+   fundTransfers              FundTransfer[]
+   pipelines                  Pipeline[]
+   bankTransaction            BankTransaction[]
+   bankFeed                   BankFeed[]
+   reconciliationPeriod       ReconciliationPeriod[]
+   reconciliationReport       ReconciliationReport[]
+   disasterFundContribution   DisasterFundContribution[]
+   scannedBill                ScannedBill[]
+   monetizationSubscription   MonetizationSubscription[]
+   monetizationPurchase       MonetizationPurchase[]
+   monetizationTrial          MonetizationTrial[]
+   monetizationEntitlement    MonetizationEntitlement[]
+   subscriptionUpdate         SubscriptionUpdate[]
+   offlineInvoiceQueue        OfflineInvoiceQueue[]
+   offlineDeviceRegistry      OfflineDeviceRegistry[]
+   clientNode                 ClientNode[]
+   workOrders                 WorkOrder[]
+   bomHeaders                 BomHeader[]
+   taxProfile                 CompanyTaxProfile?
+   vatInputLedger             VatInputLedger[]         @relation("CompanyVatInputLedger")
+   vatOutputLedger            VatOutputLedger[]        @relation("CompanyVatOutputLedger")
+   vatReverseCharge           VatReverseCharge[]       @relation("CompanyVatReverseCharge")
+   vatRefundClaim             VatRefundClaim[]         @relation("CompanyVatRefundClaim")
+   vatNote                    VatNote[]                @relation("CompanyVatNote")
+   vatWithholding             VatWithholding[]         @relation("CompanyVatWithholding")
+   vatExportEvidence          VatExportEvidence[]      @relation("CompanyVatExportEvidence")
+   vatETaxSubmission          VatETaxSubmission[]      @relation("CompanyVatETaxSubmission")
+   vatDeclaration             VatDeclaration[]
+   modularSettings            Setting[]                 @relation("CompanySettings")
+   companyModuleSettings      CompanyModule[]
+   appInstallations           AppInstallation[]
+   moduleDownloadJobs         ModuleDownloadJob[]
+   customRoles                RoleDefinition[]
+   customPermissions          Permission[]
+   companySettingValues       SettingValue[]
+   moduleSettings             ModuleSetting[]
+   verifiedLedgerStates       VerifiedLedgerState[]
+   webhookEndpoints           WebhookEndpoint[]
+   financialTrackings         FinancialTracking[]
+   geographicTaxRules         GeographicTaxRule[]
+   ocrExtractions             OcrExtraction[]
+   receiptStorages            ReceiptStorage[]
+   multiCurrencyExceptions    MultiCurrencyException[]
+   dualNodeVerifications      DualNodeVerification[]
+   assetLiabilityLoops        AssetLiabilityLoop[]
+   profileMetadataScopes      ProfileMetadataScope[]
+   profileMetadatas           ProfileMetadata[]
+   payrollDeductionCalculations PayrollDeductionCalculation[]
+   batchPayouts               BatchPayout[]
+   entities                   Entity[]
+   stockMovements             StockMovement[]
+   purchaseReceipts           PurchaseReceipt[]
+   bankStatementLines         BankStatementLine[]
+   syncQueues                 SyncQueue[]
+   periodCloses               PeriodClose[]
+   iotFiscalEvents            IotFiscalEvent[]
+   whtWithholdings            WhtWithholding[]
+   payrollLines               PayrollLine[]
+   featureEntitlements        FeatureEntitlement[]
+   eclProvisions              EclProvision[]
+   ifrs15Schedules            Ifrs15Schedule[]
+   fixedAssetDisposals        FixedAssetDisposal[]
+   fxRates                    FxRate[]
+   entityGroups               EntityGroup[]
+   eliminationEntries         EliminationEntry[]
+   translationReserves        TranslationReserve[]
+   reportDefinitions          ReportDefinition[]
+   reportLines                ReportLine[]
+   customFields               CustomField[]
+   customFieldValues          CustomFieldValue[]
+   eimsSourceSystems          EimsSourceSystem[]
+   notifications              Notification[]
+   notificationCampaigns      NotificationCampaign[]
+   paymentBatchItems          PaymentBatchItem[]
+   accrualPostings            AccrualPosting[]
+   ledgerEntries              LedgerEntry[]
+   salesOrderCreditNoteItems  SalesOrderCreditNoteItem[]
+   bankFxRates                BankFxRate[]
+   bankTransactionFxAdjustments BankTransactionFx[]
+   ledgerMappingRules         LedgerMappingRule[]
+   fiscalYears                FiscalYear[]
+   securityAssessment         SecurityAssessment[]
+   cyberAudits                CyberAudit[]
+   masterComplianceChecklists MasterComplianceChecklist[]
+   accreditationChecklists    AccreditationChecklist[]
+   licenseActivations         LicenseActivation[]
 
-  @@map("company")
+   @@index([tin])
+   @@index([subdomain])
+   @@map("company")
 }
 
 model CustomField {
@@ -1178,6 +1228,25 @@ model CreditHold {
   @@index([companyId], map: "CreditHold_companyId_idx")
   @@index([customerId], map: "CreditHold_customerId_idx")
   @@map("credithold")
+}
+
+model Party {
+  id        String   @id @default(uuid())
+  tenantId  String
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id])
+  partyType String   // CUSTOMER, SUPPLIER, DEPOSITOR, BORROWER, DONOR, SUBCONTRACTOR
+  code      String
+  name      String
+  tin       String?
+  vatNumber String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, code])
+  @@index([tenantId, companyId])
+  @@map("party")
 }
 
 model Customer {
@@ -1985,45 +2054,38 @@ model BillPayment {
 }
 
 model Item {
-  id                  String                @id @default(uuid())
-  name                String
-  code                String                @unique(map: "Item_code_key")
-  category            String
-  categoryId          String?
-  companyId           String?
-  salePrice           Decimal               @default(0.000000000000000000000000000000)
-  vatRate             Decimal               @default(15.000000000000000000000000000000)
-  stock               Int                   @default(0)
-  createdAt           DateTime              @default(now())
-  updatedAt           DateTime              @default(now()) @updatedAt
-  reorderLevel        Int                   @default(5)
-  costPrice           Decimal               @default(0.000000000000000000000000000000)
-  description         String?               @db.Text
-  itemType            String                @default("PRODUCT") @db.VarChar(20)
-  groupId             String?
-  warehouseId         String?
-  imageUrl            String?               @db.VarChar(500)
-  barcode             String?               @db.VarChar(100)
-  unit                String?               @default("UNIT") @db.VarChar(30)
-  minOrderQty         Int                   @default(1)
-  maxOrderQty         Int?
-  isActive            Boolean               @default(true)
-  status              ItemStatus            @default(ACTIVE)
-  billItem            BillItem[]
-  invoiceItem         InvoiceItem[]
-  categoryRef         Category?             @relation(fields: [categoryId], references: [id])
-  company             Company?              @relation(fields: [companyId], references: [id], map: "Item_companyId_fkey")
-  group               ItemGroup?            @relation(fields: [groupId], references: [id], map: "Item_groupId_fkey")
-  warehouse           Warehouse?            @relation(fields: [warehouseId], references: [id], map: "Item_warehouseId_fkey")
-  stockTransaction    StockTransaction[]
-  variants            ItemVariant[]
-  transferOrderItems  TransferOrderItem[]
-  inventoryAdjustment InventoryAdjustment[]
-  warehouseStocks     WarehouseStock[]
+  id            String   @id @default(uuid())
+  tenantId      String
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id])
+  sku           String
+  name          String
+  nameAm        String?
+  nameTi        String?
+  itemType      String   // RAW_MATERIAL, WIP, FINISHED_GOOD, MERCHANDISE, SERVICE
+  uom           String
+  standardCost  Decimal  @default(0) @db.Decimal(18, 4)
+  sellingPrice  Decimal  @default(0) @db.Decimal(18, 4)
+  vatRatePct    Decimal  @default(15) @db.Decimal(5, 2)
+  qtyOnHand     Decimal  @default(0) @db.Decimal(18, 4)
+  groupId       String?
+  group         ItemGroup? @relation(fields: [groupId], references: [id])
+  warehouseId   String?
+  warehouse     Warehouse? @relation(fields: [warehouseId], references: [id])
+  categoryId    String?
+  category      Category? @relation(fields: [categoryId], references: [id])
+  billItems     BillItem[]
+  invoiceItems  InvoiceItem[]
+  variants      ItemVariant[]
+  warehouseStocks WarehouseStock[]
+  transferOrderItems TransferOrderItem[]
+  inventoryAdjustments InventoryAdjustment[]
+  stockTransactions StockTransaction[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  @@index([companyId], map: "Item_companyId_fkey")
-  @@index([groupId], map: "Item_groupId_idx")
-  @@index([warehouseId], map: "Item_warehouseId_idx")
+  @@unique([companyId, sku])
+  @@index([tenantId, companyId])
   @@map("item")
 }
 
@@ -2167,87 +2229,104 @@ model InventoryAdjustment {
 }
 
 model JournalEntry {
-  id                      String                    @id @default(uuid())
-  date                    DateTime                  @default(now())
-  period                  String?                   @db.VarChar(7)
-  reference               String?
-  description             String
-  status                  String                    @default("POSTED")
-  companyId               String?
-  postedBy                String?
-  /// Dual-book designation: LOCAL (Ethiopian tax/management book) | IFRS (statutory IFRS book) | CONSOLIDATED (group elimination book).
-  /// NULL means the entry applies to both books (the common case for non-adjusting transactions).
-  /// Parallel IFRS adjustment entries are linked to their LOCAL counterpart via mirrorEntryId.
-  bookType                String?                   @db.VarChar(20)
-  /// Links an IFRS adjustment entry back to the original LOCAL/management entry it adjusts.
-  /// Enables auditors to reconcile the two-book difference on any given transaction.
-  mirrorEntryId           String?                   @db.VarChar(36)
-  createdAt               DateTime                  @default(now())
-  updatedAt               DateTime                  @default(now()) @updatedAt
-  company                 Company?                  @relation(fields: [companyId], references: [id])
-  bankTransaction         BankTransaction[]
-  interCompanyTransaction InterCompanyTransaction[]
-  journalLine             JournalLine[]
-  ledgerEntries          LedgerEntry[]
-  invoice                 Invoice[]
-  bill                    Bill[]
-  invoicePayment          InvoicePayment[]
-  billPayment             BillPayment[]
-  payrollRecord           PayrollRecord[]
-  revenues                Revenue[]
-  payments                Payment[]
-  vendorPayments          VendorPayment[]
-  fundTransfers           FundTransfer[]
-  fiscalYearClosings      FiscalYear[] @relation("FiscalYearClosing")
-  fiscalYearOpenings      FiscalYear[] @relation("FiscalYearOpening")
+  id               String        @id @default(uuid())
+  tenantId         String
+  companyId        String
+  company          Company       @relation(fields: [companyId], references: [id])
+  entryNumber      String
+  postingDate      DateTime
+  sourceSector     SectorCode
+  sourceModule     String
+  sourceDocumentId String
+  idempotencyKey   String        @unique
+  description      String
+  currency         String        @default("ETB")
+  exchangeRate     Decimal       @default(1) @db.Decimal(18, 6)
+  status           EntryStatus   @default(POSTED)
+  reversedById     String?       @unique
+  sequenceNo       BigInt
+  previousHash     String
+  entryHash        String
+  morIrn           String?
+  createdBy        String
+  createdAt        DateTime      @default(now())
+  lines            JournalLine[]
+  fundTransfers    FundTransfer[]
+  bankTransactions BankTransaction[]
+  bills            Bill[]
+  interCompanyTransactions InterCompanyTransaction[]
+  invoices         Invoice[]
+  invoicePayments  InvoicePayment[]
+  billPayments     BillPayment[]
+  ledgerEntries    LedgerEntry[]
+  fiscalYearClosing FiscalYear[] @relation("FiscalYearClosing")
+  fiscalYearOpening FiscalYear[] @relation("FiscalYearOpening")
+  payrollRecords   PayrollRecord[]
+  revenues         Revenue[]
+  payments         Payment[]
+  vendorPayments   VendorPayment[]
 
-  @@index([companyId])
-  @@index([companyId, date], map: "JournalEntry_companyId_date_idx")
-  @@index([companyId, status], map: "JournalEntry_companyId_status_idx")
-  @@index([companyId, period], map: "JournalEntry_companyId_period_idx")
-  @@index([companyId, bookType], map: "JournalEntry_companyId_bookType_idx")
+  @@unique([companyId, entryNumber])
+  @@unique([companyId, sequenceNo])
+  @@index([tenantId, companyId, postingDate])
   @@map("journalentry")
 }
 
-model JournalLine {
-  id             String              @id @default(uuid())
-  journalEntryId String
-  accountId      String
-  description    String?
-  debit          Decimal             @default(0.000000000000000000000000000000)
-  credit         Decimal             @default(0.000000000000000000000000000000)
-  taxType        JournalLineTaxType?
-  companyId      String?
-  costCenterId   String?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  company        Company?            @relation(fields: [companyId], references: [id])
-  account        Account             @relation(fields: [accountId], references: [id], map: "JournalLine_accountId_fkey")
-  journalEntry   JournalEntry        @relation(fields: [journalEntryId], references: [id], onDelete: Cascade, map: "JournalLine_journalEntryId_fkey")
-  costCenter     CostCenter?         @relation("JournalLineCostCenter", fields: [costCenterId], references: [id])
+enum EntryStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
 
-  @@index([companyId])
-  @@index([costCenterId])
-  @@index([accountId], map: "journalline_accountId_fkey")
-  @@index([journalEntryId], map: "journalline_journalEntryId_fkey")
+model JournalLine {
+  id             String       @id @default(uuid())
+  tenantId       String
+  companyId      String
+  journalEntryId String
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id])
+  lineNo         Int
+  accountId      String
+  account        Account      @relation(fields: [accountId], references: [id])
+  debit          Decimal      @default(0) @db.Decimal(18, 2)
+  credit         Decimal      @default(0) @db.Decimal(18, 2)
+  baseDebit      Decimal      @default(0) @db.Decimal(18, 2)
+  baseCredit     Decimal      @default(0) @db.Decimal(18, 2)
+  costCenterId   String?
+  costCenter     CostCenter?  @relation("JournalLineCostCenter", fields: [costCenterId], references: [id])
+  projectId      String?
+  fundId         String?
+  grantId        String?
+  budgetVoteId   String?
+  branchId       String?
+  subLedgerType  String?
+  subLedgerRefId String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([tenantId, companyId, accountId])
+  @@index([fundId, grantId, budgetVoteId, projectId])
   @@map("journalline")
 }
 
 model LedgerEntry {
   id             String       @id @default(uuid())
+  tenantId       String
+  companyId      String
+  company        Company      @relation(fields: [companyId], references: [id])
   journalEntryId String
-  companyId      String?
-  accountId      String
-  debit          Decimal      @default(0.0)
-  credit         Decimal      @default(0.0)
-  company        Company?     @relation(fields: [companyId], references: [id], map: "LedgerEntry_companyId_fkey")
-  /// onDelete: Restrict — LedgerEntry rows are immutable GL posts.
-  /// A JournalEntry cannot be physically deleted once it has posted GL lines.
-  /// Use status=VOIDED + a linked reversal entry for corrections.
   journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  accountId      String
   account        Account      @relation(fields: [accountId], references: [id])
+  debit          Decimal      @default(0) @db.Decimal(18, 2)
+  credit         Decimal      @default(0) @db.Decimal(18, 2)
+  baseDebit      Decimal      @default(0) @db.Decimal(18, 2)
+  baseCredit     Decimal      @default(0) @db.Decimal(18, 2)
+  currency       String       @default("ETB")
+  exchangeRate   Decimal      @default(1) @db.Decimal(18, 6)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
-  @@index([companyId], map: "LedgerEntry_companyId_idx")
+  @@index([tenantId, companyId])
   @@index([journalEntryId])
   @@index([accountId])
   @@map("ledgerentry")
@@ -8200,36 +8279,9 @@ model ImportShipment {
 // MANUFACTURING — Work Orders & Bill of Materials
 // ═══════════════════════════════════════════════════════════════════════════════
 
-model WorkOrder {
-  id          String   @id @default(cuid())
-  companyId   String
-  woNumber    String   @db.VarChar(50)
-  itemCode    String?  @db.VarChar(100)
-  description String?  @db.Text
-  quantity    Int      @default(0)
-  status      String?  @default("DRAFT") @db.VarChar(20)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+/// Duplicate WorkOrder model removed (see line 10401)
 
-  company  Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  outputs  WorkOrderOutput[]
-
-  @@index([companyId])
-  @@map("work_order")
-}
-
-model WorkOrderOutput {
-  id          String  @id @default(cuid())
-  WorkOrderId String
-  ItemCode    String? @db.VarChar(100)
-  description String? @db.Text
-  quantity    Int     @default(0)
-  IsByProduct Boolean @default(false)
-
-  workOrder WorkOrder @relation(fields: [WorkOrderId], references: [id], onDelete: Cascade)
-
-  @@map("work_order_output")
-}
+/// Duplicate WorkOrderOutput model removed
 
 model BomHeader {
   id             String   @id @default(cuid())
@@ -9616,11 +9668,11 @@ model VandvDraft {
 
 /// Deployment topology of the running instance.
 /// Injected via DEPLOYMENT_MODE env var by the NestJS Dual-Runtime Bootstrapper.
-enum DeploymentMode {
-  CLOUD_SAAS
-  ON_PREMISE_SINGLE
-  ON_PREMISE_MULTI
-}
+// enum DeploymentMode {
+//   CLOUD_SAAS
+//   ON_PREMISE_SINGLE
+//   ON_PREMISE_MULTI
+// }
 
 /// Air-gapped license activations stored per company.
 model LicenseActivation {
@@ -9965,6 +10017,8 @@ model InterimPaymentCertificate {
   id              String    @id @default(uuid())
   companyId       String    @db.VarChar(36)
   projectId       String    @db.VarChar(36)
+  contractId      String    @db.VarChar(36)
+  contract        ConstructionContract @relation(fields: [contractId], references: [id])
   /// Sequential IPC number (e.g. IPC-2026-001)
   certificateNo   String    @db.VarChar(50)
   /// Linked project milestone this certificate certifies
@@ -10123,4 +10177,636 @@ model StatutoryAuditEngagement {
   @@index([companyId, status])
   @@index([endDate])
   @@map("statutory_audit_engagement")
+}
+
+// =============================================================================
+// SECTOR PLUGIN MODELS — Composable 1-to-1 extensions onto shared kernel
+// =============================================================================
+
+// --- BANK SECTOR (IFRS 9 / NBE) ---
+model BankBranch {
+  id             String         @id @default(uuid())
+  tenantId       String
+  companyId      String
+  branchCode     String
+  name           String
+  nbeCode        String?
+  vaultAccountId String
+  tellerDrawers  TellerDrawer[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([companyId, branchCode])
+  @@index([tenantId, companyId])
+  @@map("bank_branch")
+}
+
+model TellerDrawer {
+  id             String     @id @default(uuid())
+  tenantId       String
+  branchId       String
+  branch         BankBranch @relation(fields: [branchId], references: [id])
+  tellerUserId   String
+  cashAccountId  String
+  openBalance    Decimal    @default(0) @db.Decimal(18, 2)
+  currentBalance Decimal    @default(0) @db.Decimal(18, 2)
+  status         String     @default("OPEN")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([tenantId, branchId])
+  @@map("teller_drawer")
+}
+
+model DepositAccount {
+  id               String   @id @default(uuid())
+  tenantId         String
+  companyId        String
+  branchId         String
+  customerId       String
+  accountNo        String   @unique
+  productType      String   // SAVING, CURRENT, TIME_DEPOSIT, WADIAH
+  currency         String   @default("ETB")
+  ledgerBalance    Decimal  @default(0) @db.Decimal(18, 2)
+  availableBalance Decimal  @default(0) @db.Decimal(18, 2)
+  accruedInterest  Decimal  @default(0) @db.Decimal(18, 4)
+  status           String   @default("ACTIVE")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([tenantId, companyId, customerId])
+  @@map("deposit_account")
+}
+
+model LoanFacility {
+  id                   String   @id @default(uuid())
+  tenantId             String
+  companyId            String
+  customerId           String
+  loanNumber           String   @unique
+  principalAmount      Decimal  @db.Decimal(18, 2)
+  interestRate         Decimal  @db.Decimal(8, 4)
+  eirRate              Decimal  @db.Decimal(8, 4)
+  ifrs9Stage           Int      @default(1)
+  eclAllowance         Decimal  @default(0) @db.Decimal(18, 2)
+  outstandingPrincipal Decimal  @db.Decimal(18, 2)
+  maturityDate         DateTime
+  status               String   @default("ACTIVE")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([tenantId, companyId, customerId])
+  @@map("loan_facility")
+}
+
+model ClearingInstruction {
+  id               String   @id @default(uuid())
+  tenantId         String
+  companyId        String
+  channel          String   // ETSWITCH, RTGS, ACH, SWIFT
+  direction        String   // INWARD, OUTWARD
+  amount           Decimal  @db.Decimal(18, 2)
+  reference        String   @unique
+  settlementStatus String   @default("PENDING")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([tenantId, companyId])
+  @@index([reference])
+  @@map("clearing_instruction")
+}
+
+// --- GOVERNMENT SECTOR (IPSAS / MoF) ---
+model GovFund {
+  id          String       @id @default(uuid())
+  tenantId    String
+  companyId   String
+  fundCode    String       // TREASURY, RETAINED_REVENUE, EXTERNAL_ASSISTANCE, CAPITAL
+  name        String
+  fiscalYear  Int
+  budgetVotes BudgetVote[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([companyId, fundCode, fiscalYear])
+  @@index([tenantId, companyId])
+  @@map("gov_fund")
+}
+
+model BudgetVote {
+  id              String        @id @default(uuid())
+  tenantId        String
+  companyId       String
+  fundId          String
+  fund            GovFund       @relation(fields: [fundId], references: [id])
+  programCode     String
+  subProgramCode  String
+  activityCode    String
+  accountCode     String
+  approvedAmount  Decimal       @db.Decimal(18, 2)
+  revisedAmount   Decimal       @db.Decimal(18, 2)
+  committedAmount Decimal       @default(0) @db.Decimal(18, 2)
+  expendedAmount  Decimal       @default(0) @db.Decimal(18, 2)
+  encumbrances    Encumbrance[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([tenantId, companyId, fundId])
+  @@map("budget_vote")
+}
+
+model Encumbrance {
+  id               String     @id @default(uuid())
+  tenantId         String
+  companyId        String
+  budgetVoteId     String
+  budgetVote       BudgetVote @relation(fields: [budgetVoteId], references: [id])
+  poOrContractRef  String
+  vendorId         String
+  encumberedAmount Decimal    @db.Decimal(18, 2)
+  liquidatedAmount Decimal    @default(0) @db.Decimal(18, 2)
+  status           String     @default("OPEN")
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([tenantId, companyId, budgetVoteId])
+  @@map("encumbrance")
+}
+
+model GovPaymentVoucher {
+  id            String   @id @default(uuid())
+  tenantId      String
+  companyId     String
+  voucherNo     String   @unique
+  budgetVoteId  String
+  encumbranceId String?
+  payeeName     String
+  payeeTin      String?
+  grossAmount   Decimal  @db.Decimal(18, 2)
+  whtAmount     Decimal  @default(0) @db.Decimal(18, 2)
+  netPayable    Decimal  @db.Decimal(18, 2)
+  approvalStage String   @default("PREPARED")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tenantId, companyId])
+  @@map("gov_payment_voucher")
+}
+
+model RevenueReceipt {
+  id           String   @id @default(uuid())
+  tenantId     String
+  companyId    String
+  receiptNo    String   @unique
+  fundId       String
+  revenueCode  String
+  payerName    String
+  amount       Decimal  @db.Decimal(18, 2)
+  collectedOffline Boolean @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId, companyId, fundId])
+  @@map("revenue_receipt")
+}
+
+// --- FACTORY SECTOR (IAS 2 / MRP) ---
+model BillOfMaterials {
+  id             String      @id @default(uuid())
+  tenantId       String
+  companyId      String
+  finishedItemId String
+  version        String
+  yieldQty       Decimal     @default(1) @db.Decimal(18, 4)
+  isActive       Boolean     @default(true)
+  lines          Json        // [{ componentItemId, qtyPerUnit, scrapPct }]
+  workOrders     WorkOrder[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([tenantId, companyId, finishedItemId])
+  @@map("bill_of_materials")
+}
+
+model WorkCenter {
+  id                String      @id @default(uuid())
+  tenantId          String
+  companyId         String
+  code              String
+  name              String
+  hourlyMachineRate Decimal     @db.Decimal(18, 2)
+  hourlyLaborRate   Decimal     @db.Decimal(18, 2)
+  overheadAccountId String
+  workOrders        WorkOrder[]
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@unique([companyId, code])
+  @@index([tenantId, companyId])
+  @@map("work_center")
+}
+
+model WorkOrder {
+  id            String          @id @default(uuid())
+  tenantId      String
+  companyId     String
+  company       Company         @relation(fields: [companyId], references: [id])
+  woNumber      String          @unique
+  bomId         String
+  bom           BillOfMaterials @relation(fields: [bomId], references: [id])
+  workCenterId  String
+  workCenter    WorkCenter      @relation(fields: [workCenterId], references: [id])
+  plannedQty    Decimal         @db.Decimal(18, 4)
+  completedQty  Decimal         @default(0) @db.Decimal(18, 4)
+  scrappedQty   Decimal         @default(0) @db.Decimal(18, 4)
+  wipAccountId  String
+  status        String          @default("PLANNED")
+  runs          ProductionRun[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([tenantId, companyId])
+  @@map("work_order")
+}
+
+model ProductionRun {
+  id           String    @id @default(uuid())
+  workOrderId  String
+  workOrder    WorkOrder @relation(fields: [workOrderId], references: [id])
+  shiftDate    DateTime
+  machineHours Decimal   @db.Decimal(10, 2)
+  laborHours   Decimal   @db.Decimal(10, 2)
+  goodQty      Decimal   @db.Decimal(18, 4)
+  scrapQty     Decimal   @default(0) @db.Decimal(18, 4)
+  batchLotNo   String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([workOrderId, shiftDate])
+  @@map("production_run")
+}
+
+model CostRollup {
+  id                  String   @id @default(uuid())
+  workOrderId         String
+  rawMaterialCost     Decimal  @db.Decimal(18, 2)
+  directLaborCost     Decimal  @db.Decimal(18, 2)
+  factoryOverheadCost Decimal  @db.Decimal(18, 2)
+  unitStandardCost    Decimal  @db.Decimal(18, 4)
+  unitActualCost      Decimal  @db.Decimal(18, 4)
+  varianceAmount      Decimal  @db.Decimal(18, 2)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([workOrderId])
+  @@map("cost_rollup")
+}
+
+// --- NGO SECTOR (IPSAS / INPAS / ACSO 70:30) ---
+model Donor {
+  id                String             @id @default(uuid())
+  tenantId          String
+  companyId         String
+  code              String
+  name              String
+  donorType         String             // BILATERAL, MULTILATERAL, FOUNDATION, INDIVIDUAL
+  reportingCurrency String             @default("USD")
+  grants            GrantAgreement[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@unique([companyId, code])
+  @@index([tenantId, companyId])
+  @@map("donor")
+}
+
+model GrantAgreement {
+  id                  String            @id @default(uuid())
+  tenantId            String
+  companyId           String
+  donorId             String
+  donor               Donor             @relation(fields: [donorId], references: [id])
+  grantCode           String            @unique
+  title               String
+  restrictionType     String            // UNRESTRICTED, TEMPORARILY_RESTRICTED, PERMANENTLY_RESTRICTED
+  totalAward          Decimal           @db.Decimal(18, 2)
+  awardCurrency       String            @default("USD")
+  startDate           DateTime
+  endDate             DateTime
+  indirectCostRatePct Decimal           @default(0) @db.Decimal(5, 2)
+  budgetLines         GrantBudgetLine[]
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([tenantId, companyId, donorId])
+  @@map("grant_agreement")
+}
+
+model GrantBudgetLine {
+  id           String         @id @default(uuid())
+  grantId      String
+  grant        GrantAgreement @relation(fields: [grantId], references: [id])
+  lineCode     String
+  category     String         // PROGRAM, ADMIN
+  accountCode  String
+  budgetAmount Decimal        @db.Decimal(18, 2)
+  spentAmount  Decimal        @default(0) @db.Decimal(18, 2)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([grantId])
+  @@map("grant_budget_line")
+}
+
+model DonorDisbursement {
+  id            String   @id @default(uuid())
+  grantId       String
+  receiptDate   DateTime
+  amountForeign Decimal  @db.Decimal(18, 2)
+  exchangeRate  Decimal  @db.Decimal(18, 6)
+  amountBase    Decimal  @db.Decimal(18, 2)
+  bankAccountId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([grantId])
+  @@map("donor_disbursement")
+}
+
+model CostAllocationRule {
+  id        String   @id @default(uuid())
+  tenantId  String
+  companyId String
+  name      String
+  basis     String   // HEADCOUNT, DIRECT_COST, TIME_EFFORT
+  splits    Json     // { grantId, pct }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, companyId])
+  @@map("cost_allocation_rule")
+}
+
+// --- CONSTRUCTION SECTOR (IFRS 15 / IPC / RETENTION) ---
+model ConstructionContract {
+  id                 String                      @id @default(uuid())
+  tenantId           String
+  companyId          String
+  contractNo         String                      @unique
+  clientId           String
+  projectId          String
+  contractSum        Decimal                     @db.Decimal(18, 2)
+  retentionPct       Decimal                     @default(10) @db.Decimal(5, 2)
+  advancePaymentPct  Decimal                     @default(20) @db.Decimal(5, 2)
+  advanceRecovered   Decimal                     @default(0) @db.Decimal(18, 2)
+  estimatedTotalCost Decimal                     @db.Decimal(18, 2)
+  pocMethod          String                      @default("COST_TO_COST")
+  status             String                      @default("ACTIVE")
+  boqItems           BoqItem[]
+  certificates       InterimPaymentCertificate[]
+  subcontracts       Subcontract[]
+  siteTimesheets     SiteTimesheetAndEquipment[]
+  createdAt          DateTime                    @default(now())
+  updatedAt          DateTime                    @updatedAt
+
+  @@index([tenantId, companyId, clientId])
+  @@map("construction_contract")
+}
+
+model BoqItem {
+  id           String               @id @default(uuid())
+  contractId   String
+  contract     ConstructionContract @relation(fields: [contractId], references: [id])
+  itemCode     String
+  description  String
+  unit         String
+  contractQty  Decimal              @db.Decimal(18, 4)
+  unitRate     Decimal              @db.Decimal(18, 2)
+  totalPrice   Decimal              @db.Decimal(18, 2)
+  executedQty  Decimal              @default(0) @db.Decimal(18, 4)
+  certifiedQty Decimal              @default(0) @db.Decimal(18, 4)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([contractId])
+  @@map("boq_item")
+}
+
+model Subcontract {
+  id              String               @id @default(uuid())
+  contractId      String
+  contract        ConstructionContract @relation(fields: [contractId], references: [id])
+  subcontractorId String
+  scope           String
+  contractValue   Decimal              @db.Decimal(18, 2)
+  retentionPct    Decimal              @default(10) @db.Decimal(5, 2)
+  certifiedToDate Decimal              @default(0) @db.Decimal(18, 2)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([contractId])
+  @@map("subcontract")
+}
+
+model SiteTimesheetAndEquipment {
+  id          String               @id @default(uuid())
+  contractId  String
+  contract    ConstructionContract @relation(fields: [contractId], references: [id])
+  workDate    DateTime
+  equipmentId String?
+  hoursUsed   Decimal              @db.Decimal(10, 2)
+  ratePerHour Decimal              @db.Decimal(18, 2)
+  fuelCost    Decimal              @db.Decimal(18, 2)
+  laborCost   Decimal              @db.Decimal(18, 2)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([contractId, workDate])
+  @@map("site_timesheet_equipment")
+}
+
+// --- COMMERCIAL SECTOR (IFRS 15 / IAS 2 / MoR EIMS) ---
+model PriceList {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  code        String
+  currency    String
+  tier        String   // RETAIL, WHOLESALE, DISTRIBUTOR
+  validFrom   DateTime
+  validTo     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([companyId, code])
+  @@index([tenantId, companyId])
+  @@map("price_list")
+}
+
+model PosTerminal {
+  id            String     @id @default(uuid())
+  tenantId      String
+  companyId     String
+  branchId      String
+  mrcNumber     String     @unique // MoR Machine Registration Code
+  cashAccountId String
+  isActive      Boolean    @default(true)
+  shifts        PosShift[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([tenantId, companyId, branchId])
+  @@map("pos_terminal")
+}
+
+model PosShift {
+  id            String      @id @default(uuid())
+  terminalId    String
+  terminal      PosTerminal @relation(fields: [terminalId], references: [id])
+  cashierUserId String
+  openedAt      DateTime    @default(now())
+  closedAt      DateTime?
+  openingFloat  Decimal     @db.Decimal(18, 2)
+  expectedCash  Decimal     @default(0) @db.Decimal(18, 2)
+  countedCash   Decimal?    @db.Decimal(18, 2)
+  zReportNumber String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([terminalId, openedAt])
+  @@map("pos_shift")
+}
+
+model CommercialInvoice {
+  id            String   @id @default(uuid())
+  tenantId      String
+  companyId     String
+  invoiceNumber String   @unique
+  customerId    String
+  shiftId       String?
+  subTotal      Decimal  @db.Decimal(18, 2)
+  vatAmount     Decimal  @db.Decimal(18, 2)
+  whtAmount     Decimal  @default(0) @db.Decimal(18, 2)
+  grandTotal    Decimal  @db.Decimal(18, 2)
+  morIrn        String?
+  morQrPayload  String?  @db.Text
+  status        String   @default("POSTED")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tenantId, companyId, customerId])
+  @@map("commercial_invoice")
+}
+
+model ConsignmentBatch {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  partnerId   String
+  direction   String   // INBOUND, OUTBOUND
+  warehouseId String
+  status      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, companyId, partnerId])
+  @@map("consignment_batch")
+}
+
+model CommercialPromotion {
+  id        String   @id @default(uuid())
+  tenantId  String
+  companyId String
+  code      String
+  discountType String  // PCT, FIXED, BOGO
+  rules     Json
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, code])
+  @@index([tenantId, companyId])
+  @@map("commercial_promotion")
+}
+
+// =============================================================================
+// LICENSING & ON-PREMISE DEPLOYMENT MODELS
+// =============================================================================
+
+enum DeploymentMode {
+  SAAS
+  ON_PREM
+}
+
+enum LicenseStatus {
+  ACTIVE
+  GRACE_PERIOD
+  EXPIRED
+  REVOKED
+}
+
+model SystemInstallation {
+  id                  String               @id @default(uuid())
+  deploymentMode      DeploymentMode       @default(SAAS)
+  hardwareFingerprint String?
+  applianceVersion    String
+  lastHeartbeatAt     DateTime?
+  createdAt           DateTime             @default(now())
+  licenseCertificates LicenseCertificate[]
+  @@map("system_installation")
+}
+
+model LicenseCertificate {
+  id               String             @id @default(uuid())
+  installationId   String
+  installation     SystemInstallation @relation(fields: [installationId], references: [id])
+  tenantCode       String
+  tin              String
+  licensedSectors  String             // JSON array of SectorCode[]
+  maxUsers         Int
+  maxBranches      Int
+  issuedAt         DateTime
+  expiresAt        DateTime
+  graceDays        Int                @default(14)
+  status           LicenseStatus      @default(ACTIVE)
+  ed25519Signature String
+  rawLicenseToken  String             @db.Text
+  createdAt        DateTime           @default(now())
+  @@index([installationId])
+  @@index([tenantCode])
+  @@map("license_certificate")
+}
+
+model OfflineSyncBatch {
+  id             String   @id @default(uuid())
+  tenantId       String
+  companyId      String
+  deviceId       String
+  clientSequence BigInt
+  payload        Json
+  status         String   // APPLIED, DUPLICATE_IGNORED, REJECTED
+  errorDetail    String?
+  receivedAt     DateTime @default(now())
+
+  @@unique([deviceId, clientSequence])
+  @@index([tenantId, companyId])
+  @@map("offline_sync_batch")
+}
+
+// =============================================================================
+// COMPANY PLUGIN MODEL (for multi-sector composition)
+// =============================================================================
+
+model CompanyPlugin {
+  id          String     @id @default(uuid())
+  companyId   String
+  company     Company    @relation(fields: [companyId], references: [id])
+  sector      String     // SectorCode
+  isEnabled   Boolean    @default(true)
+  config      Json       @default("{}")
+  activatedAt DateTime   @default(now())
+
+  @@unique([companyId, sector])
+  @@index([companyId])
+  @@map("company_plugin")
 }

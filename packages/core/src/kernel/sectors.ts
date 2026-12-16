@@ -1,6 +1,26 @@
 import { SECTOR_DEFINITIONS, SectorModuleApp, type PostingRule, type PostingRuleContext, type SectorId, type SectorPluginOptions } from './sector-plugin';
 import { SectorRuleRegistry } from './sector-rule-registry';
 
+/**
+ * Splits a decimal-string amount into 10% retention + remainder using
+ * scaled BigInt arithmetic — exact for any fractional scale, no float,
+ * and no decimal.js dep in this kernel package (see sector-plugin.ts).
+ */
+function splitRetention(amount: string): { retention: string; certified: string } {
+  const negative = amount.startsWith('-');
+  const [whole, frac = ''] = amount.replace('-', '').split('.');
+  const digits = frac.length + 1;
+  const unit = 10n ** BigInt(digits);
+  const scaled = BigInt(whole || '0') * unit + BigInt(frac.padEnd(digits, '0') || '0');
+  const retentionScaled = scaled / 10n;
+  const format = (value: bigint): string => {
+    const sign = negative && value !== 0n ? '-' : '';
+    const fracPart = (value % unit).toString().padStart(digits, '0').replace(/0+$/, '');
+    return `${sign}${value / unit}${fracPart ? `.${fracPart}` : ''}`;
+  };
+  return { retention: format(retentionScaled), certified: format(scaled - retentionScaled) };
+}
+
 function pair(on: string, debitSystemCode: string, creditSystemCode: string, description: string): PostingRule {
   return {
     on,
@@ -117,8 +137,27 @@ export class ConstructionSectorModule extends BaseSectorModule {
         { code: '1250', name: 'Contract Asset', type: 'ASSET', systemCode: 'CONTRACT_ASSET', isSystem: true },
         { code: '2250', name: 'Contract Liability', type: 'LIABILITY', systemCode: 'CONTRACT_LIABILITY', isSystem: true },
         { code: '4150', name: 'Contract Revenue', type: 'INCOME', systemCode: 'CONTRACT_REVENUE', isSystem: true },
+        { code: '1440', name: 'Certified Contract Asset', type: 'ASSET', systemCode: 'PROGRESS_CONTRACT_ASSET', isSystem: true },
+        { code: '1450', name: 'Retention Receivable', type: 'ASSET', systemCode: 'RETENTION_RECEIVABLE', isSystem: true },
+        { code: '4200', name: 'Contract Progress Revenue', type: 'INCOME', systemCode: 'CONTRACT_PROGRESS_REVENUE', isSystem: true },
       ],
-      postingRules: [pair('REVENUE', 'CONTRACT_ASSET', 'CONTRACT_REVENUE', 'Certified progress revenue (percentage of completion)')],
+      postingRules: [
+        pair('REVENUE', 'CONTRACT_ASSET', 'CONTRACT_REVENUE', 'Certified progress revenue (percentage of completion)'),
+        {
+          // §5.5: retention withheld is split out of the certified amount
+          // (Dr retention receivable / Dr contract asset / Cr revenue).
+          on: 'CONTRACT_PROGRESS_BILLING',
+          lines: (ctx: PostingRuleContext) => {
+            if (!ctx.amount || ctx.amount === '0') return [];
+            const { retention, certified } = splitRetention(ctx.amount);
+            return [
+              { systemCode: 'RETENTION_RECEIVABLE', debit: retention, credit: '0', description: 'Retention withheld on certified progress' },
+              { systemCode: 'PROGRESS_CONTRACT_ASSET', debit: certified, credit: '0', description: 'Certified progress billing' },
+              { systemCode: 'CONTRACT_PROGRESS_REVENUE', debit: '0', credit: ctx.amount, description: 'Contract progress revenue (IFRS 15 over-time)' },
+            ];
+          },
+        },
+      ],
       statementMapping: [{ section: 'assets', label: 'Contract assets', accountCodes: ['1250'] }],
     });
   }

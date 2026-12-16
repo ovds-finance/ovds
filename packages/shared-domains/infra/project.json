@@ -20,11 +20,10 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{projectRoot}/coverage"],
+      "executor": "nx:run-commands",
       "options": {
-        "jestConfig": "packages/shared-domains/infra/jest.config.ts",
-        "passWithNoTests": true
+        "command": "node ../../../node_modules/vitest/vitest.mjs run",
+        "cwd": "packages/shared-domains/infra"
       }
     },
     "typecheck": {

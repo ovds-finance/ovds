@@ -22,7 +22,8 @@
  *   statutory submission.
  */
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
-import { createHash, createVerify, verify as cryptoVerify, constants as cryptoConstants, randomUUID } from 'crypto';
+import type { PrismaClient } from '@ovds/database';
+import { createHash, createVerify, verify as cryptoVerify, constants as cryptoConstants, randomUUID, type KeyObject } from 'crypto';
 
 export interface SignOffInput {
   companyId: string;
@@ -63,12 +64,7 @@ export class AuditCertificateService {
   private readonly logger = new Logger(AuditCertificateService.name);
 
   constructor(
-    private prisma: {
-      auditCertificate: any;
-      vatFilingRecord: any;
-      /** StatutoryAuditEngagement from main schema (statutory_audit_engagement table). */
-      statutoryAuditEngagement: any;
-    },
+    private prisma: Pick<PrismaClient, 'auditCertificate' | 'vatFilingRecord' | 'statutoryAuditEngagement'>,
   ) {}
 
   /**
@@ -99,7 +95,7 @@ export class AuditCertificateService {
     const declarationDigest = computeDeclarationDigest(
       input.filingId,
       input.periodKey,
-      filing.netVatPayable,
+      filing.netVatPayable.toString(),
     );
 
     // 3. Resolve the auditor's public key.
@@ -145,7 +141,7 @@ export class AuditCertificateService {
       )
       .digest('hex');
 
-    const cert = await this.prisma.auditCertificate.create({
+    await this.prisma.auditCertificate.create({
       data: {
         id,
         companyId:        input.companyId,
@@ -261,7 +257,7 @@ export class AuditCertificateService {
         return cryptoVerify(
           'sha256',
           Buffer.from(digestHex, 'utf8'),
-          { key: publicKeyPem, format: 'pem' } as any,
+          { key: publicKeyPem, format: 'pem' } as unknown as KeyObject,
           Buffer.from(signatureB64, 'base64'),
         );
       }

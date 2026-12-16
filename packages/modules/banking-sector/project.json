@@ -1,0 +1,35 @@
+{
+  "name": "modules-banking-sector",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/modules/banking-sector/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/modules/banking-sector"
+      },
+      "inputs": ["production", "^production"],
+      "outputs": ["{projectRoot}/dist"],
+      "cache": true
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run typecheck",
+        "cwd": "packages/modules/banking-sector"
+      },
+      "inputs": ["default", "^production"],
+      "cache": true
+    },
+    "lint": {
+      "executor": "@nx/linter:eslint",
+      "options": { "lintFilePatterns": ["packages/modules/banking-sector/**/*.ts"] }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "options": { "config": "packages/modules/banking-sector/vitest.config.ts" }
+    }
+  }
+}

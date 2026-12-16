@@ -1,0 +1,12 @@
+export { ManufacturingSectorModule } from './backend/hooks/manufacturing-sector.module';
+export { createManufacturingSectorModule } from './backend/hooks/manufacturing-sector.module';
+export { BOMController } from './backend/controllers/bom.controller';
+export { WorkCenterController } from './backend/controllers/work-center.controller';
+export { WorkOrderController } from './backend/controllers/work-order.controller';
+export { ProductionRunController } from './backend/controllers/production-run.controller';
+export { CostRollupController } from './backend/controllers/cost-rollup.controller';
+export { BOMService } from './backend/services/bom.service';
+export { WorkCenterService } from './backend/services/work-center.service';
+export { WorkOrderService } from './backend/services/work-order.service';
+export { ProductionRunService } from './backend/services/production-run.service';
+export { CostRollupService } from './backend/services/cost-rollup.service';

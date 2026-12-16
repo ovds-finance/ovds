@@ -1,6 +1,15 @@
 ﻿/* eslint-disable */
 // Extracted from AuditOutsourcing.tsx — sub-components
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import api from '../../../services/api';
+import toast from 'react-hot-toast';
+import { AUDIT_TYPE_LABELS, BEST_PRACTICES, ENGAGEMENT_BORDER, ENGAGEMENT_COLORS, ENGAGEMENT_DOT, ENGAGEMENT_LABELS, ENGAGEMENT_STEPS, FINDING_STATUS_COLORS, INPUT_CLS, SEVERITY_COLORS, fmtDate, isOverdue } from './audit-constants';
+import type { Attachment, AuditComment, AuditEngagement, AuditFinding, AuditFirm, AuditType, BadgeProps, EngagementStatus, Severity, Stats } from './audit-constants';
+import { AlertTriangle, ArrowRight, Award, BarChart3, BookOpen, Building2, CalendarClock, CheckCircle2, CheckSquare, ChevronDown, ChevronRight, ChevronUp, DollarSign, Download, Edit2, FileCheck, FileText, Mail, MessageSquare, Paperclip, Phone, Plus, RefreshCw, Send, ShieldAlert, Square, Star, Trash2, TrendingUp, Upload, UserCheck, Users, X, Zap } from 'lucide-react';
+import { useEscapeKey, useLocalStorage } from '../../../hooks';
+import { Skeleton } from '@ovds/ui';
+import { downloadCSV } from '../../../utils/download';
+import { confirm } from '../../../utils/confirm';
 
 export function Badge({ label, className = '' }: BadgeProps) { return (
   <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-bold ${className}`}>
@@ -214,13 +223,13 @@ return (
   );}
 
 // -- Print Report --------------------------------------------------------------
-const downloadEngagementPdf = async (eng: AuditEngagement) => { try { const res = await api.get(`/audit-outsourcing/engagements/${eng.id}/pdf`, { responseType: 'blob' });
+export const downloadEngagementPdf = async (eng: AuditEngagement) => { try { const res = await api.get(`/audit-outsourcing/engagements/${eng.id}/pdf`, { responseType: 'blob' });
 const url = window.URL.createObjectURL(new Blob([res.data]));
 const link = document.createElement('a'); link.href = url; link.setAttribute('download', `audit-report-${eng.title.replace(/\s+/g, '-').toLowerCase()}.pdf`); document.body.appendChild(link); link.click(); link.remove(); }
 catch { toast.error('Failed to download PDF report'); }};
 
 // -- Compliance Certificate ----------------------------------------------------
-const downloadComplianceCertificate = async (eng: AuditEngagement) => { try { const res = await api.get(`/audit-outsourcing/engagements/${eng.id}/certificate`, { responseType: 'blob' });
+export const downloadComplianceCertificate = async (eng: AuditEngagement) => { try { const res = await api.get(`/audit-outsourcing/engagements/${eng.id}/certificate`, { responseType: 'blob' });
 const url = window.URL.createObjectURL(new Blob([res.data]));
 const link = document.createElement('a'); link.href = url; link.setAttribute('download', `compliance-certificate-${eng.title.replace(/\s+/g, '-').toLowerCase()}.pdf`); document.body.appendChild(link); link.click(); link.remove(); }
 catch { toast.error('Failed to download compliance certificate'); }};
@@ -473,7 +482,7 @@ interface ReadinessTabProps {
   firms: AuditFirm[];
   loading: boolean;
 }
-function ReadinessTab({ stats, engagements, firms, loading }: ReadinessTabProps) { if (loading) return <Skeleton.StatsRow count={4} />;
+export function ReadinessTab({ stats, engagements, firms, loading }: ReadinessTabProps) { if (loading) return <Skeleton.StatsRow count={4} />;
 const openFindings = stats?.openFindings ?? 0;
 const criticalFindings = stats?.criticalFindings ?? 0;
 const completionRate = stats?.totalEngagements ? Math.round((stats.completed / stats.totalEngagements) * 100) : 0;

@@ -2,6 +2,21 @@
 // Extracted from RolePermissions.tsx
 // Exports: PolicyView, AppAccessView, OverridesView
 
+import api from '../../../services/api';
+import toast from 'react-hot-toast';
+import { useEffect, useMemo, useState } from 'react';
+import { ROLE_GROUPS, ROLE_HIERARCHY, ROLE_METADATA, SENSITIVE_ROUTES, rbac } from '../../../rbac';
+import type { AppRole, Permission } from '../../../rbac';
+import { calcRiskScore, exportCSV, isSensitivePerm } from './rbac-data';
+import { Activity, AlertCircle, BookOpen, Check, CheckCheck, ChevronDown, ChevronRight, Download, FileText, Fingerprint, FlaskConical, Gauge, History, Lock, GitCompare, Grid3x3, Keyboard, Layers, Package, RefreshCw, Route, Scale, Search, Shield, ShieldCheck, User, Users, X, Zap } from 'lucide-react';
+import { MfaBadge, PermChip, RiskBadge } from './rbac-badges';
+import { useTranslation } from 'react-i18next';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { permissionCatalog } from '@ovds/shared';
+import { advancedAccessApi } from '@ovds/features/settings';
+import type { RolePermissionOverrideDTO } from '@ovds/features/settings';
+import { ALL_ROLES, ROLE_PERMISSIONS, ROUTE_POLICY } from './rbac-data';
+import type { ViewMode } from './rbac-data';
 export function PolicyView() {
   const [compareA, setCompareA] = useState<AppRole>('OVDS');
   const [compareB, setCompareB] = useState<AppRole>('ACCOUNTING');
@@ -410,7 +425,7 @@ export const TABS: TabConfig[] = [
   { id: 'coverage',  label: 'Coverage',  icon: <Activity className="w-3.5 h-3.5" />,      description: 'Permission coverage across all roles' },
   { id: 'routes',    label: 'Routes',    icon: <Route className="w-3.5 h-3.5" />,         description: 'Route policy and access control' },
   { id: 'ifrs',      label: 'IFRS',      icon: <Scale className="w-3.5 h-3.5" />,         description: 'IFRS & Banking compliance matrix' },
-   { id: 'OVDS', label: 'Role Guide', icon: <BookOpen className="w-3.5 h-3.5" />,     description: 'Comprehensive role reference guide' },
+   { id: 'ovds', label: 'Role Guide', icon: <BookOpen className="w-3.5 h-3.5" />,     description: 'Comprehensive role reference guide' },
   { id: 'risk',      label: 'Risk',      icon: <Gauge className="w-3.5 h-3.5" />,         description: 'Enterprise risk scoring dashboard', badge: 'NEW', badgeColor: 'bg-rose-500/20 text-rose-300' },
   { id: 'sod',       label: 'SoD',       icon: <Scale className="w-3.5 h-3.5" />,         description: 'Segregation of Duties conflict detector', badge: 'NEW', badgeColor: 'bg-amber-500/20 text-amber-300' },
   { id: 'simulate',  label: 'Simulate',  icon: <FlaskConical className="w-3.5 h-3.5" />,  description: 'Role simulation explorer', badge: 'NEW', badgeColor: 'bg-[var(--pro-azure-50)]0/20 text-[var(--pro-azure)] dark:text-green-300' },
@@ -824,7 +839,7 @@ export function OverridesView() {
 // Database-backed RBAC CRUD Views
 // -----------------------------------------------------------------------------
 
-type DbPermission = {
+export type DbPermission = {
   id: string;
   name: string;
   description?: string | null;
@@ -835,7 +850,7 @@ type DbPermission = {
   updatedAt?: string;
 };
 
-type DbRole = {
+export type DbRole = {
   id: string;
   name: string;
   description?: string | null;
@@ -856,7 +871,7 @@ export function useCompanyId(): string | undefined {
   } catch { return undefined; }
 }
 
-const PERMISSION_CATEGORIES = [
+export const PERMISSION_CATEGORIES = [
   'system', 'hr', 'payroll', 'ovds', 'tax', 'banking', 'audit',
   'ifrs', 'inventory', 'crm', 'invoice', 'compliance', 'other',
 ];
@@ -865,14 +880,14 @@ const PERMISSION_CATEGORIES = [
 // SecurityPolicyPanel — per-tenant ABAC configuration
 // ---------------------------------------------------------------------------
 
-const COMMON_TIMEZONES = [
+export const COMMON_TIMEZONES = [
   'Africa/Addis_Ababa', 'Africa/Nairobi', 'Africa/Cairo',
   'Europe/London', 'Europe/Paris', 'Asia/Dubai',
   'America/New_York', 'America/Los_Angeles', 'UTC',
 ];
 
 /** The default sensitive permissions mirrored from access-policy.service.ts */
-const DEFAULT_SENSITIVE_PERMS = [
+export const DEFAULT_SENSITIVE_PERMS = [
   'fund_transfers:approve',
   'payroll:approve',
   'payroll:admin',
@@ -890,7 +905,7 @@ const DEFAULT_SENSITIVE_PERMS = [
 ];
 
 /** Validate an IPv4, IPv4 CIDR, or simple IPv6 address string. Returns an error message or null. */
-function validateIpOrCidr(value: string): string | null {
+export function validateIpOrCidr(value: string): string | null {
   const v = value.trim();
   if (!v) return 'Enter an IP or CIDR block.';
   // CIDR
@@ -912,7 +927,7 @@ function validateIpOrCidr(value: string): string | null {
 }
 
 /** Pill toggle switch */
-function Toggle({ checked, onChange, disabled, colorClass = 'bg-[var(--pro-azure-50)]0' }: {
+export function Toggle({ checked, onChange, disabled, colorClass = 'bg-[var(--pro-azure-50)]0' }: {
   checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; colorClass?: string;
 }) {
   return (
@@ -937,7 +952,7 @@ function Toggle({ checked, onChange, disabled, colorClass = 'bg-[var(--pro-azure
 }
 
 /** Compute a 0–100 policy strength score based on active controls */
-function calcPolicyScore(ipList: string[], hoursOn: boolean, mfaOn: boolean, extraPerms: string[]): number {
+export function calcPolicyScore(ipList: string[], hoursOn: boolean, mfaOn: boolean, extraPerms: string[]): number {
   let score = 0;
   if (ipList.length > 0)   score += 35; // IP restriction: biggest impact
   if (hoursOn)             score += 25; // time-window

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { PrismaClient } from '@ovds/database';
+import Decimal from 'decimal.js';
 
 export interface JournalEntryPostedEvent {
   entryId: string;
@@ -23,13 +24,15 @@ export class BalancesValidatorListener {
         select: { debit: true, credit: true },
       });
 
-      const totalDebits = lines.reduce((acc, line) => acc + Number(line.debit), 0);
-      const totalCredits = lines.reduce((acc, line) => acc + Number(line.credit), 0);
-      const imbalanceDifference = Math.abs(totalDebits - totalCredits);
-      const EPSILON = 0.0001;
+      // Decimal, never float: 100.0002 - 100.0001 in binary float overshoots
+      // EPSILON and false-positives a breach at exactly-epsilon imbalance.
+      const totalDebits = lines.reduce((acc, line) => acc.plus(new Decimal(line.debit)), new Decimal(0));
+      const totalCredits = lines.reduce((acc, line) => acc.plus(new Decimal(line.credit)), new Decimal(0));
+      const imbalanceDifference = totalDebits.minus(totalCredits).abs();
+      const EPSILON = new Decimal('0.0001');
 
-      if (imbalanceDifference > EPSILON) {
-        await this.handleImbalancedLedgerBreach(entryId, tenantId, totalDebits, totalCredits);
+      if (imbalanceDifference.gt(EPSILON)) {
+        await this.handleImbalancedLedgerBreach(entryId, tenantId, Number(totalDebits), Number(totalCredits));
       }
     } catch (criticalFaultError: unknown) {
       console.error(`🚨 System Validation Fault for Tenant Context [${tenantId}]:`, (criticalFaultError as Error).message);

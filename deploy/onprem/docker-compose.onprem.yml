@@ -1,0 +1,296 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: ovds-postgres
+    environment:
+      POSTGRES_DB: ovds
+      POSTGRES_USER: ovds
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ovds -d ovds"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ovds-internal
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+  # Redis for caching and sessions
+  redis:
+    image: redis:7-alpine
+    container_name: ovds-redis
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ovds-internal
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # RabbitMQ for event streaming
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: ovds-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ovds
+      RABBITMQ_DEFAULT_PASS_FILE: /run/secrets/rabbitmq_password
+      RABBITMQ_DEFAULT_VHOST: ovds
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - ovds-internal
+
+  # MinIO for object storage
+  minio:
+    image: minio/minio:latest
+    container_name: ovds-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ovds
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_password
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - ovds-internal
+
+  # Backend API
+  backend:
+    image: ovds/backend:latest
+    container_name: ovds-backend
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://ovds:${POSTGRES_PASSWORD}@postgres:5432/ovds?schema=public
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://ovds:${RABBITMQ_PASSWORD}@rabbitmq:5672/ovds
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ovds
+      MINIO_SECRET_KEY_FILE: /run/secrets/minio_password
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      OVDS_LICENSE_PUBLIC_KEY_PATH: /app/keys/license-public.pem
+      MOR_EIMS_API_ENDPOINT: https://eims.mor.gov.et/api/v1
+      MOR_EIMS_CLIENT_ID_FILE: /run/secrets/mor_eims_client_id
+      MOR_EIMS_CLIENT_SECRET_FILE: /run/secrets/mor_eims_client_secret
+      MOR_EIMS_KEY_PATH: /app/keys/eims-signing-key.json
+      INSTALL_SECRET_FILE: /run/secrets/install_secret
+    volumes:
+      - ./keys:/app/keys:ro
+      - backend_uploads:/app/uploads
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - ovds-internal
+      - ovds-external
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+  # Frontend (React SPA)
+  frontend:
+    image: ovds/frontend:latest
+    container_name: ovds-frontend
+    environment:
+      VITE_API_URL: https://ovds.example.com/api
+      VITE_WS_URL: wss://ovds.example.com
+      VITE_APP_ENV: production
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - ovds-external
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # Portal (Taxpayer self-service)
+  portal:
+    image: ovds/portal:latest
+    container_name: ovds-portal
+    environment:
+      VITE_API_URL: https://ovds.example.com/api
+      VITE_WS_URL: wss://ovds.example.com
+      VITE_APP_ENV: production
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    networks:
+      - ovds-external
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # MoR Officer Dashboard
+  ovds-mor:
+    image: ovds/ovds-mor:latest
+    container_name: ovds-mor
+    environment:
+      VITE_API_URL: https://ovds.example.com/api
+      VITE_WS_URL: wss://ovds.example.com
+      VITE_APP_ENV: production
+    ports:
+      - "4201:80"
+    depends_on:
+      - backend
+    networks:
+      - ovds-external
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # POS PWA (Offline-capable)
+  pos-pwa:
+    image: ovds/pos-pwa:latest
+    container_name: ovds-pos-pwa
+    environment:
+      SYNC_MODE: worker
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://ovds:${POSTGRES_PASSWORD}@postgres:5432/ovds?schema=public
+      API_URL: http://backend:3000/api
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+    ports:
+      - "3002:3002"
+    depends_on:
+      - backend
+      - redis
+    networks:
+      - ovds-internal
+      - ovds-external
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # OVDS Sync Processor
+  ovds-sync:
+    image: ovds/ovds-sync:latest
+    container_name: ovds-sync
+    environment:
+      DATABASE_URL: postgresql://ovds:${POSTGRES_PASSWORD}@postgres:5432/ovds?schema=public
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://ovds:${RABBITMQ_PASSWORD}@rabbitmq:5672/ovds
+    depends_on:
+      - backend
+      - redis
+      - rabbitmq
+    networks:
+      - ovds-internal
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # Caddy Reverse Proxy with mTLS
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: ovds-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile.onprem:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - ./certs:/etc/caddy/certs:ro
+    depends_on:
+      - frontend
+      - portal
+      - ovds-mor
+      - pos-pwa
+    networks:
+      - ovds-external
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  minio_data:
+  backend_uploads:
+  caddy_data:
+  caddy_config:
+
+networks:
+  ovds-internal:
+    driver: bridge
+    internal: true
+  ovds-external:
+    driver: bridge
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password.txt
+  rabbitmq_password:
+    file: ./secrets/rabbitmq_password.txt
+  minio_password:
+    file: ./secrets/minio_password.txt
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt
+  mor_eims_client_id:
+    file: ./secrets/mor_eims_client_id.txt
+  mor_eims_client_secret:
+    file: ./secrets/mor_eims_client_secret.txt
+  install_secret:
+    file: ./secrets/install_secret.txt

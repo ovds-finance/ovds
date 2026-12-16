@@ -2,6 +2,8 @@
 // Extracted from Reports.tsx — ApprovalsTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { useAuth } from '../../../../rbac/AuthContext';
+import { AlertCircle, Btn, CheckCircle, ChevronRight, Clock, GitBranch, Icon, ShieldCheck, approveRequest, formatReportCurrency, rejectRequest, seedApprovalRules, toast, useApprovalRules, usePendingApprovals, prompt } from './shared-imports';
 
 const ApprovalsTab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const { user } = useAuth();

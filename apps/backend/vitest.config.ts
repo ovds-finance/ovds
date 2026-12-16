@@ -23,6 +23,7 @@ function buildWorkspaceAliases(): Record<string, string> {
     '@ovds/modules/tax': path.resolve(__dirname, '../../packages/modules/tax/src/index.ts'),
     '@ovds/core/vat/report': path.resolve(__dirname, '../../packages/core/src/vat/report/index.ts'),
     '@ovds/core/vat': path.resolve(__dirname, '../../packages/core/src/vat/index.ts'),
+    '@ovds/core/kernel/sectors': path.resolve(__dirname, '../../packages/core/src/kernel/sectors.ts'),
     '@ovds/core': path.resolve(__dirname, '../../packages/core/src/index.ts'),
     '@ovds/contracts/schemas': path.resolve(__dirname, '../../packages/contracts/src/schemas/index.ts'),
     '@ovds/contracts': path.resolve(__dirname, '../../packages/contracts/src/index.ts'),
@@ -48,6 +49,27 @@ function buildWorkspaceAliases(): Record<string, string> {
       const indexPath = path.join(typeDir, name, 'src', 'index.ts');
       if (fs.existsSync(indexPath)) {
         alias[`@ovds/${type}/${name}`] = path.resolve(indexPath);
+      }
+    }
+  }
+
+  // Sector plugins (@ovds/modules-*) and kernel packages (@ovds/kernel-*)
+  // resolve their published `name` to src/index.ts (source-entry pattern).
+  // shared-domains packages publish dist entry points whose transitive
+  // @ovds/core import would otherwise load core dist (and sector TS sources
+  // natively) — alias them to src like the other workspace packages.
+  for (const type of ['modules', 'kernel', 'shared-domains']) {
+    const typeDir = path.join(packagesDir, type);
+    if (!fs.existsSync(typeDir)) continue;
+    for (const name of fs.readdirSync(typeDir)) {
+      const pkgPath = path.join(typeDir, name, 'package.json');
+      const indexPath = path.join(typeDir, name, 'src', 'index.ts');
+      if (!fs.existsSync(pkgPath) || !fs.existsSync(indexPath)) continue;
+      try {
+        const pkgName = JSON.parse(fs.readFileSync(pkgPath, 'utf8')).name as string;
+        if (pkgName?.startsWith('@ovds/')) alias[pkgName] = path.resolve(indexPath);
+      } catch {
+        // skip malformed package.json
       }
     }
   }

@@ -1,5 +1,9 @@
 ﻿/* eslint-disable */
 // Extracted from DisasterFund.tsx — ShortcutsModal, Skeleton, StatsSkeleton, SortIcon, MiniBarChart, DonutChart
+import { ChevronDown, ChevronRight, ChevronUp, History, Search, X } from 'lucide-react';
+import type { AuditEntry, FundCategory, FundStatus, SortDir, TrendPoint } from './types-and-constants';
+import { CATEGORY_LABELS, CAT_COLORS, STATUS_CLS, fmt } from './disaster-fund-components';
+import { useState } from 'react';
 
 export const ShortcutsModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
   <div
@@ -68,11 +72,11 @@ export const SortIcon: React.FC<{
   sortDir: SortDir;
 }> = ({ col, sortCol, sortDir }) => {
   if (col !== sortCol)
-    return <ChevronDownIcon size={10} className="text-slate-400 ml-0.5" />;
+    return <ChevronDown size={10} className="text-slate-400 ml-0.5" />;
 return sortDir === 'asc' ? (
     <ChevronUp size={10} className="text-[var(--pro-azure)] ml-0.5" />
   ) : (
-    <ChevronDownIcon size={10} className="text-[var(--pro-azure)] ml-0.5" />
+    <ChevronDown size={10} className="text-[var(--pro-azure)] ml-0.5" />
   );}
 
 // -- Mini bar chart ------------------------------------------------------------

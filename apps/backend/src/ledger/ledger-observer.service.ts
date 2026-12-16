@@ -104,15 +104,20 @@ export class LedgerObserverService implements OnModuleInit, OnModuleDestroy {
       async createJournalEntry(entry: JournalEntryInput) {
         const baseLines = entry.lines;
 
-        // Apply sector posting rules
+        // Apply sector posting rules. Trigger comes from the domain
+        // observer (entry.trigger: REVENUE/PAYMENT/REVERSAL) — NOT from
+        // entry.reference, which is an invoice number (e.g. INV-001) and
+        // never matches an event name.
         const sectorLines = await applySectorRules(
           sectorConfig,
           sectorRegistry,
           prisma,
           entry.companyId,
+          entry.trigger,
           entry.reference,
           baseLines,
           entry.date,
+          logger,
         );
 
         const allLines = [...baseLines, ...sectorLines];
@@ -184,14 +189,16 @@ export class LedgerObserverService implements OnModuleInit, OnModuleDestroy {
  * Resolves the company's active sector and applies its posting rules
  * for the given event trigger. Returns additional sector lines.
  */
-async function applySectorRules(
+export async function applySectorRules(
   sectorConfig: SectorConfigurationService,
   sectorRegistry: SectorRuleRegistry,
   prisma: PrismaService,
   companyId: string,
+  entryTrigger: string | undefined,
   reference: string,
   baseLines: JournalLineInput[],
   entryDate: Date,
+  logger: Logger,
 ): Promise<JournalLineInput[]> {
   const companySector = await sectorConfig.getCompanySectorTemplate(companyId);
   if (!companySector) return [];
@@ -199,54 +206,77 @@ async function applySectorRules(
   const descriptor = sectorRegistry.get(companySector.key);
   if (!descriptor) return [];
 
-  const trigger = EVENT_TO_SECTOR_TRIGGER[reference] ?? 'UNKNOWN';
+  // Legacy fallback only: some callers may still pass an event name as the
+  // reference. Normal path is entry.trigger set by the domain observer.
+  const trigger = entryTrigger ?? EVENT_TO_SECTOR_TRIGGER[reference] ?? 'UNKNOWN';
   const matchingRules = descriptor.postingRules.filter((rule) => rule.on === trigger);
   if (!matchingRules.length) return [];
 
-  // Build context for rule evaluation
-  const totalAmount = baseLines.reduce((sum, l) => sum + Number(l.debit ?? 0) + Number(l.credit ?? 0), 0);
+  // Entry amount = total debits (== total credits for a balanced base
+  // entry). Summing debit+credit would double it. Decimal, never float.
+  const totalAmount = baseLines.reduce(
+    (sum, l) => sum.plus(new Decimal(String(l.debit ?? 0))),
+    new Decimal(0),
+  );
   const ctx = {
     companyId,
     sector: descriptor.sector,
     trigger,
     aggregateId: reference,
-    amount: String(totalAmount),
+    amount: totalAmount.toFixed(4),
     date: entryDate,
-    dimensions: trigger === 'PAYMENT' ? { earlyDiscount: 'true' } : undefined,
+    // No dimensions fabricated here: PaymentReceivedPayload carries no
+    // discount signal, so dimension-gated rules (e.g. commercial early
+    // payment discount) stay no-ops until a real source wires one.
+    dimensions: undefined,
   };
 
-  // Resolve systemCode → accountId for this tenant
-  const accountCodes = new Set<string>();
-  for (const rule of matchingRules) {
-    for (const line of rule.lines(ctx)) {
-      if (line.systemCode) accountCodes.add(line.systemCode);
-    }
-  }
-
-  const accounts = await prisma.account.findMany({
-    where: { companyId, code: { in: Array.from(accountCodes) } },
-    select: { id: true, code: true },
-  });
-  const accountIdByCode = new Map(accounts.map((a) => [a.code, a.id]));
+  // Resolve systemCode → seed code → accountId. Accounts are keyed by
+  // their CoA code in the DB, so query by seed codes, not systemCodes.
   const systemCodeToCode = new Map(
     descriptor.chartOfAccountsSeed
       .filter((a) => a.systemCode)
       .map((a) => [a.systemCode as string, a.code]),
   );
+  const seedCodes = new Set<string>();
+  for (const rule of matchingRules) {
+    for (const line of rule.lines(ctx)) {
+      const code = line.systemCode ? systemCodeToCode.get(line.systemCode) : undefined;
+      if (code) seedCodes.add(code);
+    }
+  }
+
+  const accounts = await prisma.account.findMany({
+    where: { companyId, code: { in: Array.from(seedCodes) }, isActive: true },
+    select: { id: true, code: true },
+  });
+  const accountIdByCode = new Map<string, string>();
+  for (const a of accounts as { code: string; id: string }[]) accountIdByCode.set(a.code, a.id);
 
   const sectorLines: JournalLineInput[] = [];
   for (const rule of matchingRules) {
-    for (const line of rule.lines(ctx)) {
-      if (!line.accountId && !line.systemCode) continue;
-      const code = systemCodeToCode.get(line.systemCode as string) ?? '';
-      const resolvedAccountId = (line.accountId ?? accountIdByCode.get(code)) as string;
-      if (!resolvedAccountId) continue;
+    const ruleLines = rule.lines(ctx);
+    const resolved: JournalLineInput[] = [];
+    let complete = true;
+    for (const line of ruleLines) {
+      if (!line.accountId && !line.systemCode) {
+        complete = false;
+        break;
+      }
+      const code = line.systemCode ? systemCodeToCode.get(line.systemCode) : undefined;
+      const resolvedAccountId = line.accountId ?? (code ? accountIdByCode.get(code) : undefined);
+      if (!resolvedAccountId) {
+        // Unseeded account for this tenant — skip the whole rule so a
+        // half-posted pair can never unbalance the entry.
+        complete = false;
+        break;
+      }
 
       const debit = new Decimal(String(line.debit ?? 0));
       const credit = new Decimal(String(line.credit ?? 0));
       if (debit.isZero() && credit.isZero()) continue;
 
-      sectorLines.push({
+      resolved.push({
         accountId: resolvedAccountId,
         companyId,
         debit: Number(debit),
@@ -254,6 +284,19 @@ async function applySectorRules(
         description: line.description ?? `Sector rule: ${trigger}`,
       });
     }
+    if (complete) sectorLines.push(...resolved);
+  }
+
+  // Backstop: sector lines are supplementary — never let them break an
+  // otherwise valid base journal.
+  const sectorDebit = sectorLines.reduce((s, l) => s.plus(new Decimal(String(l.debit))), new Decimal(0));
+  const sectorCredit = sectorLines.reduce((s, l) => s.plus(new Decimal(String(l.credit))), new Decimal(0));
+  if (!sectorDebit.equals(sectorCredit)) {
+    logger.warn(
+      `Sector rules for ${companySector.key}/${trigger} produced unbalanced lines ` +
+        `(Dr ${sectorDebit.toString()} != Cr ${sectorCredit.toString()}); skipping sector lines for ${reference}`,
+    );
+    return [];
   }
 
   return sectorLines;

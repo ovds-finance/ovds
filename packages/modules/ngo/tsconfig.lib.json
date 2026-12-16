@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../../../dist/packages/modules/ngo",
+    "tsBuildInfoFile": "../../../../dist/packages/modules/ngo/tsconfig.lib.tsbuildinfo"
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "tests", "src/**/*.spec.ts", "src/**/*.test.ts"]
+}

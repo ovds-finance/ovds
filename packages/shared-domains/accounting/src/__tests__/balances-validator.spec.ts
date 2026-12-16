@@ -1,5 +1,4 @@
 import { BalancesValidatorListener } from '../balances-validator.listener';
-import { PrismaClient } from '@ovds/database';
 
 describe('BalancesValidator', () => {
   let listener: BalancesValidatorListener;

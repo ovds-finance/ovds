@@ -1,5 +1,4 @@
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { PrismaClient } from '@ovds/database';
+import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { BalanceSheetService } from '../balance-sheet.service.js';
 import Redis from 'ioredis';
 import { Worker, Job } from 'bullmq';
@@ -8,13 +7,14 @@ interface ReportJobPayload { tenantId: string; targetDate: string; reportType: '
 
 @Injectable()
 export class ReportProcessorWorker implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(ReportProcessorWorker.name);
   private worker: Worker<ReportJobPayload>;
   private redisConnection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379');
 
   constructor(private readonly balanceSheetService: BalanceSheetService) {}
 
   onModuleInit() {
-    console.log('🤖 Initializing background accounting report processor...');
+    this.logger.log('🤖 Initializing background accounting report processor...');
     this.worker = new Worker<ReportJobPayload>('financial-reports-queue', async (job: Job<ReportJobPayload>) => {
       const { tenantId, targetDate, reportType } = job.data;
       if (reportType === 'BALANCE_SHEET') {

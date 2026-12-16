@@ -2,7 +2,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaClient, AccountType } from '@ovds/database';
 
-export interface IncomeStatementReport { reportingPeriod: string; revenue: { items: any[]; total: number }; expenses: { items: any[]; total: number }; grossProfit: number; netIncome: number; currency: string; }
+export interface IncomeStatementItem { code: string; name: string; balance: number; }
+
+export interface IncomeStatementReport { reportingPeriod: string; revenue: { items: IncomeStatementItem[]; total: number }; expenses: { items: IncomeStatementItem[]; total: number }; grossProfit: number; netIncome: number; currency: string; }
 
 @Injectable()
 export class IncomeStatementService {
@@ -11,20 +13,20 @@ export class IncomeStatementService {
     const ledgers = await prisma.account.findMany({
       where: { companyId: tenantId, type: { in: [AccountType.INCOME, AccountType.EXPENSE] } },
       include: {
-        journalLine: {
-          include: { journalEntry: { select: { date: true } } },
+        journalLines: {
+          include: { journalEntry: { select: { postingDate: true } } },
         },
       },
     });
-    const categories: Record<string, { items: any[]; total: number }> = { 
+    const categories: Record<string, { items: IncomeStatementItem[]; total: number }> = { 
       [AccountType.INCOME]: { items: [], total: 0 }, 
       [AccountType.EXPENSE]: { items: [], total: 0 } 
     };
     for (const account of ledgers) {
       let net = 0;
-      for (const line of account.journalLine) {
+      for (const line of account.journalLines) {
         const je = line.journalEntry;
-        if (!je || je.date < startDate || je.date > endDate) continue;
+        if (!je || je.postingDate < startDate || je.postingDate > endDate) continue;
         const debit = Number(line.debit);
         const credit = Number(line.credit);
         net += account.type === AccountType.INCOME ? (credit - debit) : (debit - credit);

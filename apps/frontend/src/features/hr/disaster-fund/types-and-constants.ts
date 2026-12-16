@@ -246,7 +246,7 @@ export interface SavedReport {
   generatedBy?: string;
   createdAt: string;
 }
-interface DrillDown {
+export interface DrillDown {
   category: string;
   totalLevy: number;
   totalRemitted: number;

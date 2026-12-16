@@ -1,0 +1,35 @@
+{
+  "name": "kernel-offline-sdk",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/kernel/offline-sdk/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/kernel/offline-sdk"
+      },
+      "inputs": ["production", "^production"],
+      "outputs": ["{projectRoot}/dist"],
+      "cache": true
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run typecheck",
+        "cwd": "packages/kernel/offline-sdk"
+      },
+      "inputs": ["default", "^production"],
+      "cache": true
+    },
+    "lint": {
+      "executor": "@nx/linter:eslint",
+      "options": { "lintFilePatterns": ["packages/kernel/offline-sdk/**/*.ts"] }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "options": { "config": "packages/kernel/offline-sdk/vitest.config.ts" }
+    }
+  }
+}

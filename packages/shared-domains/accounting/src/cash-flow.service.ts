@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaClient, AccountType } from '@ovds/database';
 
+export interface CashFlowItem { memo: string; amount: number; }
+
 export interface CashFlowReport {
-  operatingActivities: { items: any[]; subtotal: number };
-  investingActivities: { items: any[]; subtotal: number };
-  financingActivities: { items: any[]; subtotal: number };
+  operatingActivities: { items: CashFlowItem[]; subtotal: number };
+  investingActivities: { items: CashFlowItem[]; subtotal: number };
+  financingActivities: { items: CashFlowItem[]; subtotal: number };
   netCashIncrease: number;
 }
 
@@ -13,10 +15,10 @@ export class CashFlowService {
   async computeStatement(tenantId: string, startDate: Date, endDate: Date): Promise<CashFlowReport> {
     const prisma = new PrismaClient();
     const lines = await prisma.journalLine.findMany({
-      where: { companyId: tenantId, journalEntry: { date: { gte: startDate, lte: endDate } } },
-      include: { account: true }
+      where: { companyId: tenantId, journalEntry: { postingDate: { gte: startDate, lte: endDate } } },
+      include: { account: true, journalEntry: { select: { description: true } } }
     });
-    const categories = { OPERATING: { items: [] as any[], total: 0 }, INVESTING: { items: [] as any[], total: 0 }, FINANCING: { items: [] as any[], total: 0 } };
+    const categories = { OPERATING: { items: [] as CashFlowItem[], total: 0 }, INVESTING: { items: [] as CashFlowItem[], total: 0 }, FINANCING: { items: [] as CashFlowItem[], total: 0 } };
     for (const line of lines) {
       const isCash = line.account.code === '10100';
       if (!isCash) continue;
@@ -25,7 +27,7 @@ export class CashFlowService {
       let target: 'OPERATING' | 'INVESTING' | 'FINANCING' = 'OPERATING';
       if (accountType === AccountType.ASSET && line.account.code.startsWith('15')) target = 'INVESTING';
       else if (accountType === AccountType.LIABILITY || accountType === AccountType.EQUITY) target = 'FINANCING';
-      categories[target].items.push({ memo: line.description || 'Liquidity entry', amount: Number(delta.toFixed(2)) });
+      categories[target].items.push({ memo: line.journalEntry.description || 'Liquidity entry', amount: Number(delta.toFixed(2)) });
       categories[target].total += delta;
     }
     return {

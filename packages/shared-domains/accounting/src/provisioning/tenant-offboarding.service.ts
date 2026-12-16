@@ -17,7 +17,7 @@ export class TenantOffboardingService {
       const accounts = await tx.account.findMany({ where: { companyId: tenantId } });
       const journalEntries = await tx.journalEntry.findMany({
         where: { companyId: tenantId },
-        include: { journalLine: true },
+        include: { lines: true },
       });
       return { metadata: company, exportedAt: new Date().toISOString(), chartOfAccounts: accounts, generalLedger: journalEntries };
     });
@@ -25,7 +25,7 @@ export class TenantOffboardingService {
     const fileName = `tenant_archive_${company.subdomain}_${Date.now()}.json`;
     const targetFilePath = path.join(outputDirectory, fileName);
     await fs.mkdir(outputDirectory, { recursive: true });
-    await fs.writeFile(targetFilePath, JSON.stringify(customerArchive, null, 2), 'utf-8');
+    await fs.writeFile(targetFilePath, JSON.stringify(customerArchive, (_k, v) => (typeof v === 'bigint' ? v.toString() : v), 2), 'utf-8');
 
     await this.prisma.company.delete({ where: { id: tenantId } });
     return targetFilePath;

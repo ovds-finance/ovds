@@ -1,5 +1,4 @@
 import { CurrencyConverterService } from '../currency-converter.service';
-import { PrismaClient } from '@ovds/database';
 
 describe('CurrencyConverter', () => {
   let service: CurrencyConverterService;

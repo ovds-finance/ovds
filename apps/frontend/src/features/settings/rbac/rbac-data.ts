@@ -39,10 +39,10 @@ import { fmtDateTime } from "../../../utils/fmt";
 
 // -- Derived constants used throughout the page --------------------------------
 // ROUTE_PERMISSIONS is the alias for ROUTE_POLICY in this codebase
-const ROUTE_POLICY = ROUTE_PERMISSIONS;
+export const ROUTE_POLICY = ROUTE_PERMISSIONS;
 
 // Build ROLE_PERMISSIONS from rbac.permissionsFor for each role
-const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = Object.fromEntries(
+export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = Object.fromEntries(
   (Object.keys(ROLE_HIERARCHY) as AppRole[]).map(role => [role, rbac.permissionsFor(role)])
 ) as Record<AppRole, Permission[]>;
 
@@ -50,15 +50,24 @@ const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = Object.fromEntries(
 // Types & Constants
 // -----------------------------------------------------------------------------
 
-type ViewMode =
+export type ViewMode =
   | 'by-role' | 'matrix' | 'diff' | 'groups' | 'coverage'
-  | 'routes' | 'ifrs' | 'OVDS' | 'risk' | 'sod' | 'simulate' | 'audit' | 'policy' | 'smart-rules' | 'app-access'
+  | 'routes' | 'ifrs' | 'ovds' | 'risk' | 'sod' | 'simulate' | 'audit' | 'policy' | 'smart-rules' | 'app-access'
   | 'overrides'
   | 'custom-roles' | 'permissions' | 'security-policy';
 
-const ALL_ROLES = Object.keys(ROLE_HIERARCHY) as AppRole[];
+export interface SodRule {
+  id: string;
+  name: string;
+  risk: 'critical' | 'high' | 'medium' | 'low';
+  perm1: Permission;
+  perm2: Permission;
+  description: string;
+}
 
-const ROLE_TEMPLATES: { label: string; role: AppRole; icon: string }[] = [
+export const ALL_ROLES = Object.keys(ROLE_HIERARCHY) as AppRole[];
+
+export const ROLE_TEMPLATES: { label: string; role: AppRole; icon: string }[] = [
   { label: 'Accounting / Accountant', role: 'ACCOUNTING', icon: 'ACCOUNTING' },
   { label: 'Manager', role: 'ADMIN', icon: 'ADMIN' },
   { label: 'Employee', role: 'EMPLOYEE', icon: 'EMPLOYEE' },
@@ -129,15 +138,6 @@ export function permRiskColor(perm: Permission): string {
 
 export function isSensitivePerm(perm: Permission): boolean {
   return CRITICAL_PERMISSIONS_FALLBACK.includes(perm);
-}
-
-interface SodRule {
-  id: string;
-  name: string;
-  risk: 'critical' | 'high' | 'medium' | 'low';
-  perm1: Permission;
-  perm2: Permission;
-  description: string;
 }
 
 const SOD_RULES_FALLBACK: SodRule[] = [
@@ -243,7 +243,7 @@ const SOD_REMEDIATION_FALLBACK: Record<string, string[]> = {
 // Audit Intelligence data
 // -----------------------------------------------------------------------------
 
-interface AuditEvent {
+export interface AuditEvent {
   permission: Permission;
   event: string;
   severity: 'critical' | 'high' | 'medium' | 'low';

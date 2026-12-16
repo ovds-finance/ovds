@@ -16,9 +16,7 @@
         "command": "pnpm run build",
         "cwd": "packages/core"
       },
-      "dependsOn": [
-        "^build"
-      ],
+      "dependsOn": [],
       "inputs": [
         "production",
         "^production"

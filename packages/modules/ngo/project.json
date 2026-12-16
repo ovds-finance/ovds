@@ -1,0 +1,35 @@
+{
+  "name": "modules-ngo",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/modules/ngo/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/modules/ngo"
+      },
+      "inputs": ["production", "^production"],
+      "outputs": ["{projectRoot}/dist"],
+      "cache": true
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run typecheck",
+        "cwd": "packages/modules/ngo"
+      },
+      "inputs": ["default", "^production"],
+      "cache": true
+    },
+    "lint": {
+      "executor": "@nx/linter:eslint",
+      "options": { "lintFilePatterns": ["packages/modules/ngo/**/*.ts"] }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "options": { "config": "packages/modules/ngo/vitest.config.ts" }
+    }
+  }
+}

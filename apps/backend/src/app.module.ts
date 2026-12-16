@@ -44,6 +44,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { EimsModule } from './eims/eims.module';
 import { HrModule } from './hr/hr.module';
 import { ItemsModule } from './items/items.module';
+import { InstallModule } from './install/install.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { MonetizationModule } from './monetization/monetization.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -136,6 +137,8 @@ import { TradeModule } from './trade/trade.module';
     AuditorPlatformModule,
     // Dashboard controllers + widgets (DashboardController, DashboardWidgetsController)
     DashboardModule,
+    // InstallController (POST /install/setup, INSTALL_SECRET-gated first SUPERADMIN)
+    InstallModule,
   ],
   // Only controllers that have NO owning feature module belong here.
   // DashboardController and DashboardWidgetsController are owned by DashboardModule.

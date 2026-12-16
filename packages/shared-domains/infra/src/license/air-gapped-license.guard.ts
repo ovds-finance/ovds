@@ -55,21 +55,17 @@ export class AirGappedLicenseGuard implements CanActivate {
         throw new ForbiddenException('License expired');
       }
 
-      const tenant = await (this.prisma as unknown as Record<string, any>)['tenant'].findUnique({
+      const company = await this.prisma.company.findUnique({
         where: { id: payload.tenantId },
-        select: { id: true, status: true, licenseExpiresAt: true },
+        select: { id: true, isActive: true },
       });
 
-      if (!tenant) {
+      if (!company) {
         throw new ForbiddenException('Tenant not found');
       }
 
-      if (tenant.status !== 'ACTIVE') {
+      if (!company.isActive) {
         throw new ForbiddenException('Tenant account is not active');
-      }
-
-      if (tenant.licenseExpiresAt && new Date(tenant.licenseExpiresAt).getTime() < now) {
-        throw new ForbiddenException('Tenant license expired');
       }
 
       request.license = payload;

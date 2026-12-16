@@ -2,6 +2,7 @@
 // Extracted from Reports.tsx — DeferredTaxTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AlertCircle, AppTable, AppTd, AppTh, AppTr, Btn, CheckCircle, Database, Download, Input, RefreshCw, formatReportCurrency, postDeferredTaxEntry, toast, useDeferredTax } from './shared-imports';
 
 const DeferredTaxTab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const [asOf, setAsOf] = React.useState(new Date().toISOString().slice(0, 10));

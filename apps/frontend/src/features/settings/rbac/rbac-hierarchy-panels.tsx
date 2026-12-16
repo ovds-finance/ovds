@@ -2,6 +2,16 @@
 // Extracted from RolePermissions.tsx
 // Exports: AbacBadge, RoleHierarchyPanel, PolicyRoleCheckPanel
 
+import api from '../../../services/api';
+import toast from 'react-hot-toast';
+import { Building2, Check, CheckCircle2, ChevronDown, ChevronRight, Clock, Crosshair, Fingerprint, Info, Layers, Lock, Play, RefreshCw, Shield, ShieldCheck, User, XSquare } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ROLE_HIERARCHY, ROLE_METADATA } from '../../../rbac';
+import type { AppRole } from '../../../rbac';
+import { GROUP_CONFIG, WEIGHT_BAR, WEIGHT_COLOR } from './rbac-policy-panels';
+import type { HierarchyData } from './rbac-policy-panels';
+import { DEFAULT_SENSITIVE_PERMS, Toggle } from './rbac-policy-views';
 export function AbacBadge({ active, label, color }: { active: boolean; label: string; color: string }) {
   return (
     <span className={`inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full border transition-colors

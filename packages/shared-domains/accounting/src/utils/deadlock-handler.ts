@@ -1,6 +1,3 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@ovds/database';
-
 export class DeadlockResilienceRunner {
   static async executeWithLockRetry<T>(operation: () => Promise<T>, maxRetries = 4, baseDelayMs = 200): Promise<T> {
     let attempts = 0;
@@ -8,8 +5,9 @@ export class DeadlockResilienceRunner {
       try {
         attempts++;
         return await operation();
-      } catch (error: any) {
-        const isDeadlock = error.message?.includes('P2034') || error.code === 'P2034' || error.message?.includes('deadlock detected');
+      } catch (error) {
+        const err = error as { message?: string; code?: string };
+        const isDeadlock = err?.message?.includes('P2034') || err?.code === 'P2034' || err?.message?.includes('deadlock detected');
         if (!isDeadlock || attempts >= maxRetries) throw error;
         const jitter = Math.random() * 100;
         const sleepDuration = baseDelayMs * Math.pow(2, attempts) + jitter;

@@ -2,6 +2,7 @@
 // Extracted from Reports.tsx — Ifrs9EclTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AppTable, AppTd, AppTh, AppTr, Btn, Download, Input, api, formatReportCurrency } from './shared-imports';
 
 const Ifrs9EclTab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const [data, setData] = React.useState<any>(null);

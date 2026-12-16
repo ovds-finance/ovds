@@ -1,6 +1,7 @@
 export * from './kernel/module.interface';
 export * from './kernel/sector-plugin';
-export * from './kernel/sectors';
+// './kernel/sectors' is deliberately not re-exported here: import sector
+// factories from '@ovds/core/kernel/sectors' (see kernel/sectors.ts).
 export * from './kernel/sector-rule-registry';
 export * from './kernel/module.registry';
 export * from './kernel/module-discovery';
@@ -43,4 +44,6 @@ export { AbstractVatRuleEngine }                                   from './vat/v
 export { VatModule }                                               from './vat/vat-module';
 export { VatModuleRegistry, getVatModuleRegistry, resetVatModuleRegistry } from './vat/vat-module-registry';
 export { VatReportEngine, getVatReportEngine, resetVatReportEngine }        from './vat/report/vat-report-engine';
+export * from './kernel/licensing';
+export * from './kernel/sector-registry';
 export * from './cqrs';

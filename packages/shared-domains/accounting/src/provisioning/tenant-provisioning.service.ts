@@ -14,7 +14,7 @@ export class TenantProvisioningService {
 
       // Company requires name + type. SMALL_BUSINESS is a sensible default for a
       // provisioned tenant; subdomain+name come from the caller.
-      const newCompany = await tx.company.create({ data: { subdomain, name, type: CompanyType.SMALL_BUSINESS } });
+      const newCompany = await tx.company.create({ data: { subdomain, name, type: CompanyType.SMALL_BUSINESS, primarySector: 'COMMERCIAL' } });
       const tenantId = newCompany.id;
 
       const starterAccounts = [
@@ -28,6 +28,7 @@ export class TenantProvisioningService {
 
       await tx.account.createMany({
         data: starterAccounts.map((account) => ({
+          tenantId,
           companyId: tenantId,
           code: account.code,
           name: account.name,

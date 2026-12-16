@@ -2,6 +2,13 @@
 // Extracted from RolePermissions.tsx
 // Exports: ByRoleView, MatrixView, DiffView, GroupView, CoverageView, RoutesView
 
+import { useEffect, useMemo, useState } from 'react';
+import { PERMISSION_GROUPS, ROLE_GROUPS, ROLE_HIERARCHY, ROLE_METADATA, SENSITIVE_ROUTES, rbac } from '../../../rbac';
+import type { AppRole, Permission } from '../../../rbac';
+import { calcRiskScore, exportCSV, isSensitivePerm, riskBg, riskColor, riskLabel } from './rbac-data';
+import { MfaBadge, PermChip, RiskBadge } from './rbac-badges';
+import { ArrowRight, Check, CheckCheck, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, Fingerprint, GitCompare, Layers, Search, Star, X } from 'lucide-react';
+import { ALL_ROLES, ROLE_PERMISSIONS, ROUTE_POLICY } from './rbac-data';
 export function ByRoleView() {
   const [selectedRole, setSelectedRole] = useState<AppRole>('ADMIN');
   const [search, setSearch] = useState('');

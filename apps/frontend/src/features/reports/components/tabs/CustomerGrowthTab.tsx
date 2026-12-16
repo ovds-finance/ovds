@@ -2,6 +2,7 @@
 // Extracted from Reports.tsx — CustomerGrowthTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AppKpi, Card, Icon, Select, api, formatReportCurrency } from './shared-imports';
 
 const CustomerGrowthTab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const [data, setData] = React.useState<any>(null);

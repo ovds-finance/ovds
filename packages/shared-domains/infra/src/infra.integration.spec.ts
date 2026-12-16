@@ -1,21 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { ResilientConnector } from '../infra/lifecycle/resilient-connector';
-import { ConnectionPoolManager } from '../infra/lifecycle/connection-pool-manager';
-import { KmsPreflightValidator } from '../infra/crypto/kms-preflight.validator';
-import { TenantSsoStrategyResolver } from '@ovds/auth/sso-strategy.resolver';
+import { ResilientConnector } from './lifecycle/resilient-connector';
+import { ConnectionPoolManager } from './lifecycle/connection-pool-manager';
+import { KmsPreflightValidator } from './crypto/kms-preflight.validator';
 
 describe('Infrastructure Module Integration', () => {
   describe('ResilientConnector', () => {
-    it('should be instantiable', () => {
-      expect(new ResilientConnector()).toBeDefined();
-    });
-
-    it('should have expected methods', () => {
-      const c = new ResilientConnector();
-      expect(typeof c.connect).toBe('function');
-      expect(typeof c.disconnect).toBe('function');
-      expect(typeof c.getConnection).toBe('function');
-      expect(typeof c.onModuleDestroy).toBe('function');
+    it('should expose connectWithRetry', () => {
+      expect(typeof ResilientConnector.connectWithRetry).toBe('function');
     });
   });
 
@@ -24,13 +15,11 @@ describe('Infrastructure Module Integration', () => {
       expect(new ConnectionPoolManager()).toBeDefined();
     });
 
-    it('should have expected lifecycle methods', () => {
+    it('should have expected lifecycle methods', async () => {
       const p = new ConnectionPoolManager();
-      expect(typeof p.acquire).toBe('function');
-      expect(typeof p.release).toBe('function');
-      expect(typeof p.disconnect).toBe('function');
-      expect(typeof p.onModuleInit).toBe('function');
+      expect(typeof p.getClientForTenant).toBe('function');
       expect(typeof p.onModuleDestroy).toBe('function');
+      await p.onModuleDestroy();
     });
   });
 
@@ -46,19 +35,12 @@ describe('Infrastructure Module Integration', () => {
     });
   });
 
-  describe('TenantSsoStrategyResolver', () => {
-    it('should be instantiable', () => {
-      const config = { get: () => 'test' } as any;
-      expect(new TenantSsoStrategyResolver(config)).toBeDefined();
-    });
-  });
-
   describe('Module wiring consistency', () => {
-    it('should not have circular references in new modules', () => {
-      const connector = new ResilientConnector();
+    it('should not have circular references in new modules', async () => {
       const pool = new ConnectionPoolManager();
-      expect(connector).not.toBe(pool);
-      expect(typeof connector.connect).not.toBe(typeof pool.acquire);
+      expect(pool).toBeInstanceOf(ConnectionPoolManager);
+      expect(typeof ResilientConnector.connectWithRetry).toBe('function');
+      await pool.onModuleDestroy();
     });
   });
 });

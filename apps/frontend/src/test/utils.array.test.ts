@@ -6,6 +6,11 @@ import { describe, it, expect } from 'vitest';
 
 import { toArray, unwrapArray, unwrapNestedArray } from '../utils/array';
 
+// The unwrap helpers are typed for well-formed ApiResponse payloads but are
+// deliberately defensive at runtime — these tests feed them malformed/null
+// shapes, so cast at the boundary.
+const asRes = (v: unknown) => v as Parameters<typeof unwrapArray>[0];
+
 // -- toArray() -----------------------------------------------------------------
 describe('toArray()', () => {
   it('returns the array unchanged', () => {
@@ -41,25 +46,25 @@ describe('toArray()', () => {
 describe('unwrapArray()', () => {
   it('unwraps paginated response: res.data.data.data', () => {
     const res = { data: { data: { data: [1, 2, 3], pagination: {} } } };
-    expect(unwrapArray(res)).toEqual([1, 2, 3]);
+    expect(unwrapArray(asRes(res))).toEqual([1, 2, 3]);
   });
 
   it('unwraps wrapped array: res.data.data', () => {
     const res = { data: { data: [1, 2, 3] } };
-    expect(unwrapArray(res)).toEqual([1, 2, 3]);
+    expect(unwrapArray(asRes(res))).toEqual([1, 2, 3]);
   });
 
   it('unwraps direct array: res.data', () => {
     const res = { data: [1, 2, 3] };
-    expect(unwrapArray(res)).toEqual([1, 2, 3]);
+    expect(unwrapArray(asRes(res))).toEqual([1, 2, 3]);
   });
 
   it('returns [] for null response', () => {
-    expect(unwrapArray(null)).toEqual([]);
+    expect(unwrapArray(asRes(null))).toEqual([]);
   });
 
   it('returns [] for undefined response', () => {
-    expect(unwrapArray(undefined)).toEqual([]);
+    expect(unwrapArray(asRes(undefined))).toEqual([]);
   });
 
   it('returns [] for empty object', () => {
@@ -81,7 +86,7 @@ describe('unwrapArray()', () => {
         pagination: { page: 1, take: 20, total: 2 },
       },
     };
-    const result = unwrapArray(res);
+    const result = unwrapArray<{ id: string; firstName: string }>(asRes(res));
     expect(result).toHaveLength(2);
     expect(result[0].firstName).toBe('Abebe');
   });
@@ -101,16 +106,16 @@ describe('unwrapNestedArray()', () => {
 
   it('falls back to res.data.data when key not found', () => {
     const res = { data: { data: [1, 2, 3] } };
-    expect(unwrapNestedArray(res, 'missing')).toEqual([1, 2, 3]);
+    expect(unwrapNestedArray(asRes(res), 'missing')).toEqual([1, 2, 3]);
   });
 
   it('falls back to res.data when nothing else matches', () => {
     const res = { data: [1, 2, 3] };
-    expect(unwrapNestedArray(res, 'missing')).toEqual([1, 2, 3]);
+    expect(unwrapNestedArray(asRes(res), 'missing')).toEqual([1, 2, 3]);
   });
 
   it('returns [] for null response', () => {
-    expect(unwrapNestedArray(null, 'items')).toEqual([]);
+    expect(unwrapNestedArray(asRes(null), 'items')).toEqual([]);
   });
 
   it('returns [] when key does not exist and no fallback', () => {

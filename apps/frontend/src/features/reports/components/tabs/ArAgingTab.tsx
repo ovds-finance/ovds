@@ -2,6 +2,8 @@
 // Extracted from Reports.tsx — ArAgingTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AppTable, AppTd, AppTh, AppTr, Btn, CheckCircle, Database } from './shared-imports';
+import { Clock, Download, Input, RefreshCw, Shield, formatReportCurrency, postEclProvision, runDunning, toast, useApAgingFull, useArAgingFull } from './shared-imports';
 
 const ArAgingTab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const [asOf, setAsOf]     = React.useState(new Date().toISOString().slice(0, 10));

@@ -2,6 +2,7 @@
 // Extracted from Reports.tsx — ConsolidationTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { AlertTriangle, AppTable, AppTd, AppTh, AppTr, BookOpen, Btn, Building2, Download, Layers, RefreshCw, XCircle, formatReportCurrency, toast, useConsolidation } from './shared-imports';
 
 const ConsolidationTab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const now = new Date();

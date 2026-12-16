@@ -1,5 +1,11 @@
 ﻿/* eslint-disable */
 // Extracted from DisasterFund.tsx — AuditDrawer, DetailPanel, DrillDownModal
+import toast from 'react-hot-toast';
+import api from '../../../services/api';
+import type { Contribution, DrillDown, FundCategory } from './types-and-constants';
+import { Building2, CheckCircle2, Eye, History, Printer, X } from 'lucide-react';
+import { CATEGORY_DESCS, CATEGORY_LABELS, NotesPanel, STATUS_CLS, fmt } from './disaster-fund-components';
+import { useEffect, useState } from 'react';
 
 export const DetailPanel: React.FC<{
   contribution: Contribution;

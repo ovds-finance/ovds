@@ -67,6 +67,7 @@
     "@ovds/features-security": "workspace:*",
     "@ovds/features-settings": "workspace:*",
     "@ovds/features-tax": "workspace:*",
+    "@ovds/kernel-ledger": "workspace:*",
     "@ovds/ledger": "workspace:*",
     "@ovds/modules-tax": "workspace:*",
     "@ovds/shared": "workspace:*",

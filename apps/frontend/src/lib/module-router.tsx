@@ -17,12 +17,27 @@ function resolveComponent(componentPath: string): React.LazyExoticComponent<Reac
 
   let mapped: string | null = null;
 
+  // Core modules
   if (componentPath.startsWith('@ovds/modules/hr/pages/')) {
     mapped = `../modules/hr/pages/${componentPath.split('/').pop()}`;
   } else if (componentPath.startsWith('@ovds/modules/ovds/pages/')) {
     mapped = `../modules/ovds/pages/${componentPath.split('/').pop()}`;
   } else if (componentPath.startsWith('@ovds/modules/maintaining/pages/')) {
     mapped = `../modules/maintaining/pages/${componentPath.split('/').pop()}`;
+  }
+  // Sector plugins (pages live in packages/modules/<sector>/src/frontend/pages/)
+  else if (componentPath.startsWith('@ovds/modules/banking-sector/pages/')) {
+    mapped = `../../../../packages/modules/banking-sector/src/frontend/pages/${componentPath.split('/').pop()}`;
+  } else if (componentPath.startsWith('@ovds/modules/gov/pages/')) {
+    mapped = `../../../../packages/modules/gov/src/frontend/pages/${componentPath.split('/').pop()}`;
+  } else if (componentPath.startsWith('@ovds/modules/manufacturing/pages/')) {
+    mapped = `../../../../packages/modules/manufacturing/src/frontend/pages/${componentPath.split('/').pop()}`;
+  } else if (componentPath.startsWith('@ovds/modules/ngo/pages/')) {
+    mapped = `../../../../packages/modules/ngo/src/frontend/pages/${componentPath.split('/').pop()}`;
+  } else if (componentPath.startsWith('@ovds/modules/construction/pages/')) {
+    mapped = `../../../../packages/modules/construction/src/frontend/pages/${componentPath.split('/').pop()}`;
+  } else if (componentPath.startsWith('@ovds/modules/commercial/pages/')) {
+    mapped = `../../../../packages/modules/commercial/src/frontend/pages/${componentPath.split('/').pop()}`;
   }
 
   if (!mapped) return null;

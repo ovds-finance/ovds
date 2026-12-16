@@ -1,5 +1,11 @@
 ﻿/* eslint-disable */
 // Extracted from DisasterFund.tsx — AutoGenerateModal, ImportModal
+import toast from 'react-hot-toast';
+import api from '../../../services/api';
+import { useRef, useState } from 'react';
+import { AUTO_SOURCES, BUSINESS_TYPES, BUSINESS_TYPE_DEFAULTS, CATEGORY_LABELS, currentPeriod, fmt } from './disaster-fund-components';
+import { CheckCircle2, Eye, X, Zap } from 'lucide-react';
+import type { FundCategory, YearComparison } from './types-and-constants';
 
 export const AutoGenerateModal: React.FC<{
   onClose: () => void;

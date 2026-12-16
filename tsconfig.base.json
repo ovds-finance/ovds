@@ -112,6 +112,9 @@
       "@ovds/core": [
         "packages/core/src/index.ts"
       ],
+      "@ovds/core/kernel/sectors": [
+        "packages/core/src/kernel/sectors.ts"
+      ],
       "@ovds/accounting": [
         "packages/accounting/src/index.ts"
       ],

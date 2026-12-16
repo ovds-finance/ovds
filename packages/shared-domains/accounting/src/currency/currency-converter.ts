@@ -1,5 +1,5 @@
 import * as crypto from 'crypto';
-import { PrismaClient, Prisma, Decimal } from '@ovds/database';
+import { PrismaClient } from '@ovds/database';
 
 export interface CurrencyRate {
   fromCurrency: string;

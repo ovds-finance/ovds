@@ -18,6 +18,6 @@ export class SlackNotifierService {
           attachments: [{ color: '#ef4444', blocks: [{ type: 'section', text: { type: 'mrkdwn', text: `*Debits:* $${payload.debits.toFixed(2)} | *Credits:* $${payload.credits.toFixed(2)} | *Variance:* $${payload.variance.toFixed(2)}` } }] }]
         })
       });
-    } catch (error: any) { this.logger.error(`Slack alert failed: ${error.message}`); }
+    } catch (error) { this.logger.error(`Slack alert failed: ${(error as Error).message}`); }
   }
 }

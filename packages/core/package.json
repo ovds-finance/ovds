@@ -27,6 +27,13 @@
       "require": "./dist/vat/report/index.js",
       "default": "./dist/vat/report/index.js",
       "types": "./dist/vat/report/index.d.ts"
+    },
+    "./kernel/sectors": {
+      "source": "./src/kernel/sectors.ts",
+      "import": "./dist/kernel/sectors.js",
+      "require": "./dist/kernel/sectors.js",
+      "default": "./dist/kernel/sectors.js",
+      "types": "./dist/kernel/sectors.d.ts"
     }
   },
   "sideEffects": false,

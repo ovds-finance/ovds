@@ -1,0 +1,35 @@
+{
+  "name": "kernel-ledger",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/kernel/ledger/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/kernel/ledger"
+      },
+      "inputs": ["production", "^production"],
+      "outputs": ["{projectRoot}/dist"],
+      "cache": true
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run typecheck",
+        "cwd": "packages/kernel/ledger"
+      },
+      "inputs": ["default", "^production"],
+      "cache": true
+    },
+    "lint": {
+      "executor": "@nx/linter:eslint",
+      "options": { "lintFilePatterns": ["packages/kernel/ledger/**/*.ts"] }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "options": { "config": "packages/kernel/ledger/vitest.config.ts" }
+    }
+  }
+}

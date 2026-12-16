@@ -18,12 +18,12 @@ export class ShardBalancerService {
       const targetPrisma = new PrismaClient();
       await sourcePrisma.$connect(); await targetPrisma.$connect();
 
-      // JournalEntry uses companyId (not tenantId); journalLine is the relation name.
+      // JournalEntry uses companyId (not tenantId); lines is the relation name.
       const tenantData = await sourcePrisma.$transaction(async (tx) => {
         const accounts = await tx.account.findMany({ where: { companyId: command.tenantId } });
         const entries = await tx.journalEntry.findMany({
           where: { companyId: command.tenantId },
-          include: { journalLine: true },
+          include: { lines: true },
         });
         return { accounts, entries };
       });
@@ -31,22 +31,16 @@ export class ShardBalancerService {
       await targetPrisma.$transaction(async (tx) => {
         await tx.account.createMany({ data: tenantData.accounts });
         for (const entry of tenantData.entries) {
-          await tx.journalEntry.create({
-            data: {
-              id: entry.id,
-              companyId: command.tenantId,
-              reference: entry.reference,
-              description: entry.description,
-              date: entry.date,
-            },
-          });
-          await tx.journalLine.createMany({ data: entry.journalLine });
+          // Copy all scalar fields (entryNumber, postingDate, hashes, …);
+          // the legacy reference/date fields no longer exist on JournalEntry.
+          const { lines, ...scalars } = entry;
+          await tx.journalEntry.create({ data: scalars });
+          await tx.journalLine.createMany({ data: lines });
         }
       });
 
-      await this.controlPlanePrisma.$executeRawUnsafe(
-        `UPDATE "TenantShardMapping" SET "shardHostId" = '${command.targetShardHostId}' WHERE "tenantId" = '${command.tenantId}'`,
-      );
+      await this.controlPlanePrisma
+        .$executeRaw`UPDATE \`TenantShardMapping\` SET \`shardHostId\` = ${command.targetShardHostId} WHERE \`tenantId\` = ${command.tenantId}`;
       await this.redis.del(`infra:shard:routing:tenant:${command.tenantId}`);
       await sourcePrisma.$transaction(async (tx) => {
         await tx.journalLine.deleteMany({ where: { journalEntry: { companyId: command.tenantId } } });

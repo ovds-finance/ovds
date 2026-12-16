@@ -1,32 +1,25 @@
-import { ConnectionPoolManager } from '../connection-pool-manager';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-jest.mock('@prisma/client', () => {
-  return {
-    PrismaClient: jest.fn().mockImplementation(() => ({
-      $connect: jest.fn().mockResolvedValue(true),
-      $disconnect: jest.fn().mockResolvedValue(true),
-    })),
-  };
-});
+import { ConnectionPoolManager } from '../connection-pool-manager';
 
 describe('ConnectionPoolManager', () => {
   let poolManager: ConnectionPoolManager;
 
-  beforeEach(() => { jest.useFakeTimers(); poolManager = new ConnectionPoolManager(); });
-  afterEach(() => { poolManager.onModuleDestroy(); jest.useRealTimers(); jest.clearAllMocks(); });
+  beforeEach(() => { vi.useFakeTimers(); poolManager = new ConnectionPoolManager(); });
+  afterEach(async () => { await poolManager.onModuleDestroy(); vi.useRealTimers(); vi.clearAllMocks(); });
 
   it('should keep active pools during routine sweeps', async () => {
-    void await poolManager.getClientForTenant('t1', 'postgresql://u:p@localhost:5432/db');
-    jest.advanceTimersByTime(4 * 60 * 1000);
-    const pools = (poolManager as any).activePools;
+    await poolManager.getClientForTenant('t1', 'postgresql://u:p@localhost:5432/db');
+    await vi.advanceTimersByTimeAsync(4 * 60 * 1000);
+    const pools = (poolManager as unknown as { activePools: Map<string, unknown> }).activePools;
     expect(pools.has('t1')).toBe(true);
   });
 
   it('should reclaim idle connections past timeout', async () => {
     const client = await poolManager.getClientForTenant('t2', 'postgresql://u:p@localhost:5432/db');
-    const spy = jest.spyOn(client, '$disconnect');
-    jest.advanceTimersByTime(16 * 60 * 1000);
-    const pools = (poolManager as any).activePools;
+    const spy = vi.spyOn(client, '$disconnect');
+    await vi.advanceTimersByTimeAsync(21 * 60 * 1000);
+    const pools = (poolManager as unknown as { activePools: Map<string, unknown> }).activePools;
     expect(pools.has('t2')).toBe(false);
     expect(spy).toHaveBeenCalled();
   });

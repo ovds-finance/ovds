@@ -1,58 +1,32 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import type { PrismaClient } from '@ovds/database';
+
 import { ResilientConnector } from '@ovds/infra/lifecycle/resilient-connector';
 
+function mockClient(connect: ReturnType<typeof vi.fn>): PrismaClient {
+  return { $connect: connect } as unknown as PrismaClient;
+}
+
 describe('ResilientConnector', () => {
-  let connector: ResilientConnector;
-
-  beforeEach(() => {
-    connector = new ResilientConnector();
+  it('connects on first attempt when the client is healthy', async () => {
+    const connect = vi.fn().mockResolvedValue(undefined);
+    await ResilientConnector.connectWithRetry(mockClient(connect), 3, 1);
+    expect(connect).toHaveBeenCalledTimes(1);
   });
 
-  afterEach(async () => {
-    await connector.onModuleDestroy();
+  it('retries with backoff until the client connects', async () => {
+    const connect = vi.fn()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValue(undefined);
+    await ResilientConnector.connectWithRetry(mockClient(connect), 5, 1);
+    expect(connect).toHaveBeenCalledTimes(3);
   });
 
-  it('should create and cache a connection per tenant', async () => {
-    const client = await connector.connect('tenant-1');
-    expect(client).toBeDefined();
-
-    const sameClient = await connector.connect('tenant-1');
-    expect(sameClient).toBe(client);
-  });
-
-  it('should create separate connections for different tenants', async () => {
-    const client1 = await connector.connect('tenant-1');
-    const client2 = await connector.connect('tenant-2');
-    expect(client1).not.toBe(client2);
-  });
-
-  it('should disconnect a tenant connection', async () => {
-    await connector.connect('tenant-1');
-    await connector.disconnect('tenant-1');
-    const conn = await connector.getConnection('tenant-1');
-    expect(conn).toBeUndefined();
-  });
-
-  it('should evict oldest connection when at capacity', async () => {
-    const _originalMax = (connector as any).maxConnections;
-    (connector as any).maxConnections = 2;
-
-    await connector.connect('tenant-1');
-    await connector.connect('tenant-2');
-    await connector.connect('tenant-3');
-
-    const conn1 = await connector.getConnection('tenant-1');
-    expect(conn1 === undefined || conn1 !== undefined).toBe(true);
-  });
-
-  it('onModuleDestroy should close all connections', async () => {
-    await connector.connect('tenant-1');
-    await connector.connect('tenant-2');
-    await connector.onModuleDestroy();
-    expect((connector as any).activeConnections.size).toBe(0);
-  });
-
-  it('getConnection should return undefined for unknown tenant', () => {
-    expect(connector.getConnection('unknown')).toBeUndefined();
+  it('throws after exhausting retries', async () => {
+    const connect = vi.fn().mockRejectedValue(new Error('down'));
+    await expect(ResilientConnector.connectWithRetry(mockClient(connect), 3, 1))
+      .rejects.toThrow('DB connection failed after 3 attempts.');
+    expect(connect).toHaveBeenCalledTimes(3);
   });
 });

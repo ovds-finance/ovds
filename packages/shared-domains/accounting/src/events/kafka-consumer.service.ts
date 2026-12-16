@@ -15,7 +15,7 @@ export class KafkaConsumerService implements OnModuleInit, OnModuleDestroy {
     await this.consumer.connect();
     await this.consumer.subscribe({ topic: /^tenant\..*\.accounting\.events$/, fromBeginning: false });
     await this.consumer.run({
-      eachMessage: async ({ topic, partition, message }) => {
+      eachMessage: async ({ message }) => {
         const raw = message.value?.toString();
         if (!raw) return;
         try {
@@ -23,7 +23,7 @@ export class KafkaConsumerService implements OnModuleInit, OnModuleDestroy {
           if (envelope.eventType === 'JOURNAL_ENTRY_POSTED') {
             await this.validator.handleJournalEntryVerification({ entryId: envelope.data.entryId, tenantId: envelope.tenantId });
           }
-        } catch (error: any) { console.error('Kafka consumer error:', error.message); }
+        } catch (error) { console.error('Kafka consumer error:', (error as Error).message); }
       }
     });
   }

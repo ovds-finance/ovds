@@ -2,6 +2,8 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { Kafka, Producer, RecordMetadata } from 'kafkajs';
 
+export interface LedgerEventPayload { entryId?: string; [key: string]: unknown; }
+
 @Injectable()
 export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
   private kafka = new Kafka({ clientId: 'ovds-accounting', brokers: (process.env.KAFKA_BROKERS || 'localhost:9092').split(',') });
@@ -9,7 +11,7 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit() { await this.producer.connect(); }
 
-  async emitLedgerEvent(tenantId: string, eventType: string, payload: any): Promise<RecordMetadata[]> {
+  async emitLedgerEvent(tenantId: string, eventType: string, payload: LedgerEventPayload): Promise<RecordMetadata[]> {
     const targetTopic = `tenant.${tenantId}.accounting.events`;
     return await this.producer.send({
       topic: targetTopic,

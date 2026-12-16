@@ -13,19 +13,17 @@ export class StripeMeteredSyncEngine {
   async syncUsageToStripe() {
     this.logger.log('💳 Commencing dynamic multi-tenant usage billing sync pass...');
     try {
-      const activeTenants = await this.prisma.company.findMany({ include: { _count: { select: { journalEntry: true } } } });
-      const today = new Date();
-      const currentTimestamp = Math.floor(today.getTime() / 1000);
+      const activeTenants = await this.prisma.company.findMany({ include: { _count: { select: { journalEntries: true } } } });
 
       for (const tenant of activeTenants) {
         const lastSyncedCountKey = `billing:tenant:${tenant.id}:last_synced_count`;
         const lastCountRaw = await this.redis.get(lastSyncedCountKey);
         const lastCount = lastCountRaw ? parseInt(lastCountRaw, 10) : 0;
-        const totalPostedEntries = tenant._count.journalEntry;
+        const totalPostedEntries = tenant._count.journalEntries;
         const incrementalUsageDelta = Math.max(0, totalPostedEntries - lastCount);
         if (incrementalUsageDelta === 0) { continue; }
 
-        const billingProfile = await this.prisma.$queryRaw<any[]>`SELECT "stripeSubscriptionItemId" FROM "TenantSubscriptionProfile" WHERE "tenantId" = ${tenant.id} LIMIT 1`;
+        const billingProfile = await this.prisma.$queryRaw<{ stripeSubscriptionItemId: string | null }[]>`SELECT "stripeSubscriptionItemId" FROM "TenantSubscriptionProfile" WHERE "tenantId" = ${tenant.id} LIMIT 1`;
         if (!billingProfile || !billingProfile[0]?.stripeSubscriptionItemId) { this.logger.warn(`⏭️ Missing Stripe link for Tenant [${tenant.id}]. Skipping.`); continue; }
 
         this.logger.log(`📤 Dispatched usage for Tenant [${tenant.subdomain}]: Delta = +${incrementalUsageDelta}`);

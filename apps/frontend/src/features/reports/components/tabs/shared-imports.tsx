@@ -19,7 +19,7 @@ export { default as DOMPurify } from 'dompurify';
 export {
   AppPage, AppTabs, AppKpi, AppTable, AppTh, AppTd, AppTr,
   Btn, Card, Icon, StatusBadge, Amount, EthTaxBadge,
-  FormField, Input, Select, Modal, EmptyState, Skeleton,
+  FormField, Input, Select, Modal, EmptyState, Skeleton, prompt,
 } from '../../../../components/ui';
 export { useTranslation } from 'react-i18next';
 export { default as api } from '../../../../services/api';

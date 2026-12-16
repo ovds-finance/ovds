@@ -1,0 +1,181 @@
+{
+    admin off
+    auto_https off
+    default_sni ovds.example.com
+}
+
+# Global headers
+header {
+    # Security headers
+    Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' wss: https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
+    
+    # Remove server header
+    -Server
+}
+
+# Rate limiting
+rate_limit {
+    zone api_limit {
+        key {remote_host}
+        events 100
+        window 1m
+    }
+    zone auth_limit {
+        key {remote_host}
+        events 10
+        window 1m
+    }
+    zone upload_limit {
+        key {remote_host}
+        events 5
+        window 1m
+    }
+}
+
+# Main API domain
+ovds.example.com {
+    tls /etc/caddy/certs/ovds.example.com.crt /etc/caddy/certs/ovds.example.com.key {
+        client_auth require_and_verify
+        trusted_ca_certs /etc/caddy/certs/ca.crt
+    }
+
+    # Health check (no auth required)
+    handle /api/health* {
+        reverse_proxy backend:3000
+    }
+
+    # Install endpoint (protected by INSTALL_SECRET)
+    handle /api/install* {
+        rate_limit auth_limit
+        reverse_proxy backend:3000
+    }
+
+    # Public API endpoints
+    handle /api/public* {
+        rate_limit api_limit
+        reverse_proxy backend:3000
+    }
+
+    # Auth endpoints (stricter rate limit)
+    handle /api/auth* {
+        rate_limit auth_limit
+        reverse_proxy backend:3000
+    }
+
+    # POS sync endpoint (mTLS required)
+    handle /api/sync* {
+        rate_limit upload_limit
+        reverse_proxy pos-pwa:3002
+    }
+
+    # oRPC endpoint (JWT required)
+    handle /api/rpc* {
+        rate_limit api_limit
+        reverse_proxy backend:3000
+    }
+
+    # WebSocket for real-time
+    handle /socket.io* {
+        reverse_proxy backend:3000
+    }
+
+    # Main API
+    handle /api* {
+        rate_limit api_limit
+        reverse_proxy backend:3000
+    }
+
+    # Frontend SPA
+    handle /app* {
+        reverse_proxy frontend:80
+    }
+
+    handle /portal* {
+        reverse_proxy portal:80
+    }
+
+    handle /mor* {
+        reverse_proxy ovds-mor:80
+    }
+
+    handle /pos* {
+        reverse_proxy pos-pwa:3002
+    }
+
+    # Default to frontend
+    handle {
+        reverse_proxy frontend:80
+    }
+
+    # Error pages
+    handle_errors {
+        respond "Service temporarily unavailable" 503
+    }
+}
+
+# WebSocket endpoint for mobile
+ws.ovds.example.com {
+    tls /etc/caddy/certs/ovds.example.com.crt /etc/caddy/certs/ovds.example.com.key {
+        client_auth require_and_verify
+        trusted_ca_certs /etc/caddy/certs/ca.crt
+    }
+
+    reverse_proxy backend:3000
+}
+
+# Internal services (no external access)
+backend.internal {
+    reverse_proxy backend:3000
+}
+
+redis.internal {
+    reverse_proxy redis:6379
+}
+
+rabbitmq.internal {
+    reverse_proxy rabbitmq:15672
+}
+
+minio.internal {
+    reverse_proxy minio:9000
+}
+
+# Monitoring endpoints (restricted to internal network)
+monitoring.ovds.example.com {
+    tls /etc/caddy/certs/ovds.example.com.crt /etc/caddy/certs/ovds.example.com.key {
+        client_auth require_and_verify
+        trusted_ca_certs /etc/caddy/certs/ca.crt
+    }
+
+    basicauth / {
+        admin {bcrypt}$2a$14$...
+    }
+
+    handle /metrics* {
+        reverse_proxy backend:3000
+    }
+
+    handle /health* {
+        reverse_proxy backend:3000
+    }
+}
+
+# Log format
+log {
+    output file /data/caddy/access.log {
+        roll_size 100mb
+        roll_keep 30
+        roll_keep_for 720h
+    }
+    format json {
+        time_format "rfc3339"
+    }
+}
+
+# Metrics
+metrics /metrics

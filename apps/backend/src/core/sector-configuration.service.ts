@@ -760,24 +760,33 @@ export class SectorConfigurationService {
       return;
     }
 
+    // Account model (packages/database/prisma/schema.prisma) has no
+    // systemCode/isSystem/currency columns — systemCode lives only in the
+    // in-memory sector descriptor used for posting-rule resolution.
+    // `category` is required and the unique key is [code, companyId].
+    const categoryByType: Record<string, string> = {
+      ASSET: 'CURRENT_ASSET',
+      LIABILITY: 'CURRENT_LIABILITY',
+      EQUITY: 'EQUITY',
+      INCOME: 'REVENUE',
+      EXPENSE: 'OPERATING_EXPENSE',
+    };
+
     for (const seed of descriptor.chartOfAccountsSeed) {
       await this.prisma.account.upsert({
-        where: { companyId_code: { companyId, code: seed.code } },
+        where: { code_companyId: { code: seed.code, companyId } },
         create: {
           companyId,
           code: seed.code,
           name: seed.name,
           type: seed.type,
-          isSystem: seed.isSystem ?? false,
-          systemCode: seed.systemCode ?? null,
-          currency: 'ETB',
+          category: categoryByType[seed.type] ?? 'OTHER_EXPENSE',
           isActive: true,
         },
         update: {
           name: seed.name,
           type: seed.type,
-          isSystem: seed.isSystem ?? false,
-          systemCode: seed.systemCode ?? null,
+          category: categoryByType[seed.type] ?? 'OTHER_EXPENSE',
           isActive: true,
         },
       });

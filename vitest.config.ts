@@ -29,6 +29,14 @@ for (const d of domains) {
 for (const f of features) {
   alias[`@ovds/features/${f}`] = path.resolve(__dirname, `packages/features/${f}/src/index.ts`);
 }
+const modules = [
+  'banking-sector', 'gov', 'commercial', 'manufacturing', 'construction', 'ngo',
+];
+for (const m of modules) {
+  alias[`@ovds/modules-${m}`] = path.resolve(__dirname, `packages/modules/${m}/src/index.ts`);
+}
+alias['@ovds/core/kernel/sectors'] = path.resolve(__dirname, 'packages/core/src/kernel/sectors.ts');
+alias['@ovds/core'] = path.resolve(__dirname, 'packages/core/src/index.ts');
 
 export default defineConfig({
   resolve: { alias },

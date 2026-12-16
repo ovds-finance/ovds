@@ -44,11 +44,18 @@ async function bootstrapSovereignVatSystem() {
   app.setGlobalPrefix('api');
 
   const runtimePort = process.env.PORT || 3000;
-  await app.listen(runtimePort);
+  // Production binds loopback only (Plesk Nginx is the sole ingress);
+  // HOST overrides, non-production keeps all-interfaces for emulator/LAN dev.
+  const runtimeHost = process.env.HOST ?? (process.env.NODE_ENV === 'production' ? '127.0.0.1' : undefined);
+  if (runtimeHost !== undefined) {
+    await app.listen(runtimePort, runtimeHost);
+  } else {
+    await app.listen(runtimePort);
+  }
 
   logger.log(`====================================================================`);
   logger.log(`ONLINE VAT DECLARATION SYSTEM (OVDS) KERNEL SUCCESSFULLY INITIALIZED`);
-  logger.log(`Active Execution Port Node Scope: http://localhost:${runtimePort}/api/v1`);
+  logger.log(`Active Execution Port Node Scope: http://${runtimeHost ?? 'localhost'}:${runtimePort}/api`);
   logger.log(`====================================================================`);
 }
 

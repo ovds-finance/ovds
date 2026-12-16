@@ -2,6 +2,18 @@
 // Extracted from RolePermissions.tsx
 // Exports: PermissionsCrudView, CustomRolesCrudView
 
+import api from '../../../services/api';
+import toast from 'react-hot-toast';
+import { useCompanyId } from '../../../features/settings/rbac/rbac-policy-views';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRbac } from '../../../hooks/useRbac';
+import { useMemo, useState } from 'react';
+import { Copy, Edit, Lock, Plus, RefreshCw, Save, Search, ToggleLeft, ToggleRight, Trash2, Users } from 'lucide-react';
+import { applyTemplate } from './rbac-data';
+import { ROLE_METADATA } from '../../../rbac';
+import { PERMISSION_CATEGORIES } from './rbac-policy-views';
+import type { DbPermission, DbRole } from './rbac-policy-views';
+import { ROLE_TEMPLATES } from './rbac-data';
 export function PermissionsCrudView() {
   const companyId = useCompanyId();
   const qc        = useQueryClient();

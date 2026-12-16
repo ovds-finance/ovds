@@ -2,6 +2,8 @@
 // Extracted from Reports.tsx — TaxLiabilityTab
 // See shared-imports.tsx for common dependencies
 import React from 'react';
+import { Amount, Card, EthTaxBadge, Icon, StatusBadge, api, formatReportCurrency } from './shared-imports';
+import { Link } from 'react-router-dom';
 
 const TaxLiabilityTab: React.FC<{ currency: string; companyId?: string }> = ({ currency, companyId }) => {
   const [vatData, setVatData] = React.useState<any>(null);
